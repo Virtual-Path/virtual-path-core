@@ -78,11 +78,9 @@ internal static class ServeProgram
             }
 
             double delta = frameInterval;
+            DemoScene.Animate(sceneService, delta);
             host.RenderFrameAlways(delta);
             frameIndex++;
-
-            // 让场景动起来（传送带上的工件沿 X 移动）
-            DemoScene.Animate(sceneService, delta);
 
             if (server.HasClient)
             {
@@ -101,6 +99,7 @@ internal static class ServeProgram
         }
 
         Console.WriteLine($"[serve] stopped after {frameIndex} frames, {pushed} pushed");
+        drawing.Unload();
         return 0;
     }
 }

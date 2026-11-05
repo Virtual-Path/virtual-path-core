@@ -39,6 +39,12 @@ public class Material : IDisposable
 
     public Texture? EmissiveMap { get; set; }
 
+    /// <summary>Path of the albedo texture. The renderer owns decoding and GPU lifetime.</summary>
+    public string? AlbedoMapPath { get; set; }
+
+    /// <summary>Path of the normal texture. The renderer owns decoding and GPU lifetime.</summary>
+    public string? NormalMapPath { get; set; }
+
     private readonly Dictionary<string, object> _customProperties = new();
 
     public T? GetCustomProperty<T>(string name)
@@ -73,36 +79,36 @@ public class Material : IDisposable
             AlbedoMap = AlbedoMap,
             NormalMap = NormalMap,
             MetallicRoughnessMap = MetallicRoughnessMap,
-            EmissiveMap = EmissiveMap
+            EmissiveMap = EmissiveMap,
+            AlbedoMapPath = AlbedoMapPath,
+            NormalMapPath = NormalMapPath
         };
     }
 
     public void Apply(RenderPipeline pipeline)
     {
-        pipeline.SetUniform("u_Material.Albedo", Albedo);
-        pipeline.SetUniform("u_Material.Metallic", Metallic);
-        pipeline.SetUniform("u_Material.Roughness", Roughness);
-        pipeline.SetUniform("u_Material.Emissive", Emissive);
-        pipeline.SetUniform("u_Material.EmissiveIntensity", EmissiveIntensity);
+        pipeline.SetUniform("Albedo", Albedo);
+        pipeline.SetUniform("Metallic", Metallic);
+        pipeline.SetUniform("Roughness", Roughness);
 
         if (AlbedoMap != null)
         {
-            pipeline.SetUniform("u_Material.HasAlbedoMap", 1);
-            pipeline.SetUniform("u_Material.AlbedoMap", 0, AlbedoMap);
+            pipeline.SetUniform("HasAlbedoMap", 1);
+            pipeline.SetUniform("AlbedoMap", 0, AlbedoMap);
         }
         else
         {
-            pipeline.SetUniform("u_Material.HasAlbedoMap", 0);
+            pipeline.SetUniform("HasAlbedoMap", 0);
         }
 
         if (NormalMap != null)
         {
-            pipeline.SetUniform("u_Material.HasNormalMap", 1);
-            pipeline.SetUniform("u_Material.NormalMap", 1, NormalMap);
+            pipeline.SetUniform("HasNormalMap", 1);
+            pipeline.SetUniform("NormalMap", 1, NormalMap);
         }
         else
         {
-            pipeline.SetUniform("u_Material.HasNormalMap", 0);
+            pipeline.SetUniform("HasNormalMap", 0);
         }
     }
 

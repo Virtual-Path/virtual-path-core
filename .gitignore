@@ -452,4 +452,6 @@ $RECYCLE.BIN/
 !.vscode/tasks.json
 !.vscode/launch.json
 !.vscode/extensions.json
-*.md
+
+# JetBrains Rider/IDEA
+.idea/

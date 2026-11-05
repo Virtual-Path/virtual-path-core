@@ -1,0 +1,25 @@
+name: ci
+
+on:
+  push:
+  pull_request:
+
+jobs:
+  build-and-test:
+    runs-on: windows-latest
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 8.0.x
+
+      - name: Restore
+        run: dotnet restore VirtualPathCore.sln
+
+      - name: Build
+        run: dotnet build VirtualPathCore.sln --no-restore -c Release
+
+      - name: Test
+        run: dotnet test VirtualPathCore.Tests/VirtualPathCore.Tests.csproj --no-build -c Release

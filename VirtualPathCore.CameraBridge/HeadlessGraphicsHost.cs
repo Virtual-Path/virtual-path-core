@@ -86,10 +86,9 @@ internal sealed class HeadlessGraphicsHost : IGraphicsHost<GL>, IRenderSurface, 
             return;
         _disposed = true;
 
+        OnUnload?.Invoke();
         _gl?.Dispose();
         _gl = null;
         GlfwNative.Destroy();
-
-        OnUnload?.Invoke();
     }
 }

@@ -56,6 +56,15 @@ public class SceneObject : IDisposable
         _customProperties[name] = value;
     }
 
+    /// <summary>Copies custom properties into this object. Used by duplication/project restore.</summary>
+    public void CopyCustomPropertiesFrom(SceneObject other)
+    {
+        foreach (var pair in other._customProperties)
+            _customProperties[pair.Key] = pair.Value;
+    }
+
+    public IReadOnlyDictionary<string, object> CustomProperties => _customProperties;
+
     public SceneObject? Parent
     {
         get => _parent;
@@ -137,6 +146,11 @@ public class SceneObject : IDisposable
     {
         if (_disposed) return;
 
+        // Detach from the scene graph before releasing GPU resources. Without
+        // this a disposed child could still be walked by a parent transform.
+        if (_parent != null)
+            Parent = null;
+
         Mesh?.Dispose();
         Material?.Dispose();
 
@@ -145,6 +159,7 @@ public class SceneObject : IDisposable
             child.Dispose();
         }
 
+        _children.Clear();
         _disposed = true;
         GC.SuppressFinalize(this);
     }
@@ -230,7 +245,10 @@ public class Scene : IDisposable, System.ComponentModel.INotifyPropertyChanged
     public void RemoveObject(SceneObject obj)
     {
         lock (_objectsLock) { _objects.Remove(obj); _snapshot = _objects.ToArray(); }
-        obj.Dispose();
+        // Do not dispose here: the undo stack may re-add the same object.
+        // Scene.Clear() performs the final disposal.
+        if (obj.Parent != null)
+            obj.Parent.RemoveChild(obj);
     }
 
     public void AddObject(SceneObject obj)

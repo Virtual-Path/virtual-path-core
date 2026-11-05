@@ -23,7 +23,9 @@ void main()
 {
     vec4 worldPos = ObjectToWorld * vec4(In_Position, 1.0);
     VS_WorldPos = worldPos.xyz;
-    VS_Normal = normalize(mat3(WorldToObject) * In_Normal);
+    // WorldToObject is the inverse of the row-vector model matrix. The normal
+    // transform needs the inverse-transpose, hence the explicit transpose here.
+    VS_Normal = normalize(transpose(mat3(WorldToObject)) * In_Normal);
     VS_UV = In_TexCoord;
 
     vec3 T = normalize(vec3(ObjectToWorld * vec4(In_Tangent, 0.0)));

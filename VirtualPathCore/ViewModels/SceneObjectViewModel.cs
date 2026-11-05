@@ -5,6 +5,8 @@ using Silk.NET.Maths;
 using VirtualPathCore.Graphics;
 using VirtualPathCore.Graphics.Core;
 using VirtualPathCore.Helpers;
+using VirtualPathCore.Services.UndoRedo;
+using VirtualPathCore.Services.UndoRedo.Commands;
 
 namespace VirtualPathCore.ViewModels;
 
@@ -18,6 +20,7 @@ public partial class SceneObjectViewModel : ObservableObject
 
     private void NotifyTransformChanged()
     {
+        UpdateLightPosition();
         TransformChanged?.Invoke();
         OnPropertyChanged(nameof(PositionX));
         OnPropertyChanged(nameof(PositionY));
@@ -61,15 +64,23 @@ public partial class SceneObjectViewModel : ObservableObject
 
     public ObservableCollection<SceneObjectViewModel> Children { get; } = new();
 
+    /// <summary>Parent in the editor hierarchy, or null for a scene root.</summary>
+    public SceneObjectViewModel? Parent { get; private set; }
+
+    public Light? Light => _sceneObject.GetCustomProperty<Light>("Light");
+
     public float PositionX
     {
         get => _sceneObject.Transform.Position.X;
         set
         {
+            var old = CaptureTransform();
             var p = _sceneObject.Transform.Position;
             _sceneObject.Transform.Position = new Vector3D<float>(value, p.Y, p.Z);
             OnPropertyChanged();
             NotifyTransformChanged();
+            UpdateLightPosition();
+            RecordTransform(old);
         }
     }
 
@@ -78,10 +89,13 @@ public partial class SceneObjectViewModel : ObservableObject
         get => _sceneObject.Transform.Position.Y;
         set
         {
+            var old = CaptureTransform();
             var p = _sceneObject.Transform.Position;
             _sceneObject.Transform.Position = new Vector3D<float>(p.X, value, p.Z);
             OnPropertyChanged();
             NotifyTransformChanged();
+            UpdateLightPosition();
+            RecordTransform(old);
         }
     }
 
@@ -90,11 +104,36 @@ public partial class SceneObjectViewModel : ObservableObject
         get => _sceneObject.Transform.Position.Z;
         set
         {
+            var old = CaptureTransform();
             var p = _sceneObject.Transform.Position;
             _sceneObject.Transform.Position = new Vector3D<float>(p.X, p.Y, value);
             OnPropertyChanged();
             NotifyTransformChanged();
+            UpdateLightPosition();
+            RecordTransform(old);
         }
+    }
+
+    private (Vector3D<float> position, Quaternion<float> rotation, Vector3D<float> scale) CaptureTransform()
+        => (_sceneObject.Transform.Position, _sceneObject.Transform.Rotation, _sceneObject.Transform.Scale);
+
+    private void RecordTransform((Vector3D<float> position, Quaternion<float> rotation, Vector3D<float> scale) old)
+    {
+        if (!UndoRedoManager.Instance.RecordingEnabled)
+            return;
+
+        var transform = _sceneObject.Transform;
+        UndoRedoManager.Instance.Record(new TransformChangeCommand(
+            _sceneObject,
+            old.position, transform.Position,
+            old.rotation, transform.Rotation,
+            old.scale, transform.Scale));
+    }
+
+    private void UpdateLightPosition()
+    {
+        if (_sceneObject.GetCustomProperty<Light>("Light") is PointLight point)
+            point.Position = _sceneObject.Transform.Position;
     }
 
     public float ScaleX
@@ -102,10 +141,12 @@ public partial class SceneObjectViewModel : ObservableObject
         get => _sceneObject.Transform.Scale.X;
         set
         {
+            var old = CaptureTransform();
             var s = _sceneObject.Transform.Scale;
             _sceneObject.Transform.Scale = new Vector3D<float>(value, s.Y, s.Z);
             OnPropertyChanged();
             NotifyTransformChanged();
+            RecordTransform(old);
         }
     }
 
@@ -114,10 +155,12 @@ public partial class SceneObjectViewModel : ObservableObject
         get => _sceneObject.Transform.Scale.Y;
         set
         {
+            var old = CaptureTransform();
             var s = _sceneObject.Transform.Scale;
             _sceneObject.Transform.Scale = new Vector3D<float>(s.X, value, s.Z);
             OnPropertyChanged();
             NotifyTransformChanged();
+            RecordTransform(old);
         }
     }
 
@@ -126,47 +169,62 @@ public partial class SceneObjectViewModel : ObservableObject
         get => _sceneObject.Transform.Scale.Z;
         set
         {
+            var old = CaptureTransform();
             var s = _sceneObject.Transform.Scale;
             _sceneObject.Transform.Scale = new Vector3D<float>(s.X, s.Y, value);
             OnPropertyChanged();
             NotifyTransformChanged();
+            RecordTransform(old);
         }
     }
 
+    private const float RadToDeg = 180f / MathF.PI;
+    private const float DegToRad = MathF.PI / 180f;
+
     public float RotationX
     {
-        get => _sceneObject.Transform.Rotation.X;
+        get => _sceneObject.Transform.Rotation.ToEulerAngles().X * RadToDeg;
         set
         {
-            var r = _sceneObject.Transform.Rotation;
-            _sceneObject.Transform.Rotation = new Quaternion<float>(value, r.Y, r.Z, r.W);
-            OnPropertyChanged();
+            SetEuler(value, null, null);
             NotifyTransformChanged();
         }
     }
 
     public float RotationY
     {
-        get => _sceneObject.Transform.Rotation.Y;
+        get => _sceneObject.Transform.Rotation.ToEulerAngles().Y * RadToDeg;
         set
         {
-            var r = _sceneObject.Transform.Rotation;
-            _sceneObject.Transform.Rotation = new Quaternion<float>(r.X, value, r.Z, r.W);
-            OnPropertyChanged();
+            SetEuler(null, value, null);
             NotifyTransformChanged();
         }
     }
 
     public float RotationZ
     {
-        get => _sceneObject.Transform.Rotation.Z;
+        get => _sceneObject.Transform.Rotation.ToEulerAngles().Z * RadToDeg;
         set
         {
-            var r = _sceneObject.Transform.Rotation;
-            _sceneObject.Transform.Rotation = new Quaternion<float>(r.X, r.Y, value, r.W);
-            OnPropertyChanged();
+            SetEuler(null, null, value);
             NotifyTransformChanged();
         }
+    }
+
+    private void SetEuler(float? pitchDegrees, float? yawDegrees, float? rollDegrees)
+    {
+        var old = CaptureTransform();
+        var euler = _sceneObject.Transform.Rotation.ToEulerAngles();
+        var pitch = pitchDegrees ?? euler.X * RadToDeg;
+        var yaw = yawDegrees ?? euler.Y * RadToDeg;
+        var roll = rollDegrees ?? euler.Z * RadToDeg;
+
+        _sceneObject.Transform.Rotation = new Vector3D<float>(
+            pitch * DegToRad, yaw * DegToRad, roll * DegToRad).ToQuaternion();
+        OnPropertyChanged(nameof(RotationX));
+        OnPropertyChanged(nameof(RotationY));
+        OnPropertyChanged(nameof(RotationZ));
+        RecordTransform(old);
     }
 
     public float Metallic
@@ -176,8 +234,10 @@ public partial class SceneObjectViewModel : ObservableObject
         {
             if (_sceneObject.Material != null)
             {
+                var old = CaptureMaterial();
                 _sceneObject.Material.Metallic = value;
                 OnPropertyChanged();
+                RecordMaterial(old);
             }
         }
     }
@@ -189,8 +249,10 @@ public partial class SceneObjectViewModel : ObservableObject
         {
             if (_sceneObject.Material != null)
             {
+                var old = CaptureMaterial();
                 _sceneObject.Material.Roughness = value;
                 OnPropertyChanged();
+                RecordMaterial(old);
             }
         }
     }
@@ -202,9 +264,11 @@ public partial class SceneObjectViewModel : ObservableObject
         {
             if (_sceneObject.Material != null)
             {
+                var old = CaptureMaterial();
                 var a = _sceneObject.Material.Albedo;
                 _sceneObject.Material.Albedo = new Vector4D<float>(value, a.Y, a.Z, a.W);
                 OnPropertyChanged();
+                RecordMaterial(old);
             }
         }
     }
@@ -216,9 +280,11 @@ public partial class SceneObjectViewModel : ObservableObject
         {
             if (_sceneObject.Material != null)
             {
+                var old = CaptureMaterial();
                 var a = _sceneObject.Material.Albedo;
                 _sceneObject.Material.Albedo = new Vector4D<float>(a.X, value, a.Z, a.W);
                 OnPropertyChanged();
+                RecordMaterial(old);
             }
         }
     }
@@ -230,36 +296,59 @@ public partial class SceneObjectViewModel : ObservableObject
         {
             if (_sceneObject.Material != null)
             {
+                var old = CaptureMaterial();
                 var a = _sceneObject.Material.Albedo;
                 _sceneObject.Material.Albedo = new Vector4D<float>(a.X, a.Y, value, a.W);
                 OnPropertyChanged();
+                RecordMaterial(old);
             }
         }
+    }
+
+    private (Vector4D<float> albedo, float metallic, float roughness) CaptureMaterial()
+    {
+        var material = _sceneObject.Material!;
+        return (material.Albedo, material.Metallic, material.Roughness);
+    }
+
+    private void RecordMaterial((Vector4D<float> albedo, float metallic, float roughness) old)
+    {
+        if (!UndoRedoManager.Instance.RecordingEnabled || _sceneObject.Material == null)
+            return;
+
+        var material = _sceneObject.Material;
+        UndoRedoManager.Instance.Record(new MaterialChangeCommand(
+            material,
+            old.albedo, material.Albedo,
+            old.metallic, material.Metallic,
+            old.roughness, material.Roughness));
     }
 
     // Texture file path properties
     public string? AlbedoMapPath
     {
-        get => _sceneObject.Material?.GetCustomProperty<string>("AlbedoMapPath");
+        get => _sceneObject.Material?.AlbedoMapPath;
         set
         {
             if (_sceneObject.Material != null)
             {
-                _sceneObject.Material.SetCustomProperty("AlbedoMapPath", value);
+                _sceneObject.Material.AlbedoMapPath = value;
                 OnPropertyChanged();
+                OnPropertyChanged(nameof(HasAlbedoMap));
             }
         }
     }
 
     public string? NormalMapPath
     {
-        get => _sceneObject.Material?.GetCustomProperty<string>("NormalMapPath");
+        get => _sceneObject.Material?.NormalMapPath;
         set
         {
             if (_sceneObject.Material != null)
             {
-                _sceneObject.Material.SetCustomProperty("NormalMapPath", value);
+                _sceneObject.Material.NormalMapPath = value;
                 OnPropertyChanged();
+                OnPropertyChanged(nameof(HasNormalMap));
             }
         }
     }
@@ -274,36 +363,93 @@ public partial class SceneObjectViewModel : ObservableObject
         _sceneObject = sceneObject;
         foreach (var child in sceneObject.Children)
         {
-            Children.Add(new SceneObjectViewModel(child));
+            var childVm = new SceneObjectViewModel(child) { Parent = this };
+            Children.Add(childVm);
         }
     }
 
     public void AddChildViewModel(SceneObjectViewModel child)
     {
+        if (child == this || IsAncestor(child))
+            throw new InvalidOperationException("An object cannot be parented to itself or one of its descendants.");
+        if (Children.Contains(child))
+            return;
+
+        child.Parent?.RemoveChildViewModel(child);
         _sceneObject.AddChild(child.SceneObject);
+        child.Parent = this;
         Children.Add(child);
+        OnPropertyChanged(nameof(Children));
+    }
+
+    private bool IsAncestor(SceneObjectViewModel candidate)
+    {
+        for (var current = this; current != null; current = current.Parent)
+        {
+            if (ReferenceEquals(current, candidate))
+                return true;
+        }
+        return false;
     }
 
     public void RemoveChildViewModel(SceneObjectViewModel child)
     {
+        if (!Children.Contains(child))
+            return;
+
         _sceneObject.RemoveChild(child.SceneObject);
+        child.Parent = null;
         Children.Remove(child);
+        OnPropertyChanged(nameof(Children));
     }
 
     public SceneObjectViewModel Clone()
     {
-        var clone = new SceneObject(_sceneObject.MeshBlueprint != null
-            ? new MeshData((Vertex[])_sceneObject.MeshBlueprint.Vertices.Clone(), (uint[])_sceneObject.MeshBlueprint.Indices.Clone())
-            : null!)
-        {
-            Name = _sceneObject.Name + "_copy",
-            Active = _sceneObject.Active,
-            Transform = { Position = _sceneObject.Transform.Position, Rotation = _sceneObject.Transform.Rotation, Scale = _sceneObject.Transform.Scale },
-            Material = _sceneObject.Material?.Clone()
-        };
-        if (_sceneObject.Mesh != null)
-            clone.Mesh = _sceneObject.Mesh;
-        return new SceneObjectViewModel(clone);
+        var blueprint = _sceneObject.MeshBlueprint == null
+            ? null
+            : new MeshData(
+                (Vertex[])_sceneObject.MeshBlueprint.Vertices.Clone(),
+                (uint[])_sceneObject.MeshBlueprint.Indices.Clone());
+
+        var clone = blueprint == null ? new SceneObject() : new SceneObject(blueprint);
+        clone.Name = _sceneObject.Name + "_copy";
+        clone.Active = _sceneObject.Active;
+        clone.Material = _sceneObject.Material?.Clone();
+
+        clone.Transform.Position = _sceneObject.Transform.Position;
+        clone.Transform.Rotation = _sceneObject.Transform.Rotation;
+        clone.Transform.Scale = _sceneObject.Transform.Scale;
+        clone.CopyCustomPropertiesFrom(_sceneObject);
+
+        if (clone.GetCustomProperty<Light>("Light") is { } light)
+            clone.SetCustomProperty("Light", light.Clone());
+
+        var cloneVm = new SceneObjectViewModel(clone);
+        foreach (var child in Children)
+            cloneVm.AddChildViewModel(child.Clone());
+
+        return cloneVm;
+    }
+
+    public void Refresh()
+    {
+        OnPropertyChanged(nameof(Name));
+        OnPropertyChanged(nameof(IsVisible));
+        OnPropertyChanged(nameof(PositionX));
+        OnPropertyChanged(nameof(PositionY));
+        OnPropertyChanged(nameof(PositionZ));
+        OnPropertyChanged(nameof(RotationX));
+        OnPropertyChanged(nameof(RotationY));
+        OnPropertyChanged(nameof(RotationZ));
+        OnPropertyChanged(nameof(ScaleX));
+        OnPropertyChanged(nameof(ScaleY));
+        OnPropertyChanged(nameof(ScaleZ));
+        OnPropertyChanged(nameof(Metallic));
+        OnPropertyChanged(nameof(Roughness));
+        OnPropertyChanged(nameof(AlbedoR));
+        OnPropertyChanged(nameof(AlbedoG));
+        OnPropertyChanged(nameof(AlbedoB));
+        NotifyTransformChanged();
     }
 
     public static SceneObjectViewModel CreateCube(string name = "Cube")

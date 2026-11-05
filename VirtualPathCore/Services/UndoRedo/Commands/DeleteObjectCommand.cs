@@ -1,4 +1,3 @@
-using VirtualPathCore.Graphics.Core;
 using VirtualPathCore.ViewModels;
 
 namespace VirtualPathCore.Services.UndoRedo.Commands;
@@ -7,25 +6,27 @@ public class DeleteObjectCommand : IUndoableCommand
 {
     private readonly SceneService _sceneService;
     private readonly SceneObjectViewModel _viewModel;
+    private readonly SceneObjectViewModel? _parent;
 
     public string Description => $"Delete {_viewModel.Name}";
 
-    public DeleteObjectCommand(SceneService sceneService, SceneObjectViewModel vm)
+    public DeleteObjectCommand(SceneService sceneService, SceneObjectViewModel viewModel)
     {
         _sceneService = sceneService;
-        _viewModel = vm;
+        _viewModel = viewModel;
+        _parent = viewModel.Parent;
     }
 
     public void Execute()
     {
-        _sceneService.Scene.RemoveObject(_viewModel.SceneObject);
-        _sceneService.SceneObjects.Remove(_viewModel);
+        _sceneService.RemoveObject(_viewModel);
     }
 
     public void Undo()
     {
-        _sceneService.Scene.AddObject(_viewModel.SceneObject);
-        _sceneService.SceneObjects.Add(_viewModel);
-        _sceneService.SubscribeTo(_viewModel);
+        if (_parent != null)
+            _sceneService.ReparentObject(_viewModel, _parent);
+        else
+            _sceneService.AddExisting(_viewModel);
     }
 }

@@ -14,6 +14,8 @@ public abstract class Light
     public Vector3D<float> Color { get; set; } = Vector3D<float>.One;
 
     public float Intensity { get; set; } = 1.0f;
+
+    public abstract Light Clone();
 }
 
 public class DirectionalLight : Light
@@ -23,6 +25,17 @@ public class DirectionalLight : Light
     public bool CastShadows { get; set; } = true;
 
     public float ShadowStrength { get; set; } = 1.0f;
+
+    public override Light Clone() => new DirectionalLight
+    {
+        Name = Name,
+        Enabled = Enabled,
+        Color = Color,
+        Intensity = Intensity,
+        Direction = Direction,
+        CastShadows = CastShadows,
+        ShadowStrength = ShadowStrength
+    };
 }
 
 public class PointLight : Light
@@ -38,6 +51,20 @@ public class PointLight : Light
     public float Distance { get; set; } = 100.0f;
 
     public bool CastShadows { get; set; } = false;
+
+    public override Light Clone() => new PointLight
+    {
+        Name = Name,
+        Enabled = Enabled,
+        Color = Color,
+        Intensity = Intensity,
+        Position = Position,
+        Constant = Constant,
+        Linear = Linear,
+        Quadratic = Quadratic,
+        Distance = Distance,
+        CastShadows = CastShadows
+    };
 }
 
 public class SpotLight : Light
@@ -57,6 +84,22 @@ public class SpotLight : Light
     public float Quadratic { get; set; } = 0.032f;
 
     public bool CastShadows { get; set; } = false;
+
+    public override Light Clone() => new SpotLight
+    {
+        Name = Name,
+        Enabled = Enabled,
+        Color = Color,
+        Intensity = Intensity,
+        Position = Position,
+        Direction = Direction,
+        CutOff = CutOff,
+        OuterCutOff = OuterCutOff,
+        Constant = Constant,
+        Linear = Linear,
+        Quadratic = Quadratic,
+        CastShadows = CastShadows
+    };
 }
 
 public class AmbientLight

@@ -1,4 +1,5 @@
 using System;
+using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Input;
 using Avalonia.Interactivity;
@@ -10,6 +11,9 @@ namespace VirtualPathCore.Views
     {
         private bool isSidebarOnLeft = true;
         private Action? _rendererReadyCallback;
+        private SceneObjectViewModel? _dragCandidate;
+        private Point _dragStart;
+        private bool _dragging;
 
         public MainWindow()
         {
@@ -40,76 +44,83 @@ namespace VirtualPathCore.Views
             LoadingOverlay.IsVisible = true;
         }
 
-        private void SceneObjectList_PointerPressed(object? sender, Avalonia.Input.PointerPressedEventArgs e)
+        private void SceneObjectTree_PointerPressed(object? sender, PointerPressedEventArgs e)
         {
+            if (e.Source is TextBox or CheckBox or Button)
+                return;
+
             if (e.Source is Control control && control.DataContext is SceneObjectViewModel vm)
             {
-                var dragData = new Avalonia.Input.DataObject();
-                dragData.Set("SceneObjectViewModel", vm);
-                Avalonia.Input.DragDrop.DoDragDrop(e, dragData, Avalonia.Input.DragDropEffects.Move);
-                e.Handled = true;
+                var point = e.GetCurrentPoint(SceneObjectTree);
+                if (point.Properties.IsLeftButtonPressed)
+                {
+                    _dragCandidate = vm;
+                    _dragStart = e.GetPosition(SceneObjectTree);
+                    _dragging = false;
+                }
             }
         }
 
-        private void SceneObjectList_DragOver(object? sender, Avalonia.Input.DragEventArgs e)
+        private async void SceneObjectTree_PointerMoved(object? sender, PointerEventArgs e)
         {
-            e.DragEffects = Avalonia.Input.DragDropEffects.Move;
+            if (_dragCandidate == null || _dragging)
+                return;
+
+            var point = e.GetCurrentPoint(SceneObjectTree);
+            if (!point.Properties.IsLeftButtonPressed)
+            {
+                _dragCandidate = null;
+                return;
+            }
+
+            var position = e.GetPosition(SceneObjectTree);
+            if (Math.Abs(position.X - _dragStart.X) < 4 && Math.Abs(position.Y - _dragStart.Y) < 4)
+                return;
+
+            var vm = _dragCandidate;
+            _dragCandidate = null;
+            _dragging = true;
+            try
+            {
+                var data = new DataObject();
+                data.Set("SceneObjectViewModel", vm);
+                await DragDrop.DoDragDrop(e, data, DragDropEffects.Move);
+            }
+            finally
+            {
+                _dragging = false;
+            }
+        }
+
+        private void SceneObjectTree_DragOver(object? sender, DragEventArgs e)
+        {
+            e.DragEffects = e.Data.Contains("SceneObjectViewModel")
+                ? DragDropEffects.Move
+                : DragDropEffects.None;
             e.Handled = true;
         }
 
-        private void SceneObjectList_Drop(object? sender, Avalonia.Input.DragEventArgs e)
+        private void SceneObjectTree_Drop(object? sender, DragEventArgs e)
         {
             var droppedVm = e.Data.Get("SceneObjectViewModel") as SceneObjectViewModel;
-            if (droppedVm != null)
+            if (droppedVm == null || DataContext is not MainViewModel mainVm)
             {
-                var target = SceneObjectList.SelectedItem as SceneObjectViewModel;
-                if (target != null && droppedVm != target)
-                {
-                    var parentVm = FindParentViewModel(droppedVm);
-                    if (parentVm != null)
-                        parentVm.RemoveChildViewModel(droppedVm);
-
-                    target.AddChildViewModel(droppedVm);
-                    IsModified = true;
-                }
+                e.Handled = true;
+                return;
             }
+
+            var target = (e.Source as Control)?.DataContext as SceneObjectViewModel
+                         ?? SceneObjectTree.SelectedItem as SceneObjectViewModel;
+
+            if (ReferenceEquals(target, droppedVm))
+            {
+                e.Handled = true;
+                return;
+            }
+
+            // Dropping into empty space detaches an object back to the scene root.
+            mainVm.SceneService.ReparentObject(droppedVm, target);
             e.Handled = true;
-        }
-
-        private SceneObjectViewModel? FindParentViewModel(SceneObjectViewModel vm)
-        {
-            if (DataContext is MainViewModel mainVm)
-            {
-                foreach (var child in mainVm.SceneObjects)
-                {
-                    if (FindParentRecursive(child, vm) is SceneObjectViewModel parent)
-                        return parent;
-                }
-            }
-            return null;
-        }
-
-        private SceneObjectViewModel? FindParentRecursive(SceneObjectViewModel parent, SceneObjectViewModel target)
-        {
-            foreach (var child in parent.Children)
-            {
-                if (child == target)
-                    return parent;
-                var result = FindParentRecursive(child, target);
-                if (result != null)
-                    return result;
-            }
-            return null;
-        }
-
-        private bool IsModified
-        {
-            get => DataContext is MainViewModel vm && vm.IsModified;
-            set
-            {
-                if (DataContext is MainViewModel vm)
-                    vm.IsModified = value;
-            }
         }
 
         private void OnObjectNameKeyDown(object? sender, KeyEventArgs e)
@@ -132,6 +143,8 @@ namespace VirtualPathCore.Views
         private void OnKeyDown(object? sender, KeyEventArgs e)
         {
             if (DataContext is not MainViewModel vm) return;
+            if (e.Source is TextBox && e.KeyModifiers == KeyModifiers.None)
+                return;
 
             if (e.KeyModifiers == KeyModifiers.Control)
             {
@@ -209,6 +222,5 @@ namespace VirtualPathCore.Views
             }
             isSidebarOnLeft = !isSidebarOnLeft;
         }
-
     }
 }

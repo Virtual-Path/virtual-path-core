@@ -1,5 +1,7 @@
+using System;
 using System.Collections.ObjectModel;
 using System.ComponentModel;
+using System.Linq;
 using Silk.NET.OpenGLES;
 using VirtualPathCore.Graphics;
 using VirtualPathCore.Graphics.Core;
@@ -19,6 +21,9 @@ public class SceneService
     public GizmoMode GizmoMode { get; set; } = GizmoMode.Translate;
     public AnimationService? Animation { get; set; }
 
+    /// <summary>Raised when the scene contents or an object property changes.</summary>
+    public event Action? SceneChanged;
+
     public SceneService(IGraphicsHost<GL>? graphicsHost = null)
     {
         _graphicsHost = graphicsHost;
@@ -34,110 +39,221 @@ public class SceneService
 
     private void RequestRender()
     {
-        // 用 IRenderSurface 而非具体 Renderer，使离屏宿主（虚拟相机）也能收到重绘请求
+        // Use IRenderSurface instead of the concrete Renderer so headless hosts
+        // (the virtual camera) receive redraw requests too.
         if (_graphicsHost is IRenderSurface surface)
             surface.RequestRender();
     }
 
+    /// <summary>Request a redraw without changing scene data.</summary>
+    public void Invalidate() => RequestRender();
+
     private void OnViewModelChanged(object? sender, PropertyChangedEventArgs e)
     {
         RequestRender();
+        if (e.PropertyName is nameof(SceneObjectViewModel.IsSelected)
+            or nameof(SceneObjectViewModel.IsExpanded)
+            or nameof(SceneObjectViewModel.IsVisibleInTree))
+            return;
+
+        SceneChanged?.Invoke();
     }
 
-    public void SubscribeTo(SceneObjectViewModel vm)
+    private void OnTransformChanged()
     {
-        vm.PropertyChanged += OnViewModelChanged;
+        RequestRender();
+        SceneChanged?.Invoke();
     }
+
+    /// <summary>Subscribe a view model (and its descendants) to redraw notifications.</summary>
+    public void SubscribeTo(SceneObjectViewModel vm) => Subscribe(vm);
 
     private void Subscribe(SceneObjectViewModel vm)
     {
+        vm.PropertyChanged -= OnViewModelChanged;
+        vm.TransformChanged -= OnTransformChanged;
         vm.PropertyChanged += OnViewModelChanged;
-        vm.TransformChanged += RequestRender;
+        vm.TransformChanged += OnTransformChanged;
+        foreach (var child in vm.Children)
+            Subscribe(child);
     }
 
     private void Unsubscribe(SceneObjectViewModel vm)
     {
         vm.PropertyChanged -= OnViewModelChanged;
-        vm.TransformChanged -= RequestRender;
+        vm.TransformChanged -= OnTransformChanged;
+        foreach (var child in vm.Children)
+            Unsubscribe(child);
     }
 
     public SceneObjectViewModel AddCube(string name = "Cube")
-    {
-        var vm = SceneObjectViewModel.CreateCube(name);
-        _scene.AddObject(vm.SceneObject);
-        SceneObjects.Add(vm);
-        Subscribe(vm);
-        RequestRender();
-        return vm;
-    }
+        => AddExisting(SceneObjectViewModel.CreateCube(name));
 
     public SceneObjectViewModel AddSphere(string name = "Sphere")
-    {
-        var vm = SceneObjectViewModel.CreateSphere(name);
-        _scene.AddObject(vm.SceneObject);
-        SceneObjects.Add(vm);
-        Subscribe(vm);
-        RequestRender();
-        return vm;
-    }
+        => AddExisting(SceneObjectViewModel.CreateSphere(name));
 
     public SceneObjectViewModel AddCylinder(string name = "Cylinder")
-    {
-        var vm = SceneObjectViewModel.CreateCylinder(name);
-        _scene.AddObject(vm.SceneObject);
-        SceneObjects.Add(vm);
-        Subscribe(vm);
-        RequestRender();
-        return vm;
-    }
+        => AddExisting(SceneObjectViewModel.CreateCylinder(name));
 
     public SceneObjectViewModel AddCone(string name = "Cone")
-    {
-        var vm = SceneObjectViewModel.CreateCone(name);
-        _scene.AddObject(vm.SceneObject);
-        SceneObjects.Add(vm);
-        Subscribe(vm);
-        RequestRender();
-        return vm;
-    }
+        => AddExisting(SceneObjectViewModel.CreateCone(name));
 
     public SceneObjectViewModel AddTorus(string name = "Torus")
+        => AddExisting(SceneObjectViewModel.CreateTorus(name));
+
+    /// <summary>Add an already-created view model as a scene root.</summary>
+    public SceneObjectViewModel AddExisting(SceneObjectViewModel vm)
     {
-        var vm = SceneObjectViewModel.CreateTorus(name);
+        vm.Parent?.RemoveChildViewModel(vm);
+        vm.SceneObject.Parent = null;
+
         _scene.AddObject(vm.SceneObject);
-        SceneObjects.Add(vm);
+        if (!SceneObjects.Contains(vm))
+            SceneObjects.Add(vm);
+
         Subscribe(vm);
+        RegisterLightsRecursive(vm);
         RequestRender();
+        SceneChanged?.Invoke();
         return vm;
     }
 
     public SceneObjectViewModel DuplicateObject(SceneObjectViewModel source)
-    {
-        var vm = source.Clone();
-        _scene.AddObject(vm.SceneObject);
-        SceneObjects.Add(vm);
-        Subscribe(vm);
-        RequestRender();
-        return vm;
-    }
+        => AddExisting(source.Clone());
 
     public void RemoveObject(SceneObjectViewModel vm)
     {
         Unsubscribe(vm);
-        _scene.RemoveObject(vm.SceneObject);
-        SceneObjects.Remove(vm);
+        UnregisterLightsRecursive(vm);
+        Animation?.RemoveKeyframes(vm.SceneObject);
+
+        if (vm.Parent != null)
+        {
+            vm.Parent.RemoveChildViewModel(vm);
+        }
+        else
+        {
+            _scene.RemoveObject(vm.SceneObject);
+            SceneObjects.Remove(vm);
+        }
+
         if (SelectedObject == vm)
             SelectedObject = null;
+
         RequestRender();
+        SceneChanged?.Invoke();
+    }
+
+    /// <summary>
+    /// Move an object under another object (or back to the scene root when
+    /// <paramref name="newParent"/> is null). Returns false for a cycle.
+    /// </summary>
+    public bool ReparentObject(SceneObjectViewModel vm, SceneObjectViewModel? newParent)
+    {
+        if (newParent == vm || (newParent != null && IsDescendant(newParent, vm)))
+            return false;
+
+        if (vm.Parent != null)
+            vm.Parent.RemoveChildViewModel(vm);
+        else
+        {
+            _scene.RemoveObject(vm.SceneObject);
+            SceneObjects.Remove(vm);
+        }
+
+        if (newParent == null)
+        {
+            _scene.AddObject(vm.SceneObject);
+            SceneObjects.Add(vm);
+        }
+        else
+        {
+            newParent.AddChildViewModel(vm);
+        }
+
+        Subscribe(vm);
+        RequestRender();
+        SceneChanged?.Invoke();
+        return true;
+    }
+
+    private static bool IsDescendant(SceneObjectViewModel candidate, SceneObjectViewModel ancestor)
+    {
+        for (var current = candidate.Parent; current != null; current = current.Parent)
+        {
+            if (ReferenceEquals(current, ancestor))
+                return true;
+        }
+        return false;
+    }
+
+    private void RegisterLight(SceneObjectViewModel vm)
+    {
+        var light = vm.SceneObject.GetCustomProperty<Light>("Light");
+        if (light == null)
+            return;
+
+        switch (light)
+        {
+            case DirectionalLight directional:
+                _scene.Lighting.DirectionalLight = directional;
+                break;
+            case PointLight point when !_scene.Lighting.PointLights.Contains(point):
+                _scene.Lighting.PointLights.Add(point);
+                break;
+            case SpotLight spot when !_scene.Lighting.SpotLights.Contains(spot):
+                _scene.Lighting.SpotLights.Add(spot);
+                break;
+        }
+    }
+
+    private void RegisterLightsRecursive(SceneObjectViewModel vm)
+    {
+        RegisterLight(vm);
+        foreach (var child in vm.Children)
+            RegisterLightsRecursive(child);
+    }
+
+    private void UnregisterLight(SceneObjectViewModel vm)
+    {
+        var light = vm.SceneObject.GetCustomProperty<Light>("Light");
+        if (light == null)
+            return;
+
+        switch (light)
+        {
+            case DirectionalLight directional when ReferenceEquals(_scene.Lighting.DirectionalLight, directional):
+                _scene.Lighting.DirectionalLight = null;
+                break;
+            case PointLight point:
+                _scene.Lighting.PointLights.Remove(point);
+                break;
+            case SpotLight spot:
+                _scene.Lighting.SpotLights.Remove(spot);
+                break;
+        }
+    }
+
+    private void UnregisterLightsRecursive(SceneObjectViewModel vm)
+    {
+        UnregisterLight(vm);
+        foreach (var child in vm.Children)
+            UnregisterLightsRecursive(child);
     }
 
     public void Clear()
     {
         foreach (var vm in SceneObjects)
             Unsubscribe(vm);
+
         _scene.Clear();
+        _scene.Lighting.DirectionalLight = null;
+        _scene.Lighting.PointLights.Clear();
+        _scene.Lighting.SpotLights.Clear();
         SceneObjects.Clear();
         SelectedObject = null;
+        Animation = null;
         RequestRender();
+        SceneChanged?.Invoke();
     }
 }

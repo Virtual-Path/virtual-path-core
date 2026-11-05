@@ -1,6 +1,8 @@
 ﻿using System;
 using System.Collections.Generic;
 using System.IO;
+using System.Linq;
+using StbImageSharp;
 using VirtualPathCore.Contracts.Services;
 using VirtualPathCore.Graphics;
 using VirtualPathCore.Graphics.Core;
@@ -11,6 +13,7 @@ using Silk.NET.OpenGLES;
 using Shader = VirtualPathCore.Graphics.OpenGL.Shader;
 using Camera = VirtualPathCore.Graphics.Core.Camera;
 using VirtualPathCore.ViewModels;
+using Texture = VirtualPathCore.Graphics.OpenGL.Texture;
 
 namespace VirtualPathCore.Services
 {
@@ -56,6 +59,8 @@ namespace VirtualPathCore.Services
         private Mesh? _gizmoMeshScaleX;
         private Mesh? _gizmoMeshScaleY;
         private Mesh? _gizmoMeshScaleZ;
+
+        private readonly Dictionary<string, Texture> _textureCache = new(StringComparer.OrdinalIgnoreCase);
 
         // Viewport cameras
     private Camera _camTop = null!;
@@ -175,16 +180,6 @@ namespace VirtualPathCore.Services
             BuildGizmoMeshes();
             BuildAxisMesh();
             BuildOriginMarker();
-
-            if (sceneService.SceneObjects.Count == 0)
-            {
-                var cube = sceneService.AddCube("Cube 1");
-                cube.PositionY = 0.5f;
-                var sphere = sceneService.AddSphere("Sphere 1");
-                sphere.PositionX = -1.8f;
-                sphere.PositionY = 0.5f;
-                orbitController.Target = new Vector3D<float>(-0.9f, 0.5f, 0.0f);
-            }
 
             _isInitialized = true;
         }
@@ -449,6 +444,32 @@ namespace VirtualPathCore.Services
             RequestRender();
         }
 
+        /// <summary>Place the orbit target on an object and move the camera to a useful distance.</summary>
+        public void FrameOn(Vector3D<float> target)
+        {
+            if (camera == null)
+                return;
+
+            orbitController!.Target = target;
+            orbitController.Distance = 6.0f;
+            orbitController.Update(0.0);
+            RequestRender();
+        }
+
+        /// <summary>Restore the default orbit target, distance and camera angles.</summary>
+        public void ResetView()
+        {
+            if (camera == null)
+                return;
+
+            orbitController!.Target = Vector3D<float>.Zero;
+            orbitController.Distance = 8.0f;
+            camera.Pitch = 0f;
+            camera.Yaw = -90f;
+            orbitController.Update(0.0);
+            RequestRender();
+        }
+
         /// <summary>当前主相机位置（供宿主读取或做投影计算）。</summary>
         public Vector3D<float> CameraPosition => camera?.Position ?? Vector3D<float>.Zero;
 
@@ -474,7 +495,23 @@ namespace VirtualPathCore.Services
 
             orbitController.Update(deltaSeconds);
             sceneService.Scene.Update(deltaSeconds);
-            sceneService.Animation?.Update(deltaSeconds);
+            var animation = sceneService.Animation;
+            if (animation != null)
+            {
+                animation.Update(deltaSeconds);
+                if (animation.IsPlaying)
+                    RequestRender();
+            }
+        }
+
+        private static void CollectSceneObjects(IReadOnlyList<SceneObject> roots, List<SceneObject> destination)
+        {
+            foreach (var obj in roots)
+            {
+                destination.Add(obj);
+                if (obj.Children.Count > 0)
+                    CollectSceneObjects(obj.Children, destination);
+            }
         }
 
         public void Render(double deltaSeconds)
@@ -482,7 +519,8 @@ namespace VirtualPathCore.Services
             if (!_isInitialized) return;
 
             GL gl = renderer.GetContext();
-            var sceneObjects = sceneService.Scene.Objects;
+            var sceneObjects = new List<SceneObject>();
+            CollectSceneObjects(sceneService.Scene.Objects, sceneObjects);
 
             foreach (var obj in sceneObjects)
             {
@@ -494,7 +532,8 @@ namespace VirtualPathCore.Services
                         _attribCache["In_Tangent"], _attribCache["In_Bitangent"],
                         _attribCache["In_Color"], _attribCache["In_TexCoord"]);
                     obj.Mesh = mesh;
-                    obj.MeshBlueprint = null;
+                    // Keep MeshBlueprint: duplication, export and project save all
+                    // need CPU-side geometry after the GPU upload.
                 }
             }
 
@@ -648,8 +687,20 @@ namespace VirtualPathCore.Services
                 var originMat = Matrix4X4.CreateScale(0.05f, 0.05f, 0.05f);
                 pbrPipeline.Bind();
                 pbrPipeline.SetUniform("Model", originMat);
+                pbrPipeline.SetUniform("ObjectToWorld", originMat);
+                pbrPipeline.SetUniform("WorldToObject", originMat.Invert());
                 pbrPipeline.SetUniform("ObjectToClip", originMat * cam.View * cam.Projection);
                 pbrPipeline.SetUniform("Albedo", new Vector4D<float>(0.3f, 0.3f, 0.3f, 1.0f));
+                pbrPipeline.SetUniform("Metallic", 0f);
+                pbrPipeline.SetUniform("Roughness", 1f);
+                pbrPipeline.SetUniform("HasAlbedoMap", 0);
+                pbrPipeline.SetUniform("HasNormalMap", 0);
+                pbrPipeline.SetUniform("CameraPos", cam.Position);
+                pbrPipeline.SetUniform("AmbientIntensity", 0.3f);
+                pbrPipeline.SetUniform("Light0Dir", Vector3D.Normalize(new Vector3D<float>(0.5f, -0.8f, 0.6f)));
+                pbrPipeline.SetUniform("Light0Color", Vector3D<float>.One);
+                pbrPipeline.SetUniform("Light0Intensity", 1.2f);
+                pbrPipeline.SetUniform("PointLightCount", 0);
                 _originMarkerMesh.Draw();
                 pbrPipeline.Unbind();
             }
@@ -673,12 +724,33 @@ namespace VirtualPathCore.Services
 
             pbrPipeline.Bind();
 
-            var lightVec = Vector3D.Normalize(new Vector3D<float>(0.5f, -0.8f, 0.6f));
-            pbrPipeline.SetUniform("Light0Dir", lightVec);
-            pbrPipeline.SetUniform("Light0Color", new Vector3D<float>(1.0f, 0.95f, 0.9f));
-            pbrPipeline.SetUniform("Light0Intensity", 1.2f);
+            var lighting = sceneService.Scene.Lighting;
+            var directional = lighting.DirectionalLight;
+            if (directional is { Enabled: true })
+            {
+                pbrPipeline.SetUniform("Light0Dir", Vector3D.Normalize(directional.Direction));
+                pbrPipeline.SetUniform("Light0Color", directional.Color);
+                pbrPipeline.SetUniform("Light0Intensity", directional.Intensity);
+            }
+            else
+            {
+                pbrPipeline.SetUniform("Light0Dir", Vector3D.Normalize(new Vector3D<float>(0.5f, -0.8f, 0.6f)));
+                pbrPipeline.SetUniform("Light0Color", new Vector3D<float>(1.0f, 0.95f, 0.9f));
+                pbrPipeline.SetUniform("Light0Intensity", 1.2f);
+            }
+
+            var pointLights = lighting.PointLights.Where(l => l.Enabled).Take(4).ToList();
+            pbrPipeline.SetUniform("PointLightCount", pointLights.Count);
+            for (int i = 0; i < pointLights.Count; i++)
+            {
+                var point = pointLights[i];
+                pbrPipeline.SetUniform($"PointLightPositions[{i}]", point.Position);
+                pbrPipeline.SetUniform($"PointLightColors[{i}]", point.Color);
+                pbrPipeline.SetUniform($"PointLightIntensities[{i}]", point.Intensity);
+            }
+
             pbrPipeline.SetUniform("CameraPos", cam.Position);
-            pbrPipeline.SetUniform("AmbientIntensity", 0.3f);
+            pbrPipeline.SetUniform("AmbientIntensity", Math.Clamp(lighting.Ambient.Intensity * 0.3f, 0f, 1f));
 
             foreach (var obj in sceneObjects)
             {
@@ -694,15 +766,8 @@ namespace VirtualPathCore.Services
                 // 其余组合均为 0.01~1.01 的压扁或完全不可见。
                 Matrix4X4<float> objectToClip = m * cam.View * cam.Projection;
 
-                // 法线矩阵。
-                //
-                // PBR.vert 里写的是 transpose(mat3(WorldToObject)) * In_Normal，
-                // 即"对物体->世界矩阵取逆转置"。而这里的矩阵是行向量布局，
-                // Matrix4X4.Invert() 返回的已经是行向量约定下的逆矩阵，
-                // 再交给着色器转置会得到错误的法线方向（表现为所有面光照一致、
-                // 完全没有明暗层次）。
-                //
-                // 因此这里直接给出法线矩阵本身，并在着色器侧去掉 transpose。
+                // 法线矩阵。PBR.vert 对 WorldToObject 做 transpose 后再乘法线，
+                // 因此这里传行向量约定下的逆矩阵即可。
                 Matrix4X4<float> normalMatrix = m.Invert();
 
                 pbrPipeline.SetUniform("Model", m);
@@ -712,13 +777,23 @@ namespace VirtualPathCore.Services
                 pbrPipeline.SetUniform("ObjectToClip", objectToClip);
                 pbrPipeline.SetUniform("WorldToObject", normalMatrix);
 
-                Vector4D<float> albedo = obj.Material?.Albedo ?? new Vector4D<float>(1.0f, 0.5f, 0.2f, 1.0f);
-                float metallic = obj.Material?.Metallic ?? 0.1f;
-                float roughness = obj.Material?.Roughness ?? 0.5f;
+                var material = obj.Material;
+                Vector4D<float> albedo = material?.Albedo ?? new Vector4D<float>(1.0f, 0.5f, 0.2f, 1.0f);
+                float metallic = material?.Metallic ?? 0.1f;
+                float roughness = material?.Roughness ?? 0.5f;
 
                 pbrPipeline.SetUniform("Albedo", albedo);
                 pbrPipeline.SetUniform("Metallic", metallic);
                 pbrPipeline.SetUniform("Roughness", roughness);
+
+                var albedoTexture = LoadTexture(material?.AlbedoMapPath);
+                var normalTexture = LoadTexture(material?.NormalMapPath);
+                pbrPipeline.SetUniform("HasAlbedoMap", albedoTexture != null ? 1 : 0);
+                if (albedoTexture != null)
+                    pbrPipeline.SetUniform("AlbedoMap", 0, albedoTexture);
+                pbrPipeline.SetUniform("HasNormalMap", normalTexture != null ? 1 : 0);
+                if (normalTexture != null)
+                    pbrPipeline.SetUniform("NormalMap", 1, normalTexture);
 
                 obj.Mesh.Draw();
             }
@@ -732,6 +807,67 @@ namespace VirtualPathCore.Services
             }
 
             gl.Disable(GLEnum.ScissorTest);
+        }
+
+        private unsafe Texture? LoadTexture(string? path)
+        {
+            if (string.IsNullOrWhiteSpace(path) || !File.Exists(path))
+                return null;
+
+            if (_textureCache.TryGetValue(path, out var cached))
+                return cached;
+
+            try
+            {
+                var image = ImageResult.FromMemory(File.ReadAllBytes(path), ColorComponents.RedGreenBlueAlpha);
+                if (image == null || image.Data == null || image.Width <= 0 || image.Height <= 0)
+                    return null;
+
+                var texture = new Texture(renderer);
+                fixed (byte* pixels = image.Data)
+                {
+                    texture.Write((uint)image.Width, (uint)image.Height, pixels, isAlpha: true);
+                }
+
+                _textureCache[path] = texture;
+                return texture;
+            }
+            catch (Exception ex)
+            {
+                System.Diagnostics.Debug.WriteLine($"[SimpleDrawingService] Failed to load texture '{path}': {ex.Message}");
+                return null;
+            }
+        }
+
+        /// <summary>Release GPU resources owned by the drawing service.</summary>
+        public void Unload()
+        {
+            if (!_isInitialized)
+                return;
+
+            pbrPipeline?.Dispose();
+            gridPipeline?.Dispose();
+            gizmoPipeline?.Dispose();
+
+            gridMesh?.Dispose();
+            _axisMesh?.Dispose();
+            _originMarkerMesh?.Dispose();
+            _gizmoMeshTranslateX?.Dispose();
+            _gizmoMeshTranslateY?.Dispose();
+            _gizmoMeshTranslateZ?.Dispose();
+            _gizmoMeshRotateX?.Dispose();
+            _gizmoMeshRotateY?.Dispose();
+            _gizmoMeshRotateZ?.Dispose();
+            _gizmoMeshScaleX?.Dispose();
+            _gizmoMeshScaleY?.Dispose();
+            _gizmoMeshScaleZ?.Dispose();
+
+            foreach (var texture in _textureCache.Values)
+                texture.Dispose();
+            _textureCache.Clear();
+
+            sceneService.Scene.PropertyChanged -= OnScenePropertyChanged;
+            _isInitialized = false;
         }
 
         private void RenderGizmoForCamera(Camera cam, GL gl)

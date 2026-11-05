@@ -12,7 +12,7 @@
         <opengl:Renderer x:Name="glRenderer1" />
 
         <!-- Perspective label (TL) -->
-        <Border Background="#00000060" CornerRadius="6" Padding="8,3"
+        <Border x:Name="PerspectiveLabel" Background="#00000060" CornerRadius="6" Padding="8,3"
                 VerticalAlignment="Top" HorizontalAlignment="Left" Margin="8,6">
             <TextBlock Text="Perspective" Foreground="{StaticResource TextSecondaryBrush}" FontSize="11" FontWeight="Medium"/>
         </Border>
@@ -29,12 +29,12 @@
             </Grid.ColumnDefinitions>
 
             <!-- Top label + close (TR) -->
-            <Border Grid.Row="0" Grid.Column="1" IsVisible="{Binding ShowTopView}"
+            <Border x:Name="TopViewLabel" Grid.Row="0" Grid.Column="1" IsVisible="False"
                     Background="#00000060" CornerRadius="6" Padding="8,3"
                     VerticalAlignment="Top" HorizontalAlignment="Right" Margin="8,6">
                 <StackPanel Orientation="Horizontal" Spacing="6">
                     <TextBlock Text="Top" Foreground="{StaticResource TextSecondaryBrush}" FontSize="11" FontWeight="Medium"/>
-                    <Button Content="×" FontSize="11" Padding="2,0" MinWidth="16" MinHeight="16"
+                    <Button Content="脳" FontSize="11" Padding="2,0" MinWidth="16" MinHeight="16"
                             Background="Transparent" BorderThickness="0"
                             Foreground="{StaticResource TextTertiaryBrush}"
                             Command="{Binding ToggleTopViewCommand}"/>
@@ -42,12 +42,12 @@
             </Border>
 
             <!-- Front label + close (BL) -->
-            <Border Grid.Row="1" Grid.Column="0" IsVisible="{Binding ShowFrontView}"
+            <Border x:Name="FrontViewLabel" Grid.Row="1" Grid.Column="0" IsVisible="False"
                     Background="#00000060" CornerRadius="6" Padding="8,3"
                     VerticalAlignment="Bottom" HorizontalAlignment="Left" Margin="8,6">
                 <StackPanel Orientation="Horizontal" Spacing="6">
                     <TextBlock Text="Front" Foreground="{StaticResource TextSecondaryBrush}" FontSize="11" FontWeight="Medium"/>
-                    <Button Content="×" FontSize="11" Padding="2,0" MinWidth="16" MinHeight="16"
+                    <Button Content="脳" FontSize="11" Padding="2,0" MinWidth="16" MinHeight="16"
                             Background="Transparent" BorderThickness="0"
                             Foreground="{StaticResource TextTertiaryBrush}"
                             Command="{Binding ToggleFrontViewCommand}"/>
@@ -55,12 +55,12 @@
             </Border>
 
             <!-- Right label + close (BR) -->
-            <Border Grid.Row="1" Grid.Column="1" IsVisible="{Binding ShowRightView}"
+            <Border x:Name="RightViewLabel" Grid.Row="1" Grid.Column="1" IsVisible="False"
                     Background="#00000060" CornerRadius="6" Padding="8,3"
                     VerticalAlignment="Bottom" HorizontalAlignment="Right" Margin="8,6">
                 <StackPanel Orientation="Horizontal" Spacing="6">
                     <TextBlock Text="Right" Foreground="{StaticResource TextSecondaryBrush}" FontSize="11" FontWeight="Medium"/>
-                    <Button Content="×" FontSize="11" Padding="2,0" MinWidth="16" MinHeight="16"
+                    <Button Content="脳" FontSize="11" Padding="2,0" MinWidth="16" MinHeight="16"
                             Background="Transparent" BorderThickness="0"
                             Foreground="{StaticResource TextTertiaryBrush}"
                             Command="{Binding ToggleRightViewCommand}"/>
@@ -70,7 +70,7 @@
 
         <!-- Info -->
         <StackPanel VerticalAlignment="Bottom" HorizontalAlignment="Center" Margin="0,0,0,8" Spacing="2" Opacity="0.3">
-            <TextBlock Foreground="{StaticResource TextSecondaryBrush}" FontSize="10" Text="Orbit: Left-drag · Zoom: Scroll · Frame: F" HorizontalAlignment="Center"/>
+            <TextBlock Foreground="{StaticResource TextSecondaryBrush}" FontSize="10" Text="Orbit: Left-drag 路 Zoom: Scroll 路 Frame: F" HorizontalAlignment="Center"/>
         </StackPanel>
     </Grid>
 </UserControl>

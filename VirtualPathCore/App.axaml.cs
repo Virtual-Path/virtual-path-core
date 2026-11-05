@@ -2,6 +2,7 @@
 using Avalonia.Controls.ApplicationLifetimes;
 using Avalonia.Markup.Xaml;
 using Avalonia.Threading;
+using System;
 using System.Threading.Tasks;
 using VirtualPathCore.Services;
 using VirtualPathCore.Views;
@@ -34,7 +35,6 @@ public class App : Application
     {
         startup.ReportProgress("Loading settings...", 0.05);
         SettingsService.Load();
-        LanguageService.Instance.SetLanguage("en-US");
         await YieldUI();
 
         startup.ReportProgress("Initializing services...", 0.15);
@@ -56,7 +56,9 @@ public class App : Application
         if (!mainWindow.IsRendererReady())
             mainWindow.ShowLoadingOverlay();
 
-        await tcs.Task;
+        var completed = await Task.WhenAny(tcs.Task, Task.Delay(TimeSpan.FromSeconds(20)));
+        if (completed != tcs.Task)
+            System.Diagnostics.Debug.WriteLine("[App] Renderer initialization timed out; continuing with the window visible.");
 
         startup.ReportProgress("Building scene...", 0.80);
         await YieldUI();

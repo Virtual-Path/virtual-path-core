@@ -70,7 +70,7 @@
   <tr>
     <td>
       <h3> Undo / Redo</h3>
-      <p>Full undo/redo support for scene modifications (add, delete, transform, material changes) with 100-level stack.</p>
+      <p>Undo/redo for scene edits (add, delete, duplicate, transforms and materials) with a 100-level stack; slider changes are coalesced into a single entry.</p>
     </td>
     <td>
       <h3> Dark Theme</h3>
@@ -116,7 +116,7 @@
 | **Language** | C# 12 (.NET 8.0) with nullable reference types |
 | **Graphics API** | OpenGL ES 3.0 via [Silk.NET](https://github.com/dotnet/Silk.NET) 2.22 |
 | **MVVM Toolkit** | [CommunityToolkit.Mvvm](https://github.com/CommunityToolkit/dotnet) 8.4 — source generators |
-| **Model Import** | GLTF/GLB via Silk.NET.Assimp + custom parser |
+| **Model Import** | Custom glTF/GLB parser (`System.Text.Json`), PBR factors, embedded textures |
 | **Serialization** | System.Text.Json for project files (.vpproj) |
 | **Packaging** | Single executable with self-contained publish support |
 
@@ -207,14 +207,13 @@ VirtualPath-Core/
 │   ├── Contracts/                      # Abstraction interfaces
 │   ├── Graphics/
 │   │   ├── Core/                       # Scene graph, Transform, Camera, Material, Light
-│   │   └── OpenGL/                     # Renderer, Shader, Mesh, Texture, Buffer
+│   │   └── OpenGL/                     # Renderer, Shader, Mesh, Texture, Pipeline
 │   ├── Helpers/                        # MeshFactory, Math utilities, Converters
 │   ├── Models/                         # Serializable data models
 │   ├── Resources/
 │   │   ├── Shaders/                    # GLSL shaders (PBR, Grid, Gizmo)
-│   │   ├── Languages/                  # i18n JSON files (zh-CN, en-US)
 │   │   └── Themes/                     # UI theme resources (Dark)
-│   ├── Services/                       # Scene management, settings, i18n, undo/redo
+│   ├── Services/                       # Scene management, project persistence, settings, undo/redo
 │   ├── ViewModels/                     # MVVM view models
 │   └── Views/                          # Avalonia XAML+code-behind
 ├── VirtualPathCore.Desktop/            # Desktop host executable (Avalonia)
@@ -224,13 +223,13 @@ VirtualPath-Core/
 │   ├── MjpegServer.cs                  # Minimal multipart/x-mixed-replace server (/cam1)
 │   ├── DemoScene.cs                    # Production inspection station scene
 │   ├── HeadlessGraphicsHost.cs         # Offscreen GL context
-│   └── *Probe.cs, *Program.cs          # One-off diagnostics (matrix layout, GPU NDC, …)
+│   └── Diagnostics/                    # One-off matrix/GPU/scene probes
 └── VirtualPathCore.Tests/              # xunit regression tests
     ├── TransformTests.cs               # Matrix/camera math
     └── RenderingRegressionTests.cs     # Projection and clipping invariants
 ```
 
-> The `*Probe.cs` / `*Program.cs` files in `VirtualPathCore.CameraBridge` are **throwaway
+> The `Diagnostics/` files in `VirtualPathCore.CameraBridge` are **throwaway
 > diagnostics** kept for reproducibility: each one settled a specific question that static
 > reading could not (matrix upload conventions, GPU ground truth, tangents). Run them
 > explicitly rather than expecting them in normal use.
@@ -244,14 +243,14 @@ VirtualPath-Core/
 - [x] GLTF model import
 - [x] Multi-viewport layout
 - [x] Transform editing (position, rotation, scale)
-- [x] Undo / Redo system
+- [x] Undo / Redo system (add, delete, duplicate, transform, material)
 - [x] Translation gizmo
 - [x] Dark theme UI
 - [ ] Rotation & scale gizmo
-- [ ] Material editor (texture selection)
-- [ ] Scene hierarchy drag-and-drop
-- [ ] Export to GLTF
-- [ ] Scene animation / keyframing
+- [x] Material editor (texture selection)
+- [x] Scene hierarchy drag-and-drop
+- [x] Export to GLTF
+- [x] Scene animation / keyframing
 - [ ] Linux & macOS packaging
 
 ---

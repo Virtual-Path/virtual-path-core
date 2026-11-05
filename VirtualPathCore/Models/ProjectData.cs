@@ -1,25 +1,56 @@
 using System;
 using System.Collections.Generic;
-using System.Text.Json;
-using System.Text.Json.Serialization;
 
 namespace VirtualPathCore.Models;
 
+/// <summary>Serializable project document. Version 2 stores the scene graph.</summary>
 public class ProjectData
 {
+    public int Version { get; set; } = 2;
     public string Name { get; set; } = "New Project";
     public string Description { get; set; } = "";
-    public string Path { get; set; } = "";
     public DateTime CreatedAt { get; set; } = DateTime.Now;
     public DateTime LastModified { get; set; } = DateTime.Now;
-    public SceneData Scene { get; set; } = new();
-    public List<SerializedMaterial> Materials { get; set; } = new();
-    public List<CameraBookmark> CameraBookmarks { get; set; } = new();
+    public List<ProjectObjectData> Objects { get; set; } = new();
+    public List<ProjectKeyframeData> Keyframes { get; set; } = new();
 }
 
-public class SerializedMaterial
+public class ProjectKeyframeData
 {
-    public string Name { get; set; } = "Material";
+    public string ObjectPath { get; set; } = "";
+    public double Time { get; set; }
+    public float[] Position { get; set; } = new[] { 0f, 0f, 0f };
+    public float[] Rotation { get; set; } = new[] { 0f, 0f, 0f, 1f };
+    public float[] Scale { get; set; } = new[] { 1f, 1f, 1f };
+}
+
+public class ProjectObjectData
+{
+    public string Name { get; set; } = "Object";
+    public bool Active { get; set; } = true;
+    public float[] Position { get; set; } = new[] { 0f, 0f, 0f };
+    public float[] Rotation { get; set; } = new[] { 0f, 0f, 0f, 1f };
+    public float[] Scale { get; set; } = new[] { 1f, 1f, 1f };
+    public ProjectMeshData? Mesh { get; set; }
+    public ProjectMaterialData? Material { get; set; }
+    public ProjectLightData? Light { get; set; }
+    public List<ProjectObjectData> Children { get; set; } = new();
+}
+
+public class ProjectMeshData
+{
+    public float[] Positions { get; set; } = Array.Empty<float>();
+    public float[] Normals { get; set; } = Array.Empty<float>();
+    public float[] Tangents { get; set; } = Array.Empty<float>();
+    public float[] Bitangents { get; set; } = Array.Empty<float>();
+    public float[] Colors { get; set; } = Array.Empty<float>();
+    public float[] TexCoords { get; set; } = Array.Empty<float>();
+    public uint[] Indices { get; set; } = Array.Empty<uint>();
+}
+
+public class ProjectMaterialData
+{
+    public string Name { get; set; } = "Default";
     public float[] Albedo { get; set; } = new[] { 1f, 1f, 1f, 1f };
     public float Metallic { get; set; }
     public float Roughness { get; set; } = 1f;
@@ -29,10 +60,19 @@ public class SerializedMaterial
     public string? NormalMapPath { get; set; }
 }
 
-public class CameraBookmark
+public class ProjectLightData
 {
-    public string Name { get; set; } = "Bookmark";
-    public float[] Position { get; set; } = new[] { 0f, 0f, 5f };
-    public float Yaw { get; set; }
-    public float Pitch { get; set; }
+    public string Type { get; set; } = "Directional";
+    public string Name { get; set; } = "Light";
+    public bool Enabled { get; set; } = true;
+    public float[] Color { get; set; } = new[] { 1f, 1f, 1f };
+    public float Intensity { get; set; } = 1f;
+    public float[] Direction { get; set; } = new[] { 0f, -1f, 0f };
+    public float[] Position { get; set; } = new[] { 0f, 0f, 0f };
+    public float Constant { get; set; } = 1f;
+    public float Linear { get; set; } = 0.09f;
+    public float Quadratic { get; set; } = 0.032f;
+    public float Distance { get; set; } = 100f;
+    public float CutOff { get; set; } = 0.218f;
+    public float OuterCutOff { get; set; } = 0.262f;
 }

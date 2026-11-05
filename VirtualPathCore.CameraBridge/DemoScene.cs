@@ -50,9 +50,9 @@ internal static class DemoScene
 
     /// <summary>
     /// 工件在环上的初始 X 位置，等间距分布。
-    /// 三个位置让同一时刻画面上最多出现两件，便于视觉侧验证"逐件计数"。
+    /// 四个位置对应四种工件，避免良品与缺陷品重叠。
     /// </summary>
-    private static readonly float[] StartX = { -2.2f, 0.6f, 1.9f };
+    private static readonly float[] StartX = { -2.4f, -0.4f, 1.4f, 2.8f };
 
     /// <summary>
     /// 工件定义：名称、图元、颜色、以及是否为不合格品。

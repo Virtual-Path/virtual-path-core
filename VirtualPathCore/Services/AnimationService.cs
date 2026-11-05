@@ -17,8 +17,14 @@ public class AnimationService
     public double CurrentTime => _currentTime;
     public double MaxTime => _maxTime;
 
+    /// <summary>Keyframes grouped by scene object, for persistence and tooling.</summary>
+    public IReadOnlyDictionary<SceneObject, List<Keyframe>> Keyframes => _keyframes;
+
     public void AddKeyframe(SceneObject obj, double time, Vector3D<float> position, Quaternion<float> rotation, Vector3D<float> scale)
     {
+        if (time < 0)
+            time = 0;
+
         if (!_keyframes.ContainsKey(obj))
             _keyframes[obj] = new List<Keyframe>();
 
@@ -35,6 +41,12 @@ public class AnimationService
     {
         if (_keyframes.ContainsKey(obj))
             _keyframes[obj].Clear();
+    }
+
+    public void RemoveKeyframes(SceneObject obj)
+    {
+        _keyframes.Remove(obj);
+        _maxTime = _keyframes.Count == 0 ? 0 : _keyframes.Values.SelectMany(v => v).DefaultIfEmpty().Max(k => k?.Time ?? 0);
     }
 
     public void Play()
@@ -55,11 +67,12 @@ public class AnimationService
 
     public void Update(double deltaSeconds)
     {
-        if (!_isPlaying) return;
+        if (!_isPlaying || _maxTime <= 0 || _keyframes.Count == 0)
+            return;
 
-        _currentTime += deltaSeconds;
+        _currentTime += Math.Max(0, deltaSeconds);
         if (_currentTime > _maxTime)
-            _currentTime = 0; // loop
+            _currentTime %= _maxTime;
 
         foreach (var kvp in _keyframes)
         {
@@ -74,13 +87,13 @@ public class AnimationService
             {
                 if (frame.Time <= _currentTime)
                     prev = frame;
-                else if (frame.Time >= _currentTime && next == null)
+                else if (next == null)
                     next = frame;
             }
 
             if (prev != null && next != null)
             {
-                float t = (float)(( _currentTime - prev.Time ) / (next.Time - prev.Time));
+                float t = (float)((_currentTime - prev.Time) / (next.Time - prev.Time));
                 obj.Transform.Position = Lerp(prev.Position, next.Position, t);
                 obj.Transform.Scale = Lerp(prev.Scale, next.Scale, t);
                 obj.Transform.Rotation = Slerp(prev.Rotation, next.Rotation, t);

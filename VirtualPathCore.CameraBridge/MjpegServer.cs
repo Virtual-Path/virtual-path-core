@@ -33,9 +33,10 @@ internal sealed class MjpegServer : IDisposable
     private TcpClient? _client;
     private NetworkStream? _stream;
     private Task? _acceptLoop;
+    private volatile bool _hasClient;
 
     /// <summary>是否已有客户端连上。用于避免无客户端时空转占 GPU。</summary>
-    public bool HasClient { get; private set; }
+    public bool HasClient => _hasClient;
 
     public int Port { get; }
 
@@ -59,8 +60,22 @@ internal sealed class MjpegServer : IDisposable
     public bool PushFrame(byte[] jpeg)
     {
         NetworkStream? stream = _stream;
-        if (stream == null || !stream.CanWrite)
+        if (stream == null)
             return false;
+
+        if (!stream.CanWrite)
+        {
+            lock (_writeLock)
+            {
+                if (ReferenceEquals(_stream, stream))
+                {
+                    _stream = null;
+                    _client = null;
+                    _hasClient = false;
+                }
+            }
+            return false;
+        }
 
         try
         {
@@ -79,7 +94,17 @@ internal sealed class MjpegServer : IDisposable
         }
         catch (Exception)
         {
-            // 客户端断开是常态（切换画面 / 关窗口），由 AcceptLoop 清理
+            // A write failure means the peer is gone; clear the stream now so
+            // the render loop stops encoding frames for a dead client.
+            lock (_writeLock)
+            {
+                if (ReferenceEquals(_stream, stream))
+                {
+                    _stream = null;
+                    _hasClient = false;
+                }
+                try { stream.Dispose(); } catch { /* already closed */ }
+            }
             return false;
         }
     }
@@ -123,7 +148,9 @@ internal sealed class MjpegServer : IDisposable
         try
         {
             client.NoDelay = true;    // MJPEG 帧小且要求低延迟，关闭 Nagle
+            client.SendTimeout = 5000;
             stream = client.GetStream();
+            stream.WriteTimeout = 5000;
 
             // ---- 最小 HTTP 请求解析：只关心第一行与路径 ----
             string? requestLine = await ReadRequestLineAsync(stream, ct).ConfigureAwait(false);
@@ -162,8 +189,12 @@ internal sealed class MjpegServer : IDisposable
             await stream.WriteAsync(headers, ct).ConfigureAwait(false);
             await stream.FlushAsync(ct).ConfigureAwait(false);
 
-            _stream = stream;
-            HasClient = true;
+            lock (_writeLock)
+            {
+                _stream = stream;
+                _client = client;
+                _hasClient = true;
+            }
             becameStream = true;
             Console.WriteLine($"[serve] client connected: {client.Client.RemoteEndPoint}");
 
@@ -195,7 +226,8 @@ internal sealed class MjpegServer : IDisposable
                     if (ReferenceEquals(_stream, stream))
                     {
                         _stream = null;
-                        HasClient = false;
+                        _client = null;
+                        _hasClient = false;
                     }
                 }
                 Console.WriteLine("[serve] client disconnected");
@@ -244,6 +276,7 @@ internal sealed class MjpegServer : IDisposable
             try { _client?.Close(); } catch { /* 已关闭 */ }
             _stream = null;
             _client = null;
+            _hasClient = false;
         }
 
         try { _listener.Stop(); } catch { /* 已停止 */ }

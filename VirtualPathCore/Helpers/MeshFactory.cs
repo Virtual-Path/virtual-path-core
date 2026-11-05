@@ -182,15 +182,15 @@ namespace VirtualPathCore.Helpers
         var idxList = new System.Collections.Generic.List<uint>();
         float halfH = height / 2;
 
-        // Side vertices
+        // Side vertices. Y is up, matching the scene convention.
         for (int i = 0; i <= segments; i++)
         {
             float angle = i * 2 * MathF.PI / segments;
             float x = radius * MathF.Cos(angle);
-            float y = radius * MathF.Sin(angle);
-            Vector3D<float> n = new(MathF.Cos(angle), MathF.Sin(angle), 0);
-            vertList.Add(new Vertex(new(x, y, halfH), n, texCoord: new((float)i / segments, 1)));
-            vertList.Add(new Vertex(new(x, y, -halfH), n, texCoord: new((float)i / segments, 0)));
+            float z = radius * MathF.Sin(angle);
+            Vector3D<float> n = new(MathF.Cos(angle), 0, MathF.Sin(angle));
+            vertList.Add(new Vertex(new(x, halfH, z), n, texCoord: new((float)i / segments, 1)));
+            vertList.Add(new Vertex(new(x, -halfH, z), n, texCoord: new((float)i / segments, 0)));
         }
         for (int i = 0; i < segments; i++)
         {
@@ -199,28 +199,28 @@ namespace VirtualPathCore.Helpers
             idxList.Add((uint)b); idxList.Add((uint)c); idxList.Add((uint)d);
         }
 
-        // Top cap
+        // Top cap (outward +Y): center, next, current.
         int topCenter = vertList.Count;
-        vertList.Add(new Vertex(new(0, 0, halfH), new(0, 0, 1)));
+        vertList.Add(new Vertex(new(0, halfH, 0), new(0, 1, 0)));
         for (int i = 0; i <= segments; i++)
         {
             float angle = i * 2 * MathF.PI / segments;
-            vertList.Add(new Vertex(new(radius * MathF.Cos(angle), radius * MathF.Sin(angle), halfH), new(0, 0, 1)));
+            vertList.Add(new Vertex(new(radius * MathF.Cos(angle), halfH, radius * MathF.Sin(angle)), new(0, 1, 0)));
         }
         for (int i = 0; i < segments; i++)
         {
-            idxList.Add((uint)(topCenter + i + 1));
             idxList.Add((uint)(topCenter));
             idxList.Add((uint)(topCenter + i + 2));
+            idxList.Add((uint)(topCenter + i + 1));
         }
 
-        // Bottom cap
+        // Bottom cap (outward -Y): center, current, next.
         int botCenter = vertList.Count;
-        vertList.Add(new Vertex(new(0, 0, -halfH), new(0, 0, -1)));
+        vertList.Add(new Vertex(new(0, -halfH, 0), new(0, -1, 0)));
         for (int i = 0; i <= segments; i++)
         {
             float angle = i * 2 * MathF.PI / segments;
-            vertList.Add(new Vertex(new(radius * MathF.Cos(angle), radius * MathF.Sin(angle), -halfH), new(0, 0, -1)));
+            vertList.Add(new Vertex(new(radius * MathF.Cos(angle), -halfH, radius * MathF.Sin(angle)), new(0, -1, 0)));
         }
         for (int i = 0; i < segments; i++)
         {
@@ -243,21 +243,24 @@ namespace VirtualPathCore.Helpers
         var idxList = new System.Collections.Generic.List<uint>();
         float halfH = height / 2;
 
-        // Tip
+        // Tip (Y up). The normal at the apex is the vertical average of the
+        // surrounding side normals; this avoids a zero/NaN normal.
         int tip = vertList.Count;
-        vertList.Add(new Vertex(new(0, 0, halfH), new(0, 0, 1)));
+        vertList.Add(new Vertex(new Vector3D<float>(0, halfH, 0), new Vector3D<float>(0, 1, 0)));
 
-        // Base ring
+        // Base ring, with the slope-correct outward normal.
+        float slope = height > 1e-6f ? radius / height : 0f;
         int baseStart = vertList.Count;
         for (int i = 0; i <= segments; i++)
         {
             float angle = i * 2 * MathF.PI / segments;
             float x = radius * MathF.Cos(angle);
-            float y = radius * MathF.Sin(angle);
-            Vector3D<float> n = Vector3D.Normalize(new Vector3D<float>(MathF.Cos(angle), MathF.Sin(angle), 0.5f));
-            vertList.Add(new Vertex(new(x, y, -halfH), n));
+            float z = radius * MathF.Sin(angle);
+            Vector3D<float> n = Vector3D.Normalize(new Vector3D<float>(MathF.Cos(angle), slope, MathF.Sin(angle)));
+            vertList.Add(new Vertex(new(x, -halfH, z), n, texCoord: new((float)i / segments, 0)));
         }
 
+        // Side: base_i, tip, base_i+1 is outward for Y-up.
         for (int i = 0; i < segments; i++)
         {
             idxList.Add((uint)(baseStart + i));
@@ -265,17 +268,17 @@ namespace VirtualPathCore.Helpers
             idxList.Add((uint)(baseStart + i + 1));
         }
 
-        // Base cap
+        // Base cap (outward -Y): center, current, next.
         int botCenter = vertList.Count;
-        vertList.Add(new Vertex(new(0, 0, -halfH), new(0, 0, -1)));
+        vertList.Add(new Vertex(new(0, -halfH, 0), new(0, -1, 0)));
         for (int i = 0; i <= segments; i++)
         {
             float angle = i * 2 * MathF.PI / segments;
-            vertList.Add(new Vertex(new(radius * MathF.Cos(angle), radius * MathF.Sin(angle), -halfH), new(0, 0, -1)));
+            vertList.Add(new Vertex(new(radius * MathF.Cos(angle), -halfH, radius * MathF.Sin(angle)), new(0, -1, 0)));
         }
         for (int i = 0; i < segments; i++)
         {
-            idxList.Add((uint)(botCenter));
+            idxList.Add((uint)botCenter);
             idxList.Add((uint)(botCenter + i + 1));
             idxList.Add((uint)(botCenter + i + 2));
         }
@@ -293,6 +296,7 @@ namespace VirtualPathCore.Helpers
         var vertList = new System.Collections.Generic.List<Vertex>();
         var idxList = new System.Collections.Generic.List<uint>();
 
+        // Y-up torus: the hole points along +Y.
         for (int i = 0; i <= segments; i++)
         {
             float u = i * 2 * MathF.PI / segments;
@@ -304,10 +308,10 @@ namespace VirtualPathCore.Helpers
                 float cosV = MathF.Cos(v), sinV = MathF.Sin(v);
 
                 float x = (mainRadius + tubeRadius * cosV) * cosU;
-                float y = (mainRadius + tubeRadius * cosV) * sinU;
-                float z = tubeRadius * sinV;
+                float y = tubeRadius * sinV;
+                float z = (mainRadius + tubeRadius * cosV) * sinU;
 
-                Vector3D<float> n = Vector3D.Normalize(new Vector3D<float>(cosV * cosU, cosV * sinU, sinV));
+                Vector3D<float> n = Vector3D.Normalize(new Vector3D<float>(cosV * cosU, sinV, cosV * sinU));
                 vertList.Add(new Vertex(new(x, y, z), n, texCoord: new((float)i / segments, (float)j / sides)));
             }
         }

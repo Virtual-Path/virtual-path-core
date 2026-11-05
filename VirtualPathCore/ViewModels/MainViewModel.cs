@@ -1,23 +1,24 @@
 ﻿using System;
+using System.Collections.Generic;
 using System.Collections.ObjectModel;
 using System.IO;
 using System.Linq;
-using System.Reactive;
-using System.Text.Json;
 using System.Threading.Tasks;
 using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Controls.ApplicationLifetimes;
 using Avalonia.Platform.Storage;
-using Avalonia.ReactiveUI;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
+using MsBox.Avalonia;
+using MsBox.Avalonia.Enums;
 using Silk.NET.Maths;
 using VirtualPathCore.Graphics.Core;
 using VirtualPathCore.Helpers;
 using VirtualPathCore.Models;
 using VirtualPathCore.Services;
 using VirtualPathCore.Services.UndoRedo;
+using VirtualPathCore.Services.UndoRedo.Commands;
 
 namespace VirtualPathCore.ViewModels;
 
@@ -26,6 +27,14 @@ public partial class MainViewModel : ViewModelBase
     private readonly SceneService _sceneService = null!;
     private string _projectFilePath = "";
     private bool _isModified;
+    private bool _suppressDirty;
+    private bool _updatingLight;
+
+    /// <summary>Raised when the camera should frame a world-space point.</summary>
+    public event Action<Vector3D<float>>? FrameRequested;
+
+    /// <summary>Raised when the camera should return to its default pose.</summary>
+    public event Action? ResetCameraRequested;
 
     public SceneService SceneService => _sceneService;
 
@@ -36,6 +45,8 @@ public partial class MainViewModel : ViewModelBase
 
     [ObservableProperty]
     private int _msaaSamples = App.SettingsService?.GetMsaaSamples() ?? 4;
+
+    public int[] MsaaOptions { get; } = { 1, 2, 4, 8, 16 };
 
     public bool HasSelectedObject => SelectedObject != null;
     public bool HasNoSelectedObject => SelectedObject == null;
@@ -96,19 +107,37 @@ public partial class MainViewModel : ViewModelBase
     public bool IsModified
     {
         get => _isModified;
-        set => SetProperty(ref _isModified, value);
+        set
+        {
+            if (SetProperty(ref _isModified, value))
+                OnPropertyChanged(nameof(Title));
+        }
     }
 
     public string Title => string.IsNullOrEmpty(_projectFilePath)
-        ? "Virtual Path 3D Engine - Untitled"
-        : $"Virtual Path 3D Engine - {Path.GetFileName(_projectFilePath)}";
-
-    public MainViewModel() { }
+        ? $"Virtual Path 3D Engine - Untitled{(_isModified ? " *" : "")}"
+        : $"Virtual Path 3D Engine - {Path.GetFileName(_projectFilePath)}{(_isModified ? " *" : "")}";
 
     public MainViewModel(SceneService sceneService)
     {
         _sceneService = sceneService;
         _sceneService.Scene.PropertyChanged += OnScenePropertyChanged;
+        _sceneService.SceneChanged += OnSceneChanged;
+        UndoRedoManager.Instance.StateChanged += OnUndoStateChanged;
+        UndoRedoManager.Instance.RecordingEnabled = true;
+        OnUndoStateChanged();
+    }
+
+    private void OnSceneChanged()
+    {
+        if (!_suppressDirty)
+            IsModified = true;
+    }
+
+    private void OnUndoStateChanged()
+    {
+        CanUndo = UndoRedoManager.Instance.CanUndo;
+        CanRedo = UndoRedoManager.Instance.CanRedo;
     }
 
     partial void OnSelectedObjectChanged(SceneObjectViewModel? value)
@@ -127,6 +156,42 @@ public partial class MainViewModel : ViewModelBase
     partial void OnShowTopViewChanged(bool value) => _sceneService.Scene.ShowTopView = value;
     partial void OnShowFrontViewChanged(bool value) => _sceneService.Scene.ShowFrontView = value;
     partial void OnShowRightViewChanged(bool value) => _sceneService.Scene.ShowRightView = value;
+
+    partial void OnMsaaSamplesChanged(int value)
+    {
+        App.SettingsService?.SetMsaaSamples(value);
+        _sceneService.Invalidate();
+    }
+
+    partial void OnLightIntensityChanged(float value) => ApplyLightChanges();
+    partial void OnLightRChanged(float value) => ApplyLightChanges();
+    partial void OnLightGChanged(float value) => ApplyLightChanges();
+    partial void OnLightBChanged(float value) => ApplyLightChanges();
+
+    private void ApplyLightChanges()
+    {
+        if (_updatingLight)
+            return;
+
+        var light = SelectedObject?.SceneObject.GetCustomProperty<Light>("Light");
+        if (light == null)
+            return;
+
+        var oldIntensity = light.Intensity;
+        var oldColor = light.Color;
+        var newColor = new Vector3D<float>(LightR, LightG, LightB);
+
+        light.Intensity = LightIntensity;
+        light.Color = newColor;
+        _sceneService.Invalidate();
+        IsModified = true;
+
+        if (UndoRedoManager.Instance.RecordingEnabled)
+        {
+            UndoRedoManager.Instance.Record(new LightChangeCommand(
+                light, oldIntensity, oldColor, LightIntensity, newColor));
+        }
+    }
 
     [RelayCommand]
     private void ToggleTopView() => ShowTopView = !ShowTopView;
@@ -149,144 +214,127 @@ public partial class MainViewModel : ViewModelBase
     private void ApplySearchFilter()
     {
         foreach (var vm in _sceneService.SceneObjects)
-            ApplyFilterToItem(vm);
+            ApplyFilterToItem(vm, ancestorMatches: false);
     }
 
-    private void ApplyFilterToItem(SceneObjectViewModel vm)
+    private bool ApplyFilterToItem(SceneObjectViewModel vm, bool ancestorMatches)
     {
-        if (string.IsNullOrWhiteSpace(SearchFilter))
-        {
-            vm.IsVisibleInTree = true;
-        }
-        else
-        {
-            vm.IsVisibleInTree = vm.Name.Contains(SearchFilter, StringComparison.OrdinalIgnoreCase);
-        }
+        bool selfMatches = string.IsNullOrWhiteSpace(SearchFilter)
+                           || vm.Name.Contains(SearchFilter, StringComparison.OrdinalIgnoreCase);
+
+        bool childMatches = false;
         foreach (var child in vm.Children)
-            ApplyFilterToItem(child);
+            childMatches |= ApplyFilterToItem(child, ancestorMatches || selfMatches);
+
+        bool visible = ancestorMatches || selfMatches || childMatches;
+        vm.IsVisibleInTree = visible;
+        return visible;
     }
 
     private void UpdateLightProperties()
     {
         var lightObj = SelectedObject?.SceneObject;
-        if (lightObj == null)
+        var light = lightObj?.GetCustomProperty<Light>("Light");
+        _updatingLight = true;
+        try
         {
-            LightIntensity = 1;
-            LightR = 1;
-            LightG = 1;
-            LightB = 1;
-            return;
-        }
-        var light = lightObj.GetCustomProperty<Light>("Light");
-        if (light != null)
-        {
+            if (light == null)
+            {
+                LightIntensity = 1;
+                LightR = 1;
+                LightG = 1;
+                LightB = 1;
+                return;
+            }
+
             LightIntensity = light.Intensity;
             LightR = light.Color.X;
             LightG = light.Color.Y;
             LightB = light.Color.Z;
         }
-        else
+        finally
         {
-            LightIntensity = 1;
-            LightR = 1;
-            LightG = 1;
-            LightB = 1;
+            _updatingLight = false;
         }
     }
 
     public void SetSelectedObject(SceneObjectViewModel? vm)
     {
         SelectedObject = vm;
-        if (vm != null)
-            _sceneService.SelectedObject = vm;
+        _sceneService.SelectedObject = vm;
+    }
+
+    private SceneObjectViewModel AddWithUndo(SceneObjectViewModel vm)
+    {
+        UndoRedoManager.Instance.Execute(new AddObjectCommand(_sceneService, vm));
+        SetSelectedObject(vm);
+        if (!string.IsNullOrWhiteSpace(SearchFilter))
+            ApplySearchFilter();
+        return vm;
     }
 
     [RelayCommand]
-    private void AddCube()
-    {
-        var vm = _sceneService.AddCube($"Cube {_sceneService.SceneObjects.Count + 1}");
-        SetSelectedObject(vm);
-        IsModified = true;
-    }
+    private void AddCube() => AddWithUndo(SceneObjectViewModel.CreateCube($"Cube {_sceneService.SceneObjects.Count + 1}"));
 
     [RelayCommand]
-    private void AddSphere()
-    {
-        var vm = _sceneService.AddSphere($"Sphere {_sceneService.SceneObjects.Count + 1}");
-        SetSelectedObject(vm);
-        IsModified = true;
-    }
+    private void AddSphere() => AddWithUndo(SceneObjectViewModel.CreateSphere($"Sphere {_sceneService.SceneObjects.Count + 1}"));
 
     [RelayCommand]
-    private void AddCylinder()
-    {
-        var vm = _sceneService.AddCylinder($"Cylinder {_sceneService.SceneObjects.Count + 1}");
-        SetSelectedObject(vm);
-        IsModified = true;
-    }
+    private void AddCylinder() => AddWithUndo(SceneObjectViewModel.CreateCylinder($"Cylinder {_sceneService.SceneObjects.Count + 1}"));
 
     [RelayCommand]
-    private void AddCone()
-    {
-        var vm = _sceneService.AddCone($"Cone {_sceneService.SceneObjects.Count + 1}");
-        SetSelectedObject(vm);
-        IsModified = true;
-    }
+    private void AddCone() => AddWithUndo(SceneObjectViewModel.CreateCone($"Cone {_sceneService.SceneObjects.Count + 1}"));
 
     [RelayCommand]
-    private void AddTorus()
-    {
-        var vm = _sceneService.AddTorus($"Torus {_sceneService.SceneObjects.Count + 1}");
-        SetSelectedObject(vm);
-        IsModified = true;
-    }
+    private void AddTorus() => AddWithUndo(SceneObjectViewModel.CreateTorus($"Torus {_sceneService.SceneObjects.Count + 1}"));
 
     [RelayCommand]
     private void AddDirectionalLight()
     {
-        var light = new DirectionalLight { Name = $"Directional Light", Direction = new Vector3D<float>(0.5f, -0.8f, 0.6f) };
-        _sceneService.Scene.Lighting.DirectionalLight = light;
+        var light = new DirectionalLight
+        {
+            Name = "Directional Light",
+            Direction = new Vector3D<float>(0.5f, -0.8f, 0.6f)
+        };
         var obj = new SceneObject { Name = light.Name };
         obj.SetCustomProperty("Light", light);
-        _sceneService.Scene.AddObject(obj);
-        var vm = new SceneObjectViewModel(obj);
-        _sceneService.SceneObjects.Add(vm);
-        _sceneService.SubscribeTo(vm);
-        SetSelectedObject(vm);
-        IsModified = true;
+        AddWithUndo(new SceneObjectViewModel(obj));
     }
 
     [RelayCommand]
     private void AddPointLight()
     {
-        var light = new PointLight { Name = $"Point Light", Position = new Vector3D<float>(0, 3, 0) };
-        _sceneService.Scene.Lighting.PointLights.Add(light);
-        var obj = new SceneObject { Name = light.Name };
+        var light = new PointLight
+        {
+            Name = "Point Light",
+            Position = new Vector3D<float>(0, 3, 0)
+        };
+        var obj = new SceneObject
+        {
+            Name = light.Name
+        };
+        obj.Transform.Position = light.Position;
         obj.SetCustomProperty("Light", light);
-        _sceneService.Scene.AddObject(obj);
-        var vm = new SceneObjectViewModel(obj);
-        _sceneService.SceneObjects.Add(vm);
-        _sceneService.SubscribeTo(vm);
-        SetSelectedObject(vm);
-        IsModified = true;
+        AddWithUndo(new SceneObjectViewModel(obj));
     }
 
     [RelayCommand]
     private void DeleteSelected()
     {
-        if (SelectedObject == null) return;
-        _sceneService.RemoveObject(SelectedObject);
+        if (SelectedObject == null)
+            return;
+
+        UndoRedoManager.Instance.Execute(new DeleteObjectCommand(_sceneService, SelectedObject));
         SetSelectedObject(null);
-        IsModified = true;
     }
 
     [RelayCommand]
     private void DuplicateSelected()
     {
-        if (SelectedObject == null) return;
-        var vm = _sceneService.DuplicateObject(SelectedObject);
-        SetSelectedObject(vm);
-        IsModified = true;
+        if (SelectedObject == null)
+            return;
+
+        AddWithUndo(SelectedObject.Clone());
     }
 
     [RelayCommand]
@@ -330,21 +378,35 @@ public partial class MainViewModel : ViewModelBase
     [RelayCommand]
     private void FrameSelected()
     {
-        if (_sceneService.SelectedObject == null) return;
-        var pos = _sceneService.SelectedObject.SceneObject.Transform.Position;
-        var camera = _sceneService.Scene.MainCamera;
-        if (camera != null)
+        if (_sceneService.SelectedObject == null)
+            return;
+
+        var world = _sceneService.SelectedObject.SceneObject.Transform.WorldMatrix;
+        var pos = new Vector3D<float>(world.M41, world.M42, world.M43);
+        if (FrameRequested != null)
+        {
+            FrameRequested.Invoke(pos);
+        }
+        else if (_sceneService.Scene.MainCamera is Camera camera)
         {
             camera.LookAt(pos);
-            CameraInfo = $"Framed: {_sceneService.SelectedObject.Name}";
         }
+
+        CameraInfo = $"Framed: {_sceneService.SelectedObject.Name}";
     }
 
     [RelayCommand]
     private void ResetCamera()
     {
-        if (_sceneService.Scene.MainCamera is not Camera camera) return;
-        camera.Reset();
+        if (ResetCameraRequested != null)
+        {
+            ResetCameraRequested.Invoke();
+        }
+        else if (_sceneService.Scene.MainCamera is Camera camera)
+        {
+            camera.Reset();
+        }
+
         CameraInfo = "Camera reset";
     }
 
@@ -359,6 +421,7 @@ public partial class MainViewModel : ViewModelBase
             SelectedObject.SceneObject.Transform.Position,
             SelectedObject.SceneObject.Transform.Rotation,
             SelectedObject.SceneObject.Transform.Scale);
+        _sceneService.Invalidate();
     }
 
     [RelayCommand]
@@ -367,6 +430,7 @@ public partial class MainViewModel : ViewModelBase
         _sceneService.Animation ??= new AnimationService();
         _sceneService.Animation.Play();
         IsAnimating = true;
+        _sceneService.Invalidate();
     }
 
     [RelayCommand]
@@ -382,6 +446,7 @@ public partial class MainViewModel : ViewModelBase
         _sceneService.Animation?.Stop();
         IsAnimating = false;
         AnimationTime = 0;
+        _sceneService.Invalidate();
     }
 
     partial void OnGizmoModeChanged(GizmoMode value)
@@ -401,17 +466,40 @@ public partial class MainViewModel : ViewModelBase
     [RelayCommand]
     private void Undo()
     {
+        var selected = SelectedObject;
         UndoRedoManager.Instance.Undo();
-        CanUndo = UndoRedoManager.Instance.CanUndo;
-        CanRedo = UndoRedoManager.Instance.CanRedo;
+        RestoreSelection(selected);
+        _sceneService.Invalidate();
     }
 
     [RelayCommand]
     private void Redo()
     {
+        var selected = SelectedObject;
         UndoRedoManager.Instance.Redo();
-        CanUndo = UndoRedoManager.Instance.CanUndo;
-        CanRedo = UndoRedoManager.Instance.CanRedo;
+        RestoreSelection(selected);
+        _sceneService.Invalidate();
+    }
+
+    private void RestoreSelection(SceneObjectViewModel? selected)
+    {
+        if (selected == null || !IsInScene(selected))
+        {
+            SetSelectedObject(null);
+            return;
+        }
+
+        selected.Refresh();
+        SetSelectedObject(selected);
+        UpdateLightProperties();
+    }
+
+    private bool IsInScene(SceneObjectViewModel vm)
+    {
+        var root = vm;
+        while (root.Parent != null)
+            root = root.Parent;
+        return _sceneService.SceneObjects.Contains(root);
     }
 
     [RelayCommand]
@@ -426,27 +514,24 @@ public partial class MainViewModel : ViewModelBase
             FileTypeFilter = new[] { new FilePickerFileType("3D Models") { Patterns = new[] { "*.glb", "*.gltf" } } }
         });
 
-        if (files.Count > 0)
+        if (files.Count == 0)
+            return;
+
+        try
         {
-            try
-            {
-                var importer = new ModelImporterService();
-                var objects = importer.ImportModel(files[0].Path.LocalPath, _sceneService);
-                foreach (var vm in objects)
-                {
-                    _sceneService.SceneObjects.Add(vm);
-                    _sceneService.SubscribeTo(vm);
-                }
-                if (objects.Count > 0)
-                    SetSelectedObject(objects[0]);
-                IsModified = true;
-            }
-            catch
-            {
-                var vm = _sceneService.AddSphere($"Imported {Path.GetFileNameWithoutExtension(files[0].Name)}");
-                SetSelectedObject(vm);
-                IsModified = true;
-            }
+            var importer = new ModelImporterService();
+            var objects = importer.ImportModel(files[0].Path.LocalPath, _sceneService);
+            if (objects.Count == 0)
+                throw new InvalidDataException("The file contains no renderable meshes.");
+
+            foreach (var vm in objects)
+                AddWithUndo(vm);
+
+            SetSelectedObject(objects[0]);
+        }
+        catch (Exception ex)
+        {
+            await ShowErrorAsync("Import failed", ex.Message);
         }
     }
 
@@ -463,18 +548,18 @@ public partial class MainViewModel : ViewModelBase
             FileTypeChoices = new[] { new FilePickerFileType("GLTF") { Patterns = new[] { "*.gltf" } } }
         });
 
-        if (file != null)
+        if (file == null)
+            return;
+
+        try
         {
-            try
-            {
-                var exporter = new ModelExporterService();
-                exporter.ExportScene(file.Path.LocalPath, _sceneService.SceneObjects.ToList());
-                System.Diagnostics.Debug.WriteLine($"[MainViewModel] Exported scene to: {file.Path.LocalPath}");
-            }
-            catch (Exception ex)
-            {
-                System.Diagnostics.Debug.WriteLine($"[MainViewModel] Failed to export model: {ex.Message}");
-            }
+            var exporter = new ModelExporterService();
+            exporter.ExportScene(file.Path.LocalPath, _sceneService.SceneObjects.ToList());
+            CameraInfo = $"Exported: {Path.GetFileName(file.Path.LocalPath)}";
+        }
+        catch (Exception ex)
+        {
+            await ShowErrorAsync("Export failed", ex.Message);
         }
     }
 
@@ -500,10 +585,27 @@ public partial class MainViewModel : ViewModelBase
     }
 
     [RelayCommand]
-    private void NewProject()
+    private async Task NewProject()
     {
-        _sceneService.Clear();
-        _projectFilePath = "";
+        if (!await ConfirmDiscardChangesAsync())
+            return;
+
+        _suppressDirty = true;
+        bool wasRecording = UndoRedoManager.Instance.RecordingEnabled;
+        UndoRedoManager.Instance.RecordingEnabled = false;
+        try
+        {
+            _sceneService.Clear();
+            UndoRedoManager.Instance.Clear();
+            SetSelectedObject(null);
+            _projectFilePath = "";
+        }
+        finally
+        {
+            UndoRedoManager.Instance.RecordingEnabled = wasRecording;
+            _suppressDirty = false;
+        }
+
         IsModified = false;
         OnPropertyChanged(nameof(Title));
     }
@@ -520,21 +622,25 @@ public partial class MainViewModel : ViewModelBase
             FileTypeFilter = new[] { new FilePickerFileType("Virtual Path Project") { Patterns = new[] { "*.vpproj" } } }
         });
 
-        if (files.Count > 0)
-        {
-            LoadProject(files[0].Path.LocalPath);
-        }
+        if (files.Count == 0)
+            return;
+
+        if (!await ConfirmDiscardChangesAsync())
+            return;
+
+        await LoadProjectAsync(files[0].Path.LocalPath);
     }
 
     [RelayCommand]
-    private void SaveProject()
+    private async Task SaveProject()
     {
         if (string.IsNullOrEmpty(_projectFilePath))
         {
-            SaveProjectAsCommand.Execute(null);
+            await SaveProjectAs();
             return;
         }
-        WriteProjectFile(_projectFilePath);
+
+        await SaveProjectToAsync(_projectFilePath);
     }
 
     [RelayCommand]
@@ -551,86 +657,181 @@ public partial class MainViewModel : ViewModelBase
         });
 
         if (file != null)
-        {
-            _projectFilePath = file.Path.LocalPath;
-            WriteProjectFile(_projectFilePath);
-            OnPropertyChanged(nameof(Title));
-        }
+            await SaveProjectToAsync(file.Path.LocalPath);
     }
 
     [RelayCommand]
-    private void ClearScene()
+    private async Task ClearScene()
     {
-        _sceneService.Clear();
-        SetSelectedObject(null);
+        if (!await ConfirmDiscardChangesAsync())
+            return;
+
+        _suppressDirty = true;
+        bool wasRecording = UndoRedoManager.Instance.RecordingEnabled;
+        UndoRedoManager.Instance.RecordingEnabled = false;
+        try
+        {
+            _sceneService.Clear();
+            UndoRedoManager.Instance.Clear();
+            SetSelectedObject(null);
+        }
+        finally
+        {
+            UndoRedoManager.Instance.RecordingEnabled = wasRecording;
+            _suppressDirty = false;
+        }
+
         IsModified = true;
     }
 
     [RelayCommand]
-    private void Exit()
+    private async Task Exit()
     {
+        if (!await ConfirmDiscardChangesAsync())
+            return;
+
         if (Application.Current?.ApplicationLifetime is IClassicDesktopStyleApplicationLifetime desktop)
         {
             desktop.Shutdown();
         }
     }
 
-    private void LoadProject(string path)
+    private async Task<bool> ConfirmDiscardChangesAsync()
+    {
+        if (!IsModified)
+            return true;
+
+        var box = MessageBoxManager.GetMessageBoxStandard(
+            "Unsaved changes",
+            "Save the current project before continuing?",
+            ButtonEnum.YesNoCancel,
+            Icon.Warning);
+
+        var result = await box.ShowAsync();
+        if (result == ButtonResult.Yes)
+        {
+            await SaveProject();
+            return !IsModified;
+        }
+
+        return result == ButtonResult.No;
+    }
+
+    private async Task LoadProjectAsync(string path)
     {
         try
         {
-            string json = File.ReadAllText(path);
-            var data = JsonSerializer.Deserialize<ProjectData>(json);
-            if (data == null) return;
+            // Parse into a temporary scene first; a bad file must not destroy
+            // the user's current scene.
+            var loaded = ProjectService.LoadWithKeyframes(path);
+            var roots = loaded.Roots;
 
-            _sceneService.Clear();
+            _suppressDirty = true;
+            bool wasRecording = UndoRedoManager.Instance.RecordingEnabled;
+            UndoRedoManager.Instance.RecordingEnabled = false;
+            try
+            {
+                _sceneService.Clear();
+                foreach (var root in roots)
+                    _sceneService.AddExisting(root);
+
+                RestoreAnimation(loaded.Keyframes, roots);
+
+                if (!string.IsNullOrWhiteSpace(SearchFilter))
+                    ApplySearchFilter();
+
+                UndoRedoManager.Instance.Clear();
+                SetSelectedObject(null);
+                _projectFilePath = path;
+                IsModified = false;
+                App.SettingsService.AddRecentProject(path);
+                OnPropertyChanged(nameof(Title));
+            }
+            finally
+            {
+                UndoRedoManager.Instance.RecordingEnabled = wasRecording;
+                _suppressDirty = false;
+            }
+        }
+        catch (Exception ex)
+        {
+            await ShowErrorAsync("Open project failed", ex.Message);
+        }
+    }
+
+    private async Task SaveProjectToAsync(string path)
+    {
+        try
+        {
+            ProjectService.Save(path, _sceneService.SceneObjects.ToList(), _sceneService.Animation);
             _projectFilePath = path;
             IsModified = false;
+            App.SettingsService.AddRecentProject(path);
             OnPropertyChanged(nameof(Title));
         }
         catch (Exception ex)
         {
-            System.Diagnostics.Debug.WriteLine($"[MainViewModel] Failed to load project: {ex.Message}");
+            await ShowErrorAsync("Save project failed", ex.Message);
         }
     }
 
-    private void WriteProjectFile(string path)
+    private void RestoreAnimation(IReadOnlyList<ProjectKeyframeData> keyframes, IReadOnlyList<SceneObjectViewModel> roots)
     {
+        if (keyframes.Count == 0)
+        {
+            _sceneService.Animation = null;
+            return;
+        }
+
+        var objects = new Dictionary<string, SceneObject>();
+        void Walk(SceneObjectViewModel vm, string path)
+        {
+            objects[path] = vm.SceneObject;
+            for (int i = 0; i < vm.Children.Count; i++)
+                Walk(vm.Children[i], $"{path}/{i}");
+        }
+
+        for (int i = 0; i < roots.Count; i++)
+            Walk(roots[i], i.ToString());
+
+        var animation = new AnimationService();
+        foreach (var frame in keyframes)
+        {
+            if (!objects.TryGetValue(frame.ObjectPath, out var obj))
+                continue;
+
+            animation.AddKeyframe(
+                obj,
+                frame.Time,
+                ToVector3(frame.Position, Vector3D<float>.Zero),
+                ToQuaternion(frame.Rotation),
+                ToVector3(frame.Scale, Vector3D<float>.One));
+        }
+
+        _sceneService.Animation = animation;
+    }
+
+    private static Vector3D<float> ToVector3(float[]? values, Vector3D<float> fallback)
+        => values != null && values.Length >= 3
+            ? new Vector3D<float>(values[0], values[1], values[2])
+            : fallback;
+
+    private static Quaternion<float> ToQuaternion(float[]? values)
+        => values != null && values.Length >= 4
+            ? new Quaternion<float>(values[0], values[1], values[2], values[3])
+            : Quaternion<float>.Identity;
+
+    private async Task ShowErrorAsync(string title, string message)
+    {
+        System.Diagnostics.Debug.WriteLine($"[MainViewModel] {title}: {message}");
         try
         {
-            var data = new ProjectData
-            {
-                Name = Path.GetFileNameWithoutExtension(path),
-                Path = path,
-                LastModified = DateTime.Now
-            };
-
-            foreach (var vm in _sceneService.SceneObjects)
-            {
-                if (vm.SceneObject.Material != null)
-                {
-                    var mat = vm.SceneObject.Material;
-                    data.Materials.Add(new SerializedMaterial
-                    {
-                        Name = mat.Name,
-                        Albedo = new[] { mat.Albedo.X, mat.Albedo.Y, mat.Albedo.Z, mat.Albedo.W },
-                        Metallic = mat.Metallic,
-                        Roughness = mat.Roughness,
-                        Emissive = new[] { mat.Emissive.X, mat.Emissive.Y, mat.Emissive.Z },
-                        EmissiveIntensity = mat.EmissiveIntensity,
-                        AlbedoMapPath = mat.GetCustomProperty<string>("AlbedoMapPath"),
-                        NormalMapPath = mat.GetCustomProperty<string>("NormalMapPath")
-                    });
-                }
-            }
-
-            string json = JsonSerializer.Serialize(data, new JsonSerializerOptions { WriteIndented = true });
-            File.WriteAllText(path, json);
-            IsModified = false;
+            var box = MessageBoxManager.GetMessageBoxStandard(title, message, ButtonEnum.Ok, Icon.Error);
+            await box.ShowAsync();
         }
-        catch (Exception ex)
+        catch
         {
-            System.Diagnostics.Debug.WriteLine($"[MainViewModel] Failed to save project: {ex.Message}");
+            // Headless/design-time contexts may not have a window manager.
         }
     }
 
