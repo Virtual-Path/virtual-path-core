@@ -14,11 +14,13 @@
         <!-- Title bar -->
         <Border Grid.Row="0" Background="{StaticResource TitleBarGradientBrush}" BorderThickness="0,0,0,1" BorderBrush="{StaticResource HairlineBrush}"
                 PointerPressed="OnTitleBarPressed">
-            <Grid ColumnDefinitions="Auto,*,Auto" Height="42">
-                    <Border Grid.Column="0" Width="42"/>
-                    <TextBlock Grid.Column="1" Text="{DynamicResource VcTitle}" FontSize="13" FontWeight="SemiBold" Foreground="{StaticResource TextPrimaryBrush}"
+            <Grid Height="42">
+                    <Border Classes="logo-badge" Width="30" Height="30" HorizontalAlignment="Left" VerticalAlignment="Center" Margin="12,0,0,0">
+                        <Image Source="avares://VirtualPathCore/Assets/Logo.png" Width="20" Height="20" Stretch="Uniform"/>
+                    </Border>
+                    <TextBlock Text="{DynamicResource VcTitle}" FontSize="13" FontWeight="SemiBold" Foreground="{StaticResource TextPrimaryBrush}"
                            HorizontalAlignment="Center" VerticalAlignment="Center"/>
-                    <Button Grid.Column="2" Classes="winbtn close" Click="OnClose" Width="30" Height="28" Margin="0,0,12,0" VerticalAlignment="Center" AutomationProperties.Name="{DynamicResource WindowClose}" ToolTip.Tip="{DynamicResource WindowClose}">
+                    <Button HorizontalAlignment="Right" VerticalAlignment="Center" Classes="winbtn close" Click="OnClose" Width="30" Height="28" Margin="0,0,12,0" AutomationProperties.Name="{DynamicResource WindowClose}" ToolTip.Tip="{DynamicResource WindowClose}">
                         <PathIcon Data="{StaticResource IconClose}" Width="11" Height="11"/>
                     </Button>
                 </Grid>

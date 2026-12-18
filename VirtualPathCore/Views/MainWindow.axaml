@@ -26,11 +26,11 @@
         <Border Grid.Row="0" Grid.ColumnSpan="3" Background="{StaticResource TitleBarGradientBrush}"
                 BorderThickness="0,0,0,1" BorderBrush="{StaticResource DividerBrush}"
                 PointerPressed="TitleBar_PointerPressed">
-            <Grid ColumnDefinitions="Auto,Auto,Auto,*,Auto,Auto" Height="46">
-                <Border Grid.Column="0" Classes="logo-badge" Width="26" Height="26" VerticalAlignment="Center" Margin="14,0,0,0">
-                    <Image Source="avares://VirtualPathCore/Assets/Logo.png" Width="17" Height="17" Stretch="Uniform"/>
+            <Grid ColumnDefinitions="Auto,Auto,Auto,*,Auto,Auto" Height="48">
+                <Border Grid.Column="0" Classes="logo-badge" Width="36" Height="36" VerticalAlignment="Center" Margin="12,0,0,0">
+                    <Image Source="avares://VirtualPathCore/Assets/Logo.png" Width="26" Height="26" Stretch="Uniform"/>
                 </Border>
-                <TextBlock Grid.Column="1" Text="{DynamicResource AppTitle}" FontSize="13.5" FontWeight="SemiBold"
+                <TextBlock Grid.Column="1" Text="{DynamicResource AppTitle}" FontSize="14" FontWeight="SemiBold"
                            Foreground="{StaticResource TextPrimaryBrush}" VerticalAlignment="Center" Margin="10,0,10,0"/>
 
                 <components:AppMenu Grid.Column="2" VerticalAlignment="Center"

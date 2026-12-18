@@ -3,7 +3,7 @@
         x:Class="VirtualPathCore.StartupWindow"
         Title="{DynamicResource AppTitle}"
         Icon="/Assets/AppIcon.png"
-        Width="480" Height="440"
+        Width="500" Height="470"
         Background="{StaticResource SplashGradientBrush}"
         CanResize="False"
         WindowStartupLocation="CenterScreen"
@@ -12,9 +12,9 @@
     <Grid>
         <StackPanel VerticalAlignment="Center" HorizontalAlignment="Center" Spacing="14" Margin="40,0,40,14">
             <!-- Logo -->
-            <Border Width="136" Height="136" CornerRadius="30" Background="{StaticResource LogoBadgeBrush}" Padding="24"
+            <Border Width="164" Height="164" CornerRadius="36" Background="{StaticResource LogoBadgeBrush}" Padding="28"
                     BorderBrush="{StaticResource HairlineStrongBrush}" BorderThickness="1"
-                    BoxShadow="0 12 34 0 #66000000"
+                    BoxShadow="0 14 38 0 #70000000"
                     HorizontalAlignment="Center">
                 <Image x:Name="LogoImage"
                        Source="avares://VirtualPathCore/Assets/Logo.png"
