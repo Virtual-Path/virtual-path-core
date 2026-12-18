@@ -1,0 +1,354 @@
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="docs/brand/logo-dark.png"/>
+    <img src="docs/brand/logo.png" alt="Virtual Path Core" width="420"/>
+  </picture>
+</p>
+
+<h1 align="center">Virtual Path Core · 虚拟路径核心引擎</h1>
+
+<p align="center">
+  <b>跨平台工业 3D 场景工作台、虚拟相机与视觉数据集工具 —— 基于 Avalonia UI 与 OpenGL 构建。</b>
+</p>
+
+<p align="center">
+  <a href="README.md">English</a> · <a href="README.zh-CN.md"><b>简体中文</b></a>
+</p>
+
+<p align="center">
+  <img src="https://img.shields.io/badge/.NET-8.0-512BD4?style=for-the-badge&logo=dotnet&logoColor=white" alt=".NET 8"/>
+  <img src="https://img.shields.io/badge/Avalonia-11.3-8B5CF6?style=for-the-badge&logo=avalonia&logoColor=white" alt="Avalonia 11.3"/>
+  <img src="https://img.shields.io/badge/OpenGL_ES-3.00-5586A4?style=for-the-badge&logo=opengl&logoColor=white" alt="OpenGL ES 3.0"/>
+  <img src="https://img.shields.io/badge/平台-Windows_·_Linux_·_macOS-0A84FF?style=for-the-badge" alt="跨平台"/>
+  <img src="https://img.shields.io/badge/语言-English_·_简体中文-30D158?style=for-the-badge" alt="English / 简体中文"/>
+  <img src="https://img.shields.io/badge/许可证-MIT-green?style=for-the-badge" alt="MIT License"/>
+</p>
+
+<p align="center">
+  <a href="#界面预览">界面预览</a> ·
+  <a href="#核心特性">核心特性</a> ·
+  <a href="#虚拟相机与-camerabridge">虚拟相机</a> ·
+  <a href="#快速开始">快速开始</a> ·
+  <a href="#项目结构">项目结构</a> ·
+  <a href="#品牌">品牌</a>
+</p>
+
+---
+
+## 项目简介
+
+**Virtual Path Core（虚拟路径核心引擎）** 是面向工业机器视觉工作流的桌面 3D 工作台。它将实时 PBR 视口、程序化工业场景生成器和内置虚拟相机整合在一起，让视觉软件可以把 3D 工厂场景当作真实相机使用：**MJPEG 彩色视频流 + 16 位深度图 + 相机内参 + 带标注的真值数据集**。
+
+编辑器采用 Apple 风格的中性石墨灰界面，支持 **深色 / 浅色 / 跟随系统** 外观，**English（默认）与 简体中文** 运行时切换，配套 SF Symbols 风格描边图标与自绘对话框。
+
+| 40 | 6 | 3 | 2 | 26k+ | 0.2.0 |
+| --- | --- | --- | --- | --- | --- |
+| 检测产线场景对象数量 | 程序化工业场景类型 | 实时相机输出（RGB · 深度 · 内参） | 界面语言（English · 简体中文） | 默认检测产线三角形数（程序化网格） | 当前版本 |
+
+---
+
+## 界面预览
+
+**3D 编辑器 · 深色主题 · 选中物体包围框与检查器**
+
+[![Virtual Path Core 深色编辑器](docs/screenshots/editor-dark.jpg)](docs/screenshots/editor-dark.jpg)
+
+**3D 编辑器 · 浅色主题 · 时间轴面板、关键帧列表与选中框**
+
+[![Virtual Path Core 浅色编辑器](docs/screenshots/editor-light.jpg)](docs/screenshots/editor-light.jpg)
+
+**设置 · 外观（跟随系统 / 深色 / 浅色）、自动保存、MSAA 与语言**
+
+[![设置窗口](docs/screenshots/settings.jpg)](docs/screenshots/settings.jpg)
+
+| 工业场景生成器 | 虚拟相机 |
+| :---: | :---: |
+| [![工业场景生成器](docs/screenshots/industrial-generator.jpg)](docs/screenshots/industrial-generator.jpg) | [![虚拟相机](docs/screenshots/virtual-camera.jpg)](docs/screenshots/virtual-camera.jpg) |
+
+**应用自绘模态弹窗** —— 错误提示与未保存确认与编辑器主题保持一致
+
+[![未保存更改弹窗](docs/screenshots/dialog-unsaved.jpg)](docs/screenshots/dialog-unsaved.jpg)
+
+---
+
+## 核心特性
+
+| 模块 | 亮点 |
+| --- | --- |
+| **PBR 3D 视口** | Cook-Torrance 金属度-粗糙度管线、实时深度缓冲捕获、MSAA 1×–16×、多视口（透视 + 俯视 / 前视 / 右视）、网格与坐标轴指示 |
+| **视口交互** | CPU 射线三角形拾取、悬停轮廓、蓝色选中包围框、双击聚焦、可拖拽的移动 / 旋转 / 缩放操纵器（`1` `2` `3` 切换），每次拖拽合并为一步撤销 |
+| **程序化工业场景** | 6 种精细场景，由倒角网格、车削体、管线和拉伸体构成：带视觉龙门架/机械臂/安全围栏/控制柜/信号灯的输送线、加强筋钢制料框、木托盘与贴带纸箱、机加工零件、花岗岩平台、V 型块、百分表、检测灯条 |
+| **虚拟相机** | 桌面窗口 + 无头 `VirtualPathCore.CameraBridge`：`/cam1` MJPEG 流、`/cam1/depth`（16 位 PNG，毫米）、`/cam1/rgb`（JPEG）、`/cam1/intrinsics`（JSON） |
+| **视觉数据集导出** | 生成 `depth.png`、`rgb.png`、`intrinsics.json`、`instances.json`、`manifest.json`、`pointcloud.ply`，可直接供 `virtual-path-vision` 使用；CameraBridge 支持 `--scene`、`--seed`、`--workpieces`、`--no-defects` 与批量 `--export-vision --variants N` |
+| **检查器** | 每个滑杆旁都有可编辑数值框、分区重置按钮、RGB 色块 + 十六进制读数、材质预设（钢/铝/黄铜/橡胶/塑料/木材）、贴图选择与清除 |
+| **场景树** | 多选（Ctrl+点击）、右键菜单（重命名/聚焦/复制/显隐/移到根节点/删除）、拖拽调整层级、搜索清除与空结果提示、眼睛显隐开关 |
+| **时间轴与动画** | 可折叠底部时间轴：可拖动刻度尺、播放头、关键帧标记、当前对象关键帧列表（跳转/删除）及播放实时同步 |
+| **双语与主题** | 运行时 **English / 简体中文** 切换（默认英文）、**跟随系统 / 深色 / 浅色** 外观；设置持久化到 `%APPDATA%\VirtualPathCore\settings.json` |
+| **桌面体验** | 自绘标题栏与对话框、弹窗淡入动效、最近项目列表、拖入 `.vpproj` / `.gltf` / `.glb` 打开或导入、记忆窗口布局、`Ctrl+,` 打开设置、关于窗口 |
+| **项目文件** | `.vpproj` 保存完整场景图（网格、变换、层级、材质、贴图、灯光、动画关键帧）；`.gltf` 导入导出；生成/清空场景单步撤销 |
+
+---
+
+## 虚拟相机与 CameraBridge
+
+`VirtualPathCore.CameraBridge` **无需窗口**即可渲染场景，并像机器视觉相机一样对外提供画面：
+
+```bash
+dotnet run --project VirtualPathCore.CameraBridge -- --serve [--port 8080] [--width 1280] [--height 720] [--fps 30]
+```
+
+```text
+=== virtual camera server ===
+  resolution : 1280x720
+  fps        : 30
+  stream url : http://127.0.0.1:8080/cam1
+  depth url  : http://127.0.0.1:8080/cam1/depth
+  rgb url    : http://127.0.0.1:8080/cam1/rgb
+  calib url  : http://127.0.0.1:8080/cam1/intrinsics
+```
+
+| 端点 | 输出 |
+| --- | --- |
+| `GET /cam1` | MJPEG RGB 视频流，可用 OpenCV `VideoCapture("http://127.0.0.1:8080/cam1")` 直接读取 |
+| `GET /cam1/depth` | 单帧 16 位灰度 PNG 深度图，相机 Z 方向毫米值（`0` 表示背景/无效） |
+| `GET /cam1/rgb` | 与深度图对齐的单帧 JPEG 彩色图 |
+| `GET /cam1/intrinsics` | JSON 内参（`width, height, fx, fy, cx, cy, near, far, depthUnit, depthScale`）与相机位姿 |
+
+`fx = fy = height / (2 · tan(fov/2))`，`cx = width / 2`，`cy = height / 2`。追加 `--scene bin-picking --seed 42 --workpieces 8` 可提供任意程序化场景；未知路径返回 `404` 及端点列表。
+
+**批量数据集导出**
+
+```bash
+dotnet run --project VirtualPathCore.CameraBridge -- --export-vision ./vision-dataset --scene palletizing --variants 5 --seed 100
+```
+
+`--scene` 支持 `inspection-line`、`bin-picking`、`palletizing`、`assembly`、`measurement`、`surface-defect`；`--no-defects` 可去除异常对象。
+
+与 **virtual-path-vision** 配合：选择 *网络流*，主机 `127.0.0.1`，端口 `8080`，路径 `/cam1`；3D 面板会从同一 Base URL 读取 `/cam1/depth`、`/cam1/rgb` 与 `/cam1/intrinsics`。
+
+### 桌面端导出
+
+编辑器内 **文件 → 导出深度图...** 与 **文件 → 导出相机内参...** 可直接保存当前视口捕获；**文件 → 导出 Vision 数据包...** 写出完整的 `virtual-path-vision` 数据集目录。
+
+---
+
+## 技术架构
+
+```mermaid
+flowchart TB
+    subgraph UI["Avalonia 桌面编辑器"]
+        MW["主窗口<br/>标题栏 · 工具栏 · 时间轴"]
+        TREE["场景树<br/>多选 · 拖拽"]
+        INSP["检查器<br/>数值滑杆 · 材质预设"]
+        VP["PBR 视口<br/>拾取 · 操纵器 · 选中框"]
+        DLG["对话框<br/>设置 · 工业场景 · 虚拟相机 · 弹窗"]
+    end
+
+    subgraph CORE["VirtualPathCore"]
+        SCENE["SceneService<br/>场景图 · 动画 · 撤销重做"]
+        GEN["IndustrialSceneGenerator<br/>6 种程序化场景 · MeshBuilder"]
+        PICK["PickingService<br/>射线拾取 · 投影"]
+        LOC["LocalizationService<br/>Strings.en · Strings.zh-CN"]
+        THEME["ThemeService<br/>DarkTheme · LightTheme"]
+        SET["SettingsService<br/>%APPDATA%/VirtualPathCore/settings.json"]
+        EXP["VisionDatasetExporter<br/>depth · rgb · intrinsics · instances · ply"]
+    end
+
+    subgraph GL["OpenGL ES 3.0"]
+        RENDER["Renderer<br/>PBR 管线 · FBO · MSAA"]
+    end
+
+    subgraph HEADLESS["VirtualPathCore.CameraBridge"]
+        CAM["无头相机服务<br/>/cam1 · /cam1/depth · /cam1/rgb · /cam1/intrinsics"]
+    end
+
+    VISION["virtual-path-vision<br/>3D 面板 · OpenCV 消费端"]
+
+    UI --> SCENE
+    UI --> PICK
+    VP --> RENDER
+    SCENE --> RENDER
+    GEN --> SCENE
+    SCENE --> EXP
+    SET --> LOC
+    SET --> THEME
+    CAM --> RENDER
+    CAM --> VISION
+    EXP --> VISION
+
+    classDef ui fill:#EAF3FF,stroke:#0A84FF,stroke-width:1.5px,color:#0A0B0D;
+    classDef core fill:#F5F5F7,stroke:#8E8E93,stroke-width:1.5px,color:#0A0B0D;
+    classDef gl fill:#EEF9F1,stroke:#30D158,stroke-width:1.5px,color:#0A0B0D;
+    classDef ext fill:#FFF4E5,stroke:#FF9F0A,stroke-width:1.5px,color:#0A0B0D;
+    class MW,TREE,INSP,VP,DLG ui;
+    class SCENE,GEN,PICK,EXP,SET,THEME,LOC core;
+    class RENDER gl;
+    class CAM,VISION ext;
+```
+
+### 技术栈
+
+| 层级 | 技术选型 |
+| --- | --- |
+| UI 框架 | Avalonia UI 11.3（Fluent 主题 + 自研中性石墨灰设计系统） |
+| 语言 | C# 12 / .NET 8（可空引用类型） |
+| 图形 | OpenGL ES 3.0（Silk.NET 2.22），自研 PBR / Grid / Gizmo / Canvas 着色器 |
+| MVVM | CommunityToolkit.Mvvm 8.4 源生成器 |
+| 图像 | StbImageSharp、自研 PNG16 编码器与 JPEG 编码 |
+| 模型 I/O | 自研 glTF 2.0 / GLB 导入导出，`.vpproj` JSON 项目格式 |
+| 测试 | xUnit —— 几何、项目往返、拾取、动画、场景生成（58 项测试） |
+
+---
+
+## 快速开始
+
+### 环境要求
+
+- [.NET 8.0 SDK](https://dotnet.microsoft.com/download/dotnet/8.0) 或更高版本
+- 支持 OpenGL ES 3.0 的 GPU（集显或独显）
+
+### 构建、测试与运行
+
+```bash
+git clone https://github.com/Virtual-Path/virtual-path-core.git
+cd virtual-path-core
+
+dotnet build VirtualPath-EngineClient/VirtualPathCore.sln
+dotnet test  VirtualPath-EngineClient/VirtualPathCore.sln
+
+# 启动桌面编辑器
+dotnet run --project VirtualPath-EngineClient/VirtualPathCore.Desktop
+
+# 启动无头虚拟相机
+dotnet run --project VirtualPath-EngineClient/VirtualPathCore.CameraBridge -- --serve --port 8080
+```
+
+### 发布为独立程序
+
+```bash
+dotnet publish VirtualPath-EngineClient/VirtualPathCore.Desktop -c Release -r win-x64 --self-contained
+```
+
+> 桌面项目已配置 Windows、Linux、macOS（`win-x64`、`linux-x64`、`osx-x64`、`osx-arm64`）单文件自包含发布支持。
+
+---
+
+## 操作与快捷键
+
+| 输入 | 操作 |
+| --- | --- |
+| **左键拖拽** | 环绕相机 |
+| **滚轮** | 缩放 |
+| **右键拖拽** | 平移相机 |
+| **单击物体** | 在视口中选中（悬停轮廓 + 选中包围框） |
+| **双击物体** | 聚焦物体 |
+| **拖拽操纵器手柄** | 移动 / 旋转 / 缩放选中对象 |
+| **`1` / `2` / `3`** | 切换操纵器模式：移动 / 旋转 / 缩放 |
+| **`F`** | 聚焦选中对象 |
+| **`Esc` / 点击空白** | 取消选择 |
+| **`Delete`** | 删除选中对象 |
+| **`Ctrl+Z` / `Ctrl+Y`** | 撤销 / 重做 |
+| **`Ctrl+N` / `Ctrl+O` / `Ctrl+S`** | 新建 / 打开 / 保存项目 |
+| **`Ctrl+Shift+S`** | 项目另存为 |
+| **`Ctrl+,`** | 打开设置 |
+| **`W A S D` / `Q E` / `+ -`** | 键盘环绕 / 平移 / 缩放 |
+
+---
+
+## 设置与存储
+
+所有偏好保存在 `%APPDATA%\VirtualPathCore\settings.json`：
+
+| 设置项 | 选项 | 说明 |
+| --- | --- | --- |
+| 界面语言 | English（默认）、简体中文 | 运行时切换，无需重启 |
+| 外观 | 跟随系统、深色、浅色 | 运行时切换并持久化 |
+| 默认 MSAA | 1×、2×、4×、8×、16× | 立即生效 |
+| 启动时显示网格 | 开 / 关 | 下次启动恢复 |
+| 自动保存 | 关闭、30 秒、1 分钟、5 分钟 | 写入 `%APPDATA%\VirtualPathCore\autosave.vpproj` |
+| 窗口布局 | 位置、大小、最大化、侧栏 | 启动时恢复；**窗口 → 重置窗口布局** 可还原 |
+| 最近项目 | 最近 10 个项目 | 在空白检查器中一键打开 |
+
+---
+
+## 项目结构
+
+```text
+Virtual-Path-Core/
+├── docs/
+│   ├── brand/                         # Sigilgen 生成的 Logo、徽记、字标与品牌指南
+│   └── screenshots/                   # README 截图
+└── VirtualPath-EngineClient/
+    ├── VirtualPathCore/               # 引擎库（Avalonia + OpenGL ES）
+    │   ├── Assets/                    # Logo.png、AppIcon.png / .ico
+    │   ├── Controls/                  # NumericBox、TimelineControl
+    │   ├── Contracts/                 # 图形 / 绘制抽象
+    │   ├── Graphics/
+    │   │   ├── Core/                  # 场景图、Transform、Camera、Material、Light
+    │   │   └── OpenGL/                # Renderer、Shader、Mesh、Texture、Pipeline
+    │   ├── Helpers/                   # MeshFactory、MeshBuilder、LineIcon、转换器
+    │   ├── Resources/
+    │   │   ├── Localization/          # Strings.en.axaml · Strings.zh-CN.axaml
+    │   │   ├── Shaders/               # PBR、Grid、Gizmo、Canvas（GLSL ES 3.0）
+    │   │   └── Themes/                # DarkTheme、LightTheme、Icons
+    │   ├── Services/                  # 场景、生成器、拾取、设置、主题、本地化、导出
+    │   ├── ViewModels/                # MainViewModel、SceneObjectViewModel
+    │   └── Views/                     # MainWindow、对话框、关于、StartupWindow
+    ├── VirtualPathCore.Desktop/       # 桌面宿主可执行项目（Avalonia）
+    ├── VirtualPathCore.CameraBridge/  # 无头 MJPEG 服务 + 批量数据集导出
+    ├── VirtualPathCore.Tests/         # xUnit 回归测试（58 项）
+    └── VirtualPathCore.sln
+```
+
+---
+
+## 品牌
+
+Virtual Path 徽记由家族共用的地形三角体拉伸而成：等高线场覆盖顶面与侧面，一条高亮等高线以 **Path Blue** 贯穿拉伸体，蓝色节点标记核心顶点。展开式黑色字标、Inter 描述字体与共享配色 —— **Ink `#0A0B0D` · Paper `#F2F0E9` · Path Blue `#0A84FF`** —— 让 Virtual Path Core、Vision 与 MES 呈现统一的家族视觉。
+
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="docs/brand/wordmark-dark.png"/>
+    <img src="docs/brand/wordmark.png" alt="Virtual Path Core 字标" width="360"/>
+  </picture>
+</p>
+
+确定性的 Sigilgen 场景、SVG 源文件、PNG 导出与完整设计说明位于 [`docs/brand/`](docs/brand/README.md)。运行时资源位于 `VirtualPathCore/Assets/`：`Logo.png`（启动页、标题栏、关于窗口）、`AppIcon.png`（窗口图标）与 `AppIcon.ico`（Windows 可执行文件图标）。
+
+---
+
+## 路线图
+
+- [x] PBR 渲染管线与深度缓冲捕获
+- [x] 多视口布局（透视 + 俯视 / 前视 / 右视）
+- [x] 撤销 / 重做（变换合并与场景快照）
+- [x] glTF 导入导出与 `.vpproj` 项目持久化
+- [x] 虚拟相机端点（MJPEG · 16 位深度 · RGB · 内参）
+- [x] 程序化工业场景生成器与精细网格
+- [x] Vision 数据集导出（`depth · rgb · intrinsics · instances · manifest · pointcloud.ply`）
+- [x] Apple 风格 UI、深色 / 浅色 / 跟随系统、矢量图标集
+- [x] 运行时本地化：English（默认）与 简体中文
+- [x] 视口拾取、交互式操纵器、时间轴、材质预设、最近项目
+- [ ] 带吸附的旋转 / 缩放操纵器增强
+- [ ] Linux 与 macOS 打包（AppImage / DMG）
+
+---
+
+## 参与贡献
+
+欢迎提交 [Issue](https://github.com/Virtual-Path/virtual-path-core/issues) 与 Pull Request：
+
+1. Fork 仓库并创建功能分支。
+2. 遵循现有的 MVVM、服务与 XAML 样式约定。
+3. 使用 `dotnet build` 与 `dotnet test` 验证（58 项测试）。
+4. 提交 PR 说明改动内容，UI 改动请附截图。
+
+---
+
+## 许可证
+
+本项目基于 **MIT License** 开源，详见 [`LICENSE`](LICENSE)。
+
+<p align="center">
+  <sub>Built with .NET 8 · Avalonia · OpenGL ES — Virtual Path Core 0.2.0</sub>
+</p>

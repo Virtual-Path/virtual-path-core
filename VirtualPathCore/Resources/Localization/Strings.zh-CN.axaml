@@ -284,4 +284,11 @@
     <x:String x:Key="AboutVersion">版本 {0}</x:String>
     <x:String x:Key="AboutDescription">基于 Avalonia 与 OpenGL 的工业 3D 场景、虚拟相机与视觉数据集工具。</x:String>
     <x:String x:Key="VersionFormat">版本 {0}</x:String>
+    <x:String x:Key="AboutChipEditor">3D 编辑器</x:String>
+    <x:String x:Key="AboutChipCamera">虚拟相机</x:String>
+    <x:String x:Key="AboutChipVision">视觉数据导出</x:String>
+    <x:String x:Key="AboutChipBilingual">English · 简体中文</x:String>
+    <x:String x:Key="AboutGitHub">GitHub 仓库</x:String>
+    <x:String x:Key="AboutDocs">使用文档</x:String>
+    <x:String x:Key="AboutCopyright">© 2026 Virtual Path Core · MIT License</x:String>
 </ResourceDictionary>

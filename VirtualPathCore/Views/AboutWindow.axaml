@@ -4,7 +4,7 @@
         x:Class="VirtualPathCore.Views.AboutWindow"
         Title="{DynamicResource AboutTitle}"
         Icon="/Assets/AppIcon.png"
-        Width="420" SizeToContent="Height"
+        Width="470" SizeToContent="Height"
         CanResize="False" ShowInTaskbar="False"
         Background="{DynamicResource WindowBgBrush}"
         WindowStartupLocation="CenterOwner"
@@ -27,18 +27,45 @@
             </Grid>
         </Border>
 
-        <StackPanel Grid.Row="1" Spacing="10" Margin="28,24,28,22" HorizontalAlignment="Center">
-            <Border Width="88" Height="88" CornerRadius="22" Background="{DynamicResource LogoBadgeBrush}" Padding="16"
+        <StackPanel Grid.Row="1" Spacing="8" Margin="30,24,30,22" HorizontalAlignment="Center">
+            <Border Width="96" Height="96" CornerRadius="24" Background="{DynamicResource LogoBadgeBrush}" Padding="17"
                     BorderBrush="{DynamicResource HairlineStrongBrush}" BorderThickness="1"
-                    BoxShadow="0 8 22 0 #55000000" HorizontalAlignment="Center">
+                    BoxShadow="0 10 26 0 #55000000" HorizontalAlignment="Center">
                 <Image Source="avares://VirtualPathCore/Assets/Logo.png" Stretch="Uniform"/>
             </Border>
-            <TextBlock Text="{DynamicResource AppTitle}" FontSize="19" FontWeight="SemiBold" HorizontalAlignment="Center" Margin="0,4,0,0"/>
+
+            <TextBlock Text="{DynamicResource AppTitle}" FontSize="21" FontWeight="SemiBold" HorizontalAlignment="Center" Margin="0,6,0,0"/>
             <TextBlock x:Name="VersionText" FontSize="12" Foreground="{DynamicResource TextSecondaryBrush}" HorizontalAlignment="Center"/>
+            <TextBlock Text="{DynamicResource Tagline}" FontSize="12" Foreground="{DynamicResource TextTertiaryBrush}" HorizontalAlignment="Center"/>
+
+            <WrapPanel HorizontalAlignment="Center" Margin="0,6,0,2">
+                <Border Classes="pill" Margin="3,2" Padding="9,3"><TextBlock Text="{DynamicResource AboutChipEditor}" FontSize="11" Foreground="{DynamicResource TextSecondaryBrush}"/></Border>
+                <Border Classes="pill" Margin="3,2" Padding="9,3"><TextBlock Text="{DynamicResource AboutChipCamera}" FontSize="11" Foreground="{DynamicResource TextSecondaryBrush}"/></Border>
+                <Border Classes="pill" Margin="3,2" Padding="9,3"><TextBlock Text="{DynamicResource AboutChipVision}" FontSize="11" Foreground="{DynamicResource TextSecondaryBrush}"/></Border>
+                <Border Classes="pill" Margin="3,2" Padding="9,3"><TextBlock Text="{DynamicResource AboutChipBilingual}" FontSize="11" Foreground="{DynamicResource TextSecondaryBrush}"/></Border>
+            </WrapPanel>
+
             <TextBlock Text="{DynamicResource AboutDescription}" FontSize="12.5" Foreground="{DynamicResource TextSecondaryBrush}"
-                       TextWrapping="Wrap" TextAlignment="Center" LineHeight="18" MaxWidth="320" Margin="0,4,0,0"/>
-            <TextBlock Text="{DynamicResource Tagline}" FontSize="11.5" Foreground="{DynamicResource TextTertiaryBrush}" HorizontalAlignment="Center"/>
-            <Button Content="{DynamicResource BtnClose}" Click="OnClose" Classes="secondary" Width="96" HorizontalAlignment="Center" Margin="0,12,0,0"/>
+                       TextWrapping="Wrap" TextAlignment="Center" LineHeight="18" MaxWidth="360" Margin="0,4,0,2"/>
+
+            <Border Height="1" Background="{DynamicResource DividerBrush}" Margin="20,8,20,6"/>
+
+            <StackPanel Orientation="Horizontal" HorizontalAlignment="Center" Spacing="8">
+                <Button Classes="secondary" Height="30" MinHeight="30" FontSize="11.5" Padding="12,0" Click="OnOpenGitHub">
+                    <StackPanel Orientation="Horizontal" Spacing="6">
+                        <helpers:LineIcon Data="{StaticResource IconLink}" Width="12" Height="12"/>
+                        <TextBlock Text="{DynamicResource AboutGitHub}" VerticalAlignment="Center"/>
+                    </StackPanel>
+                </Button>
+                <Button Classes="secondary" Height="30" MinHeight="30" FontSize="11.5" Padding="12,0" Click="OnOpenDocs">
+                    <StackPanel Orientation="Horizontal" Spacing="6">
+                        <helpers:LineIcon Data="{StaticResource IconBook}" Width="12" Height="12"/>
+                        <TextBlock Text="{DynamicResource AboutDocs}" VerticalAlignment="Center"/>
+                    </StackPanel>
+                </Button>
+            </StackPanel>
+
+            <TextBlock Text="{DynamicResource AboutCopyright}" FontSize="10.5" Foreground="{DynamicResource TextTertiaryBrush}" HorizontalAlignment="Center" Margin="0,6,0,0"/>
         </StackPanel>
     </Grid>
 </Window>

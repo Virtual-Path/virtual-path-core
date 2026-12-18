@@ -284,4 +284,11 @@
     <x:String x:Key="AboutVersion">Version {0}</x:String>
     <x:String x:Key="AboutDescription">3D industrial scene studio, virtual camera and vision dataset toolkit built with Avalonia and OpenGL.</x:String>
     <x:String x:Key="VersionFormat">Version {0}</x:String>
+    <x:String x:Key="AboutChipEditor">3D Editor</x:String>
+    <x:String x:Key="AboutChipCamera">Virtual Camera</x:String>
+    <x:String x:Key="AboutChipVision">Vision Export</x:String>
+    <x:String x:Key="AboutChipBilingual">English · 简体中文</x:String>
+    <x:String x:Key="AboutGitHub">GitHub Repository</x:String>
+    <x:String x:Key="AboutDocs">Documentation</x:String>
+    <x:String x:Key="AboutCopyright">© 2026 Virtual Path Core · MIT License</x:String>
 </ResourceDictionary>
