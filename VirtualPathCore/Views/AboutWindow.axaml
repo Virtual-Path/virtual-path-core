@@ -1,0 +1,44 @@
+<Window xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:helpers="clr-namespace:VirtualPathCore.Helpers"
+        x:Class="VirtualPathCore.Views.AboutWindow"
+        Title="{DynamicResource AboutTitle}"
+        Icon="/Assets/AppIcon.png"
+        Width="420" SizeToContent="Height"
+        CanResize="False" ShowInTaskbar="False"
+        Background="{DynamicResource WindowBgBrush}"
+        WindowStartupLocation="CenterOwner"
+        ExtendClientAreaToDecorationsHint="True"
+        ExtendClientAreaChromeHints="NoChrome"
+        ExtendClientAreaTitleBarHeightHint="-1">
+    <Grid RowDefinitions="Auto,Auto">
+        <Border Grid.Row="0" Background="{DynamicResource TitleBarGradientBrush}" BorderThickness="0,0,0,1" BorderBrush="{DynamicResource HairlineBrush}"
+                PointerPressed="OnTitleBarPressed">
+            <Grid Height="42">
+                <Border Classes="logo-badge" Width="30" Height="30" HorizontalAlignment="Left" VerticalAlignment="Center" Margin="12,0,0,0">
+                    <Image Source="avares://VirtualPathCore/Assets/Logo.png" Width="20" Height="20" Stretch="Uniform"/>
+                </Border>
+                <TextBlock Text="{DynamicResource AboutTitle}" FontSize="13" FontWeight="SemiBold" Foreground="{DynamicResource TextPrimaryBrush}"
+                           HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                <Button HorizontalAlignment="Right" VerticalAlignment="Center" Classes="winbtn close" Click="OnClose" Width="30" Height="28" Margin="0,0,12,0"
+                        AutomationProperties.Name="{DynamicResource WindowClose}" ToolTip.Tip="{DynamicResource WindowClose}">
+                    <helpers:LineIcon Data="{StaticResource IconClose}" Width="11" Height="11"/>
+                </Button>
+            </Grid>
+        </Border>
+
+        <StackPanel Grid.Row="1" Spacing="10" Margin="28,24,28,22" HorizontalAlignment="Center">
+            <Border Width="88" Height="88" CornerRadius="22" Background="{DynamicResource LogoBadgeBrush}" Padding="16"
+                    BorderBrush="{DynamicResource HairlineStrongBrush}" BorderThickness="1"
+                    BoxShadow="0 8 22 0 #55000000" HorizontalAlignment="Center">
+                <Image Source="avares://VirtualPathCore/Assets/Logo.png" Stretch="Uniform"/>
+            </Border>
+            <TextBlock Text="{DynamicResource AppTitle}" FontSize="19" FontWeight="SemiBold" HorizontalAlignment="Center" Margin="0,4,0,0"/>
+            <TextBlock x:Name="VersionText" FontSize="12" Foreground="{DynamicResource TextSecondaryBrush}" HorizontalAlignment="Center"/>
+            <TextBlock Text="{DynamicResource AboutDescription}" FontSize="12.5" Foreground="{DynamicResource TextSecondaryBrush}"
+                       TextWrapping="Wrap" TextAlignment="Center" LineHeight="18" MaxWidth="320" Margin="0,4,0,0"/>
+            <TextBlock Text="{DynamicResource Tagline}" FontSize="11.5" Foreground="{DynamicResource TextTertiaryBrush}" HorizontalAlignment="Center"/>
+            <Button Content="{DynamicResource BtnClose}" Click="OnClose" Classes="secondary" Width="96" HorizontalAlignment="Center" Margin="0,12,0,0"/>
+        </StackPanel>
+    </Grid>
+</Window>

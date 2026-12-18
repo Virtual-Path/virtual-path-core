@@ -1,0 +1,119 @@
+<ResourceDictionary xmlns="https://github.com/avaloniaui"
+                    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+
+    <!-- ===== Apple macOS Light-inspired palette ===== -->
+    <Color x:Key="WindowBg">#F2F2F4</Color>
+    <Color x:Key="SidebarBg">#E9E9EC</Color>
+    <Color x:Key="PanelBg">#ECECEF</Color>
+    <Color x:Key="TitleBarBg">#ECECEF</Color>
+    <Color x:Key="ToolbarBg">#F2F2F4</Color>
+    <Color x:Key="CardBg">#FFFFFF</Color>
+    <Color x:Key="CardHover">#F7F7F9</Color>
+    <Color x:Key="CardAltBg">#E8E8ED</Color>
+    <Color x:Key="ElevatedBg">#FFFFFF</Color>
+    <Color x:Key="InputBg">#FFFFFF</Color>
+    <Color x:Key="ControlBg">#E4E4E9</Color>
+    <Color x:Key="ControlHover">#D9D9DF</Color>
+    <Color x:Key="ControlPressed">#CFCFD6</Color>
+    <Color x:Key="HoverBg">#14000000</Color>
+    <Color x:Key="SelectedBg">#DDE8FA</Color>
+    <Color x:Key="PressedBg">#1F000000</Color>
+    <Color x:Key="BorderColor">#D1D1D6</Color>
+    <Color x:Key="BorderStrong">#B8B8BF</Color>
+    <Color x:Key="DividerColor">#DADADE</Color>
+    <Color x:Key="TextPrimary">#1C1C1E</Color>
+    <Color x:Key="TextSecondary">#5F5F66</Color>
+    <Color x:Key="TextTertiary">#86868B</Color>
+    <Color x:Key="TextDisabled">#B0B0B6</Color>
+    <Color x:Key="AccentBlue">#007AFF</Color>
+    <Color x:Key="AccentBlueHover">#2E90FF</Color>
+    <Color x:Key="AccentBluePressed">#0063D1</Color>
+    <Color x:Key="AccentBlueDark">#0055C4</Color>
+    <Color x:Key="AccentSoft">#1A007AFF</Color>
+    <Color x:Key="AccentGreen">#34C759</Color>
+    <Color x:Key="AccentOrange">#FF9500</Color>
+    <Color x:Key="AccentRed">#FF3B30</Color>
+    <Color x:Key="AccentPurple">#AF52DE</Color>
+    <Color x:Key="AccentYellow">#FFCC00</Color>
+    <Color x:Key="AccentCyan">#32ADE6</Color>
+    <Color x:Key="SelectionHighlight">#DDE8FA</Color>
+    <Color x:Key="OverlayBg">#99000000</Color>
+    <Color x:Key="ViewportBg">#1C1C1E</Color>
+    <Color x:Key="SuccessSoft">#E4F5EB</Color>
+    <Color x:Key="DangerSoft">#FBE5E3</Color>
+    <Color x:Key="WarningSoft">#FFF4D6</Color>
+
+    <!-- Fluent theme accent overrides -->
+    <Color x:Key="SystemAccentColor">#007AFF</Color>
+    <Color x:Key="SystemAccentColorDark1">#0063D1</Color>
+    <Color x:Key="SystemAccentColorDark2">#0055C4</Color>
+    <Color x:Key="SystemAccentColorDark3">#0047A8</Color>
+    <Color x:Key="SystemAccentColorLight1">#3395FF</Color>
+    <Color x:Key="SystemAccentColorLight2">#66B2FF</Color>
+    <Color x:Key="SystemAccentColorLight3">#99CFFF</Color>
+
+    <!-- ===== Brushes ===== -->
+    <SolidColorBrush x:Key="WindowBgBrush" Color="{StaticResource WindowBg}"/>
+    <SolidColorBrush x:Key="SidebarBgBrush" Color="{StaticResource SidebarBg}"/>
+    <SolidColorBrush x:Key="PanelBgBrush" Color="{StaticResource PanelBg}"/>
+    <SolidColorBrush x:Key="TitleBarBgBrush" Color="{StaticResource TitleBarBg}"/>
+    <SolidColorBrush x:Key="ToolbarBgBrush" Color="{StaticResource ToolbarBg}"/>
+    <SolidColorBrush x:Key="CardBgBrush" Color="{StaticResource CardBg}"/>
+    <SolidColorBrush x:Key="CardHoverBrush" Color="{StaticResource CardHover}"/>
+    <SolidColorBrush x:Key="CardAltBgBrush" Color="{StaticResource CardAltBg}"/>
+    <SolidColorBrush x:Key="ElevatedBgBrush" Color="{StaticResource ElevatedBg}"/>
+    <SolidColorBrush x:Key="InputBgBrush" Color="{StaticResource InputBg}"/>
+    <SolidColorBrush x:Key="ControlBgBrush" Color="{StaticResource ControlBg}"/>
+    <SolidColorBrush x:Key="ControlHoverBrush" Color="{StaticResource ControlHover}"/>
+    <SolidColorBrush x:Key="ControlPressedBrush" Color="{StaticResource ControlPressed}"/>
+    <SolidColorBrush x:Key="HoverBgBrush" Color="{StaticResource HoverBg}"/>
+    <SolidColorBrush x:Key="SelectedBgBrush" Color="{StaticResource SelectedBg}"/>
+    <SolidColorBrush x:Key="PressedBgBrush" Color="{StaticResource PressedBg}"/>
+    <SolidColorBrush x:Key="BorderBrush" Color="{StaticResource BorderColor}"/>
+    <SolidColorBrush x:Key="BorderStrongBrush" Color="{StaticResource BorderStrong}"/>
+    <SolidColorBrush x:Key="DividerBrush" Color="{StaticResource DividerColor}"/>
+    <SolidColorBrush x:Key="TextPrimaryBrush" Color="{StaticResource TextPrimary}"/>
+    <SolidColorBrush x:Key="TextSecondaryBrush" Color="{StaticResource TextSecondary}"/>
+    <SolidColorBrush x:Key="TextTertiaryBrush" Color="{StaticResource TextTertiary}"/>
+    <SolidColorBrush x:Key="TextDisabledBrush" Color="{StaticResource TextDisabled}"/>
+    <SolidColorBrush x:Key="AccentBlueBrush" Color="{StaticResource AccentBlue}"/>
+    <SolidColorBrush x:Key="AccentBlueHoverBrush" Color="{StaticResource AccentBlueHover}"/>
+    <SolidColorBrush x:Key="AccentBluePressedBrush" Color="{StaticResource AccentBluePressed}"/>
+    <SolidColorBrush x:Key="AccentBlueDarkBrush" Color="{StaticResource AccentBlueDark}"/>
+    <SolidColorBrush x:Key="AccentSoftBrush" Color="{StaticResource AccentSoft}"/>
+    <SolidColorBrush x:Key="AccentGreenBrush" Color="{StaticResource AccentGreen}"/>
+    <SolidColorBrush x:Key="AccentOrangeBrush" Color="{StaticResource AccentOrange}"/>
+    <SolidColorBrush x:Key="AccentRedBrush" Color="{StaticResource AccentRed}"/>
+    <SolidColorBrush x:Key="AccentPurpleBrush" Color="{StaticResource AccentPurple}"/>
+    <SolidColorBrush x:Key="AccentYellowBrush" Color="{StaticResource AccentYellow}"/>
+    <SolidColorBrush x:Key="AccentCyanBrush" Color="{StaticResource AccentCyan}"/>
+    <SolidColorBrush x:Key="OverlayBgBrush" Color="{StaticResource OverlayBg}"/>
+    <SolidColorBrush x:Key="SelectionHighlightBrush" Color="{StaticResource SelectionHighlight}"/>
+    <SolidColorBrush x:Key="ViewportBgBrush" Color="{StaticResource ViewportBg}"/>
+    <SolidColorBrush x:Key="SuccessSoftBrush" Color="{StaticResource SuccessSoft}"/>
+    <SolidColorBrush x:Key="DangerSoftBrush" Color="{StaticResource DangerSoft}"/>
+    <SolidColorBrush x:Key="WarningSoftBrush" Color="{StaticResource WarningSoft}"/>
+
+    <SolidColorBrush x:Key="HairlineBrush" Color="#1F000000"/>
+    <SolidColorBrush x:Key="HairlineStrongBrush" Color="#33000000"/>
+    <SolidColorBrush x:Key="FillSubtleBrush" Color="#0F000000"/>
+    <SolidColorBrush x:Key="FillRegularBrush" Color="#1A000000"/>
+    <SolidColorBrush x:Key="GlassBgBrush" Color="#D9F7F7F9"/>
+
+    <SolidColorBrush x:Key="AccentGradientBrush" Color="{StaticResource AccentBlue}"/>
+    <LinearGradientBrush x:Key="LogoBadgeBrush" StartPoint="0%,0%" EndPoint="0%,100%">
+        <GradientStop Offset="0" Color="#FFFFFF"/>
+        <GradientStop Offset="1" Color="#E6E6EB"/>
+    </LinearGradientBrush>
+    <SolidColorBrush x:Key="ToolbarGroupBrush" Color="#FAFAFC"/>
+    <LinearGradientBrush x:Key="TitleBarGradientBrush" StartPoint="0%,0%" EndPoint="0%,100%">
+        <GradientStop Offset="0" Color="#F4F4F6"/>
+        <GradientStop Offset="1" Color="#ECECEF"/>
+    </LinearGradientBrush>
+    <LinearGradientBrush x:Key="SplashGradientBrush" StartPoint="0%,0%" EndPoint="0%,100%">
+        <GradientStop Offset="0" Color="#FAFAFB"/>
+        <GradientStop Offset="0.5" Color="#F0F0F3"/>
+        <GradientStop Offset="1" Color="#E4E4E9"/>
+    </LinearGradientBrush>
+
+</ResourceDictionary>

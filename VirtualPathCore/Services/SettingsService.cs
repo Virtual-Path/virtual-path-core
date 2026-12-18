@@ -96,13 +96,67 @@ public class SettingsService
 
     public string SettingsFilePath => SettingsFile;
 
-    public void SaveGeneral(string language, int msaaSamples, bool showGrid)
+    public string GetTheme() => _settings.Theme is "Light" or "Dark" or "System" ? _settings.Theme : "System";
+
+    public void SetTheme(string theme)
+    {
+        _settings.Theme = theme is "Light" or "Dark" ? theme : "System";
+        Save();
+    }
+
+    public int GetAutoSaveSeconds() => Math.Clamp(_settings.AutoSaveSeconds, 0, 3600);
+
+    public void SetAutoSaveSeconds(int seconds)
+    {
+        _settings.AutoSaveSeconds = Math.Clamp(seconds, 0, 3600);
+        Save();
+    }
+
+    public void SaveGeneral(string language, int msaaSamples, bool showGrid, string? theme = null, int? autoSaveSeconds = null)
     {
         _settings.Language = language == "zh-CN" ? "zh-CN" : "en-US";
         _settings.MsaaSamples = Math.Clamp(msaaSamples, 1, 16);
         _settings.ShowGridByDefault = showGrid;
+        if (theme != null)
+            _settings.Theme = theme is "Light" or "Dark" ? theme : "System";
+        if (autoSaveSeconds.HasValue)
+            _settings.AutoSaveSeconds = Math.Clamp(autoSaveSeconds.Value, 0, 3600);
         Save();
     }
+
+    public void ResetAll()
+    {
+        _settings = new AppSettings();
+        Save();
+    }
+
+    public void SaveWindowLayout(double x, double y, double width, double height, bool isMaximized, bool scenePaneOpen, bool inspectorPaneOpen)
+    {
+        _settings.WindowX = x;
+        _settings.WindowY = y;
+        _settings.WindowWidth = width;
+        _settings.WindowHeight = height;
+        _settings.IsMaximized = isMaximized;
+        _settings.ScenePaneOpen = scenePaneOpen;
+        _settings.InspectorPaneOpen = inspectorPaneOpen;
+        _settings.HasWindowLayout = true;
+        Save();
+    }
+
+    public void ResetWindowLayout()
+    {
+        _settings.HasWindowLayout = false;
+        _settings.WindowX = null;
+        _settings.WindowY = null;
+        _settings.WindowWidth = null;
+        _settings.WindowHeight = null;
+        _settings.IsMaximized = true;
+        _settings.ScenePaneOpen = true;
+        _settings.InspectorPaneOpen = true;
+        Save();
+    }
+
+    public AppSettings Current => _settings;
 }
 
 public class AppSettings
@@ -112,4 +166,15 @@ public class AppSettings
     public int MsaaSamples { get; set; } = 4;
     public string Language { get; set; } = "en-US";
     public bool ShowGridByDefault { get; set; } = true;
+    public string Theme { get; set; } = "System";
+    public int AutoSaveSeconds { get; set; } = 0;
+
+    public bool HasWindowLayout { get; set; }
+    public double? WindowX { get; set; }
+    public double? WindowY { get; set; }
+    public double? WindowWidth { get; set; }
+    public double? WindowHeight { get; set; }
+    public bool IsMaximized { get; set; } = true;
+    public bool ScenePaneOpen { get; set; } = true;
+    public bool InspectorPaneOpen { get; set; } = true;
 }

@@ -4,7 +4,7 @@
         Title="{DynamicResource AppTitle}"
         Icon="/Assets/AppIcon.png"
         Width="500" Height="470"
-        Background="{StaticResource SplashGradientBrush}"
+        Background="{DynamicResource SplashGradientBrush}"
         CanResize="False"
         WindowStartupLocation="CenterScreen"
         SystemDecorations="None">
@@ -12,8 +12,8 @@
     <Grid>
         <StackPanel VerticalAlignment="Center" HorizontalAlignment="Center" Spacing="14" Margin="40,0,40,14">
             <!-- Logo -->
-            <Border Width="164" Height="164" CornerRadius="36" Background="{StaticResource LogoBadgeBrush}" Padding="28"
-                    BorderBrush="{StaticResource HairlineStrongBrush}" BorderThickness="1"
+            <Border Width="164" Height="164" CornerRadius="36" Background="{DynamicResource LogoBadgeBrush}" Padding="28"
+                    BorderBrush="{DynamicResource HairlineStrongBrush}" BorderThickness="1"
                     BoxShadow="0 14 38 0 #70000000"
                     HorizontalAlignment="Center">
                 <Image x:Name="LogoImage"
@@ -29,10 +29,10 @@
                            FontSize="22"
                            HorizontalAlignment="Center"
                            FontWeight="SemiBold"
-                           Foreground="{StaticResource TextPrimaryBrush}"/>
+                           Foreground="{DynamicResource TextPrimaryBrush}"/>
                 <TextBlock Text="{DynamicResource Tagline}"
                            FontSize="13"
-                           Foreground="{StaticResource TextSecondaryBrush}"
+                           Foreground="{DynamicResource TextSecondaryBrush}"
                            HorizontalAlignment="Center"/>
             </StackPanel>
 
@@ -40,12 +40,12 @@
             <TextBlock x:Name="StatusText"
                        Text="{DynamicResource StartInitializing}"
                        FontSize="12"
-                       Foreground="{StaticResource TextTertiaryBrush}"
+                       Foreground="{DynamicResource TextTertiaryBrush}"
                        HorizontalAlignment="Center"
                        Margin="0,4,0,0"/>
 
             <!-- Progress -->
-            <Border CornerRadius="3" Background="{StaticResource FillSubtleBrush}" Width="280"
+            <Border CornerRadius="3" Background="{DynamicResource FillSubtleBrush}" Width="280"
                     Padding="0" HorizontalAlignment="Center">
                 <ProgressBar x:Name="ProgressBar"
                              Minimum="0" Maximum="1"
@@ -56,9 +56,9 @@
             </Border>
         </StackPanel>
 
-        <TextBlock Text="Version 0.1.0"
+        <TextBlock x:Name="VersionText"
                    FontSize="11"
-                   Foreground="{StaticResource TextDisabledBrush}"
+                   Foreground="{DynamicResource TextDisabledBrush}"
                    HorizontalAlignment="Center"
                    VerticalAlignment="Bottom"
                    Margin="0,0,0,18" />

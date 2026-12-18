@@ -1,10 +1,15 @@
 using System;
+using System.Collections.Generic;
+using System.ComponentModel;
+using System.Linq;
 using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Controls.Primitives;
 using Avalonia.Input;
 using Avalonia.Interactivity;
 using Avalonia.Media;
+using Avalonia.Platform.Storage;
+using Avalonia.VisualTree;
 using VirtualPathCore.Services;
 using VirtualPathCore.ViewModels;
 
@@ -19,22 +24,118 @@ namespace VirtualPathCore.Views
         private bool _scenePaneOpen = true;
         private bool _inspectorPaneOpen = true;
         private bool _compactLayout;
+        private bool _syncingSelection;
+        private MainViewModel? _subscribedVm;
+
+        private double _lastNormalX = double.NaN;
+        private double _lastNormalY = double.NaN;
+        private double _lastNormalWidth = 1280;
+        private double _lastNormalHeight = 800;
 
         public MainWindow()
         {
             InitializeComponent();
+            RestoreWindowLayout();
             UpdateMaximizeButton();
             UpdateTitleBarInsets();
 
             KeyDown += OnKeyDown;
             SizeChanged += MainWindow_SizeChanged;
-            Opened += (_, _) => ApplyResponsiveLayout(initial: true);
+            SceneObjectTree.AddHandler(PointerPressedEvent, SceneObjectTree_PointerPressed, RoutingStrategies.Bubble, handledEventsToo: true);
+            PositionChanged += (_, _) =>
+            {
+                if (WindowState == WindowState.Normal)
+                {
+                    _lastNormalX = Position.X;
+                    _lastNormalY = Position.Y;
+                }
+            };
+            Opened += (_, _) =>
+            {
+                ApplyResponsiveLayout(initial: true);
+                UpdateTitleBarInsets();
+            };
+            DataContextChanged += OnDataContextChanged;
             LocalizationService.Instance.LanguageChanged += UpdateMaximizeButton;
-            Closed += (_, _) => LocalizationService.Instance.LanguageChanged -= UpdateMaximizeButton;
+            Closed += OnWindowClosed;
 
             MainViewControl.RendererReady += NotifyRendererReady;
             if (MainViewControl.IsRendererReady)
                 NotifyRendererReady();
+        }
+
+        private void OnDataContextChanged(object? sender, EventArgs e)
+        {
+            if (_subscribedVm != null)
+                _subscribedVm.PropertyChanged -= OnViewModelPropertyChanged;
+            _subscribedVm = DataContext as MainViewModel;
+            if (_subscribedVm != null)
+                _subscribedVm.PropertyChanged += OnViewModelPropertyChanged;
+        }
+
+        private void OnViewModelPropertyChanged(object? sender, PropertyChangedEventArgs e)
+        {
+            if (e.PropertyName == nameof(MainViewModel.SelectedObject))
+                SyncTreeSelectionFromViewModel();
+        }
+
+        private void RestoreWindowLayout()
+        {
+            var settings = App.SettingsService;
+            if (settings == null || !settings.Current.HasWindowLayout)
+            {
+                WindowState = WindowState.Maximized;
+                return;
+            }
+
+            var s = settings.Current;
+            WindowStartupLocation = WindowStartupLocation.Manual;
+            if (s.WindowWidth is > 320) { Width = s.WindowWidth.Value; _lastNormalWidth = s.WindowWidth.Value; }
+            if (s.WindowHeight is > 240) { Height = s.WindowHeight.Value; _lastNormalHeight = s.WindowHeight.Value; }
+            if (s.WindowX.HasValue && s.WindowY.HasValue)
+            {
+                Position = new PixelPoint((int)s.WindowX.Value, (int)s.WindowY.Value);
+                _lastNormalX = s.WindowX.Value;
+                _lastNormalY = s.WindowY.Value;
+            }
+            _scenePaneOpen = s.ScenePaneOpen;
+            _inspectorPaneOpen = s.InspectorPaneOpen;
+            WindowState = s.IsMaximized ? WindowState.Maximized : WindowState.Normal;
+        }
+
+        /// <summary>Resets the saved layout and re-maximizes with both side panes open.</summary>
+        public void ResetWindowLayout()
+        {
+            App.SettingsService?.ResetWindowLayout();
+            _scenePaneOpen = true;
+            _inspectorPaneOpen = true;
+            WindowState = WindowState.Normal;
+            Width = 1280;
+            Height = 800;
+            WindowStartupLocation = WindowStartupLocation.CenterScreen;
+            WindowState = WindowState.Maximized;
+            ApplyPaneLayout();
+            UpdateTitleBarInsets();
+        }
+
+        private void OnWindowClosed(object? sender, EventArgs e)
+        {
+            LocalizationService.Instance.LanguageChanged -= UpdateMaximizeButton;
+            if (_subscribedVm != null)
+                _subscribedVm.PropertyChanged -= OnViewModelPropertyChanged;
+
+            if (WindowState == WindowState.Normal)
+            {
+                _lastNormalWidth = Bounds.Width;
+                _lastNormalHeight = Bounds.Height;
+                _lastNormalX = Position.X;
+                _lastNormalY = Position.Y;
+            }
+            if (!double.IsNaN(_lastNormalX) && !double.IsNaN(_lastNormalY) && _lastNormalWidth > 320 && _lastNormalHeight > 240)
+            {
+                App.SettingsService?.SaveWindowLayout(_lastNormalX, _lastNormalY, _lastNormalWidth, _lastNormalHeight,
+                    WindowState == WindowState.Maximized, _scenePaneOpen, _inspectorPaneOpen);
+            }
         }
 
         protected override void OnPropertyChanged(AvaloniaPropertyChangedEventArgs change)
@@ -110,6 +211,11 @@ namespace VirtualPathCore.Views
 
         private void MainWindow_SizeChanged(object? sender, SizeChangedEventArgs e)
         {
+            if (WindowState == WindowState.Normal && Bounds.Width > 320 && Bounds.Height > 240)
+            {
+                _lastNormalWidth = Bounds.Width;
+                _lastNormalHeight = Bounds.Height;
+            }
             if (e.WidthChanged) ApplyResponsiveLayout(initial: false);
         }
 
@@ -117,7 +223,7 @@ namespace VirtualPathCore.Views
         {
             double width = Bounds.Width > 0 ? Bounds.Width : 1280;
             bool compact = width < 1080;
-            if (compact != _compactLayout || initial)
+            if (compact != _compactLayout)
             {
                 _compactLayout = compact;
                 if (compact)
@@ -172,6 +278,8 @@ namespace VirtualPathCore.Views
             LoadingOverlay.IsVisible = true;
         }
 
+        // ======================= Scene tree selection, context menu, drag & drop =======================
+
         private static bool IsInteractiveSource(object? source)
         {
             var current = source as Control;
@@ -186,40 +294,151 @@ namespace VirtualPathCore.Views
             return false;
         }
 
+        private SceneObjectViewModel? FindRowViewModel(object? source)
+        {
+            var current = source as Control;
+            while (current != null)
+            {
+                if (current is TreeViewItem)
+                    return current.DataContext as SceneObjectViewModel;
+                if (current.DataContext is SceneObjectViewModel vm && current is not TextBox)
+                    return vm;
+                if (current.DataContext is SceneObjectViewModel textVm && current is TextBox)
+                    return textVm;
+                current = current.Parent as Control;
+            }
+            return null;
+        }
+
+        private void SceneObjectTree_SelectionChanged(object? sender, SelectionChangedEventArgs e)
+        {
+            if (_syncingSelection) return;
+            if (DataContext is MainViewModel vm)
+            {
+                var items = SceneObjectTree.SelectedItems.OfType<SceneObjectViewModel>().ToList();
+                // Layout changes (e.g. opening the timeline dock) can make TreeView drop its
+                // selection; keep the view-model selection and restore the highlight instead.
+                if (items.Count == 0 && vm.SelectedObject != null)
+                {
+                    SyncTreeSelectionFromViewModel();
+                    return;
+                }
+                vm.SetSelection(items);
+            }
+        }
+
+        private void SyncTreeSelectionFromViewModel()
+        {
+            if (_syncingSelection || SceneObjectTree == null || DataContext is not MainViewModel vm) return;
+            _syncingSelection = true;
+            try
+            {
+                SceneObjectTree.SelectedItems.Clear();
+                foreach (var item in vm.SelectedObjects)
+                    SceneObjectTree.SelectedItems.Add(item);
+                if (vm.SelectedObject != null && !SceneObjectTree.SelectedItems.Contains(vm.SelectedObject))
+                    SceneObjectTree.SelectedItems.Add(vm.SelectedObject);
+            }
+            finally
+            {
+                _syncingSelection = false;
+            }
+        }
+
         private void SceneObjectTree_PointerPressed(object? sender, PointerPressedEventArgs e)
         {
-            SceneObjectViewModel? clicked = null;
-            if (e.Source is Control control)
+            var point = e.GetCurrentPoint(SceneObjectTree);
+            var clicked = FindRowViewModel(e.Source);
+
+            if (clicked != null && point.Properties.IsRightButtonPressed)
             {
-                Control? current = control;
-                while (current != null && clicked == null)
-                {
-                    if (current.DataContext is SceneObjectViewModel rowVm)
-                        clicked = rowVm;
-                    current = current.Parent as Control;
-                }
+                if (!SceneObjectTree.SelectedItems.Contains(clicked))
+                    SelectSingleRow(clicked);
+                OpenTreeContextMenu(clicked);
+                e.Handled = true;
+                return;
             }
 
-            if (clicked != null)
+            if (clicked != null && point.Properties.IsLeftButtonPressed)
             {
-                if (SceneObjectTree.SelectedItem != clicked)
-                    SceneObjectTree.SelectedItem = clicked;
-                if (DataContext is MainViewModel mainVm && mainVm.SelectedObject != clicked)
-                    mainVm.SelectedObject = clicked;
+                bool ctrl = (e.KeyModifiers & KeyModifiers.Control) != 0;
+                _syncingSelection = true;
+                try
+                {
+                    if (ctrl)
+                    {
+                        if (SceneObjectTree.SelectedItems.Contains(clicked))
+                            SceneObjectTree.SelectedItems.Remove(clicked);
+                        else
+                            SceneObjectTree.SelectedItems.Add(clicked);
+                    }
+                    else if (!SceneObjectTree.SelectedItems.Contains(clicked) || SceneObjectTree.SelectedItems.Count != 1 ||
+                             !ReferenceEquals(SceneObjectTree.SelectedItems[0], clicked))
+                    {
+                        SceneObjectTree.SelectedItems.Clear();
+                        SceneObjectTree.SelectedItems.Add(clicked);
+                    }
+                }
+                finally
+                {
+                    _syncingSelection = false;
+                }
+                if (DataContext is MainViewModel vm)
+                    vm.SetSelection(SceneObjectTree.SelectedItems.OfType<SceneObjectViewModel>().ToList());
             }
 
             if (IsInteractiveSource(e.Source))
                 return;
 
-            if (e.Source is Control source && source.DataContext is SceneObjectViewModel vm)
+            if (clicked != null && point.Properties.IsLeftButtonPressed)
             {
-                var point = e.GetCurrentPoint(SceneObjectTree);
-                if (point.Properties.IsLeftButtonPressed)
-                {
-                    _dragCandidate = vm;
-                    _dragStart = e.GetPosition(SceneObjectTree);
-                    _dragging = false;
-                }
+                _dragCandidate = clicked;
+                _dragStart = e.GetPosition(SceneObjectTree);
+                _dragging = false;
+            }
+        }
+
+        private void SelectSingleRow(SceneObjectViewModel vm)
+        {
+            _syncingSelection = true;
+            try
+            {
+                SceneObjectTree.SelectedItems.Clear();
+                SceneObjectTree.SelectedItems.Add(vm);
+            }
+            finally
+            {
+                _syncingSelection = false;
+            }
+            if (DataContext is MainViewModel mainVm)
+                mainVm.SetSelection(new[] { vm });
+        }
+
+        private void OpenTreeContextMenu(SceneObjectViewModel target)
+        {
+            if (DataContext is not MainViewModel vm) return;
+            var L = LocalizationService.Instance;
+            var menu = new ContextMenu { Placement = PlacementMode.Pointer };
+            menu.Items.Add(new MenuItem { Header = L["CtxRename"], Command = new CommunityToolkit.Mvvm.Input.RelayCommand(() => StartRenameRow(target)) });
+            menu.Items.Add(new MenuItem { Header = L["CtxFocus"], Command = vm.FrameSelectedCommand });
+            menu.Items.Add(new MenuItem { Header = L["BtnDuplicate"], Command = vm.DuplicateSelectedCommand });
+            menu.Items.Add(new MenuItem { Header = L["CtxToggleVisible"], Command = vm.ToggleSelectedVisibilityCommand });
+            var detach = new MenuItem { Header = L["CtxDetach"], Command = vm.DetachSelectedCommand, IsEnabled = target.Parent != null };
+            menu.Items.Add(detach);
+            menu.Items.Add(new Separator());
+            menu.Items.Add(new MenuItem { Header = L["BtnDelete"], Command = vm.DeleteSelectedCommand });
+            menu.Open(SceneObjectTree);
+        }
+
+        private void StartRenameRow(SceneObjectViewModel target)
+        {
+            var container = SceneObjectTree.GetVisualDescendants().OfType<TreeViewItem>()
+                .FirstOrDefault(t => ReferenceEquals(t.DataContext, target));
+            var box = container?.GetVisualDescendants().OfType<TextBox>().FirstOrDefault();
+            if (box != null)
+            {
+                box.Focus();
+                box.SelectAll();
             }
         }
 
@@ -258,12 +477,19 @@ namespace VirtualPathCore.Views
         {
             e.DragEffects = e.Data.Contains("SceneObjectViewModel")
                 ? DragDropEffects.Move
-                : DragDropEffects.None;
+                : e.Data.Contains(DataFormats.Files) ? DragDropEffects.Copy : DragDropEffects.None;
             e.Handled = true;
         }
 
-        private void SceneObjectTree_Drop(object? sender, DragEventArgs e)
+        private async void SceneObjectTree_Drop(object? sender, DragEventArgs e)
         {
+            if (e.Data.Contains(DataFormats.Files))
+            {
+                await HandleDroppedFilesAsync(e);
+                e.Handled = true;
+                return;
+            }
+
             var droppedVm = e.Data.Get("SceneObjectViewModel") as SceneObjectViewModel;
             if (droppedVm == null || DataContext is not MainViewModel mainVm)
             {
@@ -285,6 +511,28 @@ namespace VirtualPathCore.Views
             e.Handled = true;
         }
 
+        private void Window_DragOver(object? sender, DragEventArgs e)
+        {
+            e.DragEffects = e.Data.Contains(DataFormats.Files) ? DragDropEffects.Copy : DragDropEffects.None;
+            e.Handled = true;
+        }
+
+        private async void Window_Drop(object? sender, DragEventArgs e)
+        {
+            if (!e.Data.Contains(DataFormats.Files)) return;
+            await HandleDroppedFilesAsync(e);
+            e.Handled = true;
+        }
+
+        private async System.Threading.Tasks.Task HandleDroppedFilesAsync(DragEventArgs e)
+        {
+            if (DataContext is not MainViewModel vm) return;
+            var files = e.Data.GetFiles();
+            var path = files?.FirstOrDefault()?.TryGetLocalPath();
+            if (!string.IsNullOrEmpty(path))
+                await vm.HandleDroppedFileAsync(path);
+        }
+
         private void OnObjectNameKeyDown(object? sender, KeyEventArgs e)
         {
             if (e.Key == Key.Enter && sender is TextBox tb && tb.DataContext is SceneObjectViewModel vm)
@@ -302,6 +550,32 @@ namespace VirtualPathCore.Views
             }
         }
 
+        private void OnClearSearch(object? sender, RoutedEventArgs e)
+        {
+            if (DataContext is MainViewModel vm)
+                vm.SearchFilter = "";
+            SceneSearchBox.Focus();
+        }
+
+        private void OnRecentProjectClick(object? sender, RoutedEventArgs e)
+        {
+            if (sender is Button { DataContext: RecentProjectEntry entry } && DataContext is MainViewModel vm)
+                vm.OpenRecentCommand.Execute(entry);
+        }
+
+        private void KeyframeList_SelectionChanged(object? sender, SelectionChangedEventArgs e)
+        {
+            if (KeyframeList.SelectedItem is KeyframeEntry entry && DataContext is MainViewModel vm)
+                vm.JumpToKeyframeCommand.Execute(entry);
+        }
+
+        private void OnDeleteKeyframeClick(object? sender, RoutedEventArgs e)
+        {
+            if (sender is Button { DataContext: KeyframeEntry entry } && DataContext is MainViewModel vm)
+                vm.DeleteKeyframeCommand.Execute(entry);
+            e.Handled = true;
+        }
+
         private void OnKeyDown(object? sender, KeyEventArgs e)
         {
             if (DataContext is not MainViewModel vm) return;
@@ -317,6 +591,7 @@ namespace VirtualPathCore.Views
                     case Key.N: vm.NewProjectCommand.Execute(null); e.Handled = true; break;
                     case Key.O: vm.OpenProjectCommand.Execute(null); e.Handled = true; break;
                     case Key.S: vm.SaveProjectCommand.Execute(null); e.Handled = true; break;
+                    case Key.OemComma: OpenSettings(sender, e); e.Handled = true; break;
                 }
             }
             else if (e.KeyModifiers == KeyModifiers.None)
@@ -326,6 +601,10 @@ namespace VirtualPathCore.Views
                 {
                     case Key.F: vm.FrameSelectedCommand.Execute(null); e.Handled = true; break;
                     case Key.Delete: vm.DeleteSelectedCommand.Execute(null); e.Handled = true; break;
+                    case Key.D1: vm.SetGizmoTranslateCommand.Execute(null); e.Handled = true; break;
+                    case Key.D2: vm.SetGizmoRotateCommand.Execute(null); e.Handled = true; break;
+                    case Key.D3: vm.SetGizmoScaleCommand.Execute(null); e.Handled = true; break;
+                    case Key.Escape: vm.SetSelectedObject(null); e.Handled = true; break;
                     case Key.W:
                         drawingService?.Orbit(0, -2); e.Handled = true; break;
                     case Key.S:
@@ -372,6 +651,14 @@ namespace VirtualPathCore.Views
             var window = new SettingsWindow { DataContext = DataContext };
             window.Show(this);
         }
+
+        private void OpenAbout(object? sender, RoutedEventArgs e)
+        {
+            var window = new AboutWindow();
+            window.ShowDialog(this);
+        }
+
+        private void ResetWindowLayoutMenu(object? sender, RoutedEventArgs e) => ResetWindowLayout();
 
         private void ToggleSidebar(object? sender, RoutedEventArgs e)
         {

@@ -263,15 +263,31 @@ The desktop editor exposes the same capture data without running the headless se
 ## Editor UI
 
 The desktop editor uses a responsive three-pane layout (scene hierarchy · 3D viewport · inspector)
-styled with an Apple-inspired neutral graphite design system (`Resources/Themes/DarkTheme.axaml`,
-`Icons.axaml` and global styles in `App.axaml`): macOS system gray surfaces, flat system-blue accent
-used sparingly for prominent actions, hairline separators instead of heavy borders, SF-like
-`Segoe UI Variable` typography, vector icons (`PathIcon` + `StreamGeometry`) throughout, grouped
-toolbar segments with ghost buttons, neutral highlighted toggles, monochrome scene-tree glyphs with
-borderless rename fields and eye visibility toggles, grouped settings-style dialog cards, light
-macOS-style tooltips, and monospaced value chips next to every inspector slider. Window controls are
-drawn by the app in the top-right corner.
+and an Apple-inspired design system with **Dark, Light and Follow System** appearance (runtime
+switchable in Settings, persisted in `settings.json`): macOS system gray surfaces, flat system-blue
+accents, hairline separators, Inter / Segoe UI Variable typography, SF Symbols-style stroked vector
+icons (`Helpers/LineIcon.cs`, `Resources/Themes/Icons.axaml`), grouped toolbar segments with ghost
+buttons, editable numeric fields, right-aligned app-drawn window controls (inset when maximized)
+and app-drawn alert sheets.
 
+**Editing workflow**
+- **Viewport picking**: click objects to select (hover outline, blue selection bounds, double-click
+  to frame, Esc / empty click deselects).
+- **Interactive gizmo**: drag Move / Rotate / Scale handles directly in the viewport (`1` / `2` / `3`
+  switch modes; the active mode is highlighted; drags are one undo step).
+- **Inspector**: numeric fields (type / Enter / arrow keys) beside every slider, per-section reset
+  buttons, RGB swatch + hex readout, material presets (steel, aluminium, brass, rubber, plastic,
+  wood) and texture clear buttons.
+- **Scene tree**: multi-select (Ctrl+click), right-click menu (rename, focus, duplicate,
+  show/hide, move to root, delete), search clear / no-results message, drag-and-drop reparenting;
+  `.vpproj` / `.gltf` / `.glb` files can be dropped onto the window.
+- **Timeline**: collapsible dock with scrubbable ruler, playhead, keyframe markers and a per-object
+  keyframe list (jump / delete); playback position stays in sync with the toolbar.
+- **Recent projects, auto-save and layout memory**: recent projects are listed when nothing is
+  selected, Settings can auto-save to `%APPDATA%\VirtualPathCore\autosave.vpproj`, and window
+  bounds / panes are restored on the next launch (**Window → Reset Window Layout** resets them).
+- **About / help**: **Help → About** shows the logo and assembly version; menus show shortcut
+  accelerators; `Ctrl+,` opens Settings. Generating or clearing a scene is a single undo step.
 - **Wide windows (≥ 1080 px):** all three panes are visible; the toolbar wraps into grouped tool clusters
   (history/gizmo, camera views, add primitive/light, animation, industrial scene/virtual camera/export,
   pane toggles).

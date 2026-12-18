@@ -13,6 +13,7 @@ public partial class VirtualCameraWindow : Window
     public VirtualCameraWindow()
     {
         InitializeComponent();
+        UiMotion.AttachDialogEntrance(this);
         LocalizationService.Instance.LanguageChanged += OnLanguageChanged;
         Closed += (_, _) => LocalizationService.Instance.LanguageChanged -= OnLanguageChanged;
     }

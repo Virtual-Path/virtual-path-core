@@ -1,5 +1,6 @@
 <Application xmlns="https://github.com/avaloniaui"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:helpers="clr-namespace:VirtualPathCore.Helpers"
              x:Class="VirtualPathCore.App"
              RequestedThemeVariant="Dark">
 
@@ -10,6 +11,8 @@
                 <ResourceInclude Source="/Resources/Themes/Icons.axaml"/>
                 <ResourceInclude Source="/Resources/Localization/Strings.en.axaml"/>
             </ResourceDictionary.MergedDictionaries>
+            <helpers:RgbToBrushConverter x:Key="RgbToBrush"/>
+            <helpers:RgbToHexConverter x:Key="RgbToHex"/>
         </ResourceDictionary>
     </Application.Resources>
 
@@ -18,59 +21,59 @@
 
         <!-- ============ Base typography & materials ============ -->
         <Style Selector="Window">
-            <Setter Property="Background" Value="{StaticResource WindowBgBrush}"/>
-            <Setter Property="FontFamily" Value="Segoe UI Variable Text, Segoe UI, Inter"/>
+            <Setter Property="Background" Value="{DynamicResource WindowBgBrush}"/>
+            <Setter Property="FontFamily" Value="Inter, Segoe UI Variable Text, Segoe UI"/>
         </Style>
         <Style Selector="TextBlock">
-            <Setter Property="Foreground" Value="{StaticResource TextPrimaryBrush}"/>
+            <Setter Property="Foreground" Value="{DynamicResource TextPrimaryBrush}"/>
         </Style>
         <Style Selector="TextBlock.micro-header">
             <Setter Property="FontSize" Value="11"/>
             <Setter Property="FontWeight" Value="SemiBold"/>
-            <Setter Property="Foreground" Value="{StaticResource TextTertiaryBrush}"/>
+            <Setter Property="Foreground" Value="{DynamicResource TextTertiaryBrush}"/>
             <Setter Property="LetterSpacing" Value="0.6"/>
         </Style>
         <Style Selector="TextBlock.muted">
-            <Setter Property="Foreground" Value="{StaticResource TextSecondaryBrush}"/>
+            <Setter Property="Foreground" Value="{DynamicResource TextSecondaryBrush}"/>
             <Setter Property="FontSize" Value="12.5"/>
         </Style>
         <Style Selector="TextBlock.hint">
-            <Setter Property="Foreground" Value="{StaticResource TextTertiaryBrush}"/>
+            <Setter Property="Foreground" Value="{DynamicResource TextTertiaryBrush}"/>
             <Setter Property="FontSize" Value="11.5"/>
         </Style>
 
         <Style Selector="Border.card">
-            <Setter Property="Background" Value="{StaticResource CardBgBrush}"/>
-            <Setter Property="BorderBrush" Value="{StaticResource HairlineBrush}"/>
+            <Setter Property="Background" Value="{DynamicResource CardBgBrush}"/>
+            <Setter Property="BorderBrush" Value="{DynamicResource HairlineBrush}"/>
             <Setter Property="BorderThickness" Value="1"/>
             <Setter Property="CornerRadius" Value="10"/>
             <Setter Property="Padding" Value="16"/>
             <Setter Property="BoxShadow" Value="0 1 2 0 #26000000"/>
         </Style>
         <Style Selector="Border.inspector-card">
-            <Setter Property="Background" Value="{StaticResource CardBgBrush}"/>
-            <Setter Property="BorderBrush" Value="{StaticResource HairlineBrush}"/>
+            <Setter Property="Background" Value="{DynamicResource CardBgBrush}"/>
+            <Setter Property="BorderBrush" Value="{DynamicResource HairlineBrush}"/>
             <Setter Property="BorderThickness" Value="1"/>
             <Setter Property="CornerRadius" Value="10"/>
             <Setter Property="Padding" Value="12"/>
             <Setter Property="BoxShadow" Value="0 1 2 0 #1F000000"/>
         </Style>
         <Style Selector="Border.inset">
-            <Setter Property="Background" Value="{StaticResource InputBgBrush}"/>
-            <Setter Property="BorderBrush" Value="{StaticResource BorderBrush}"/>
+            <Setter Property="Background" Value="{DynamicResource InputBgBrush}"/>
+            <Setter Property="BorderBrush" Value="{DynamicResource BorderBrush}"/>
             <Setter Property="BorderThickness" Value="1"/>
             <Setter Property="CornerRadius" Value="7"/>
             <Setter Property="Padding" Value="10"/>
         </Style>
         <Style Selector="Border.pill">
-            <Setter Property="Background" Value="{StaticResource FillSubtleBrush}"/>
+            <Setter Property="Background" Value="{DynamicResource FillSubtleBrush}"/>
             <Setter Property="BorderBrush" Value="Transparent"/>
             <Setter Property="BorderThickness" Value="1"/>
             <Setter Property="CornerRadius" Value="9"/>
             <Setter Property="Padding" Value="8,2"/>
         </Style>
         <Style Selector="Border.value-chip">
-            <Setter Property="Background" Value="{StaticResource InputBgBrush}"/>
+            <Setter Property="Background" Value="{DynamicResource InputBgBrush}"/>
             <Setter Property="BorderBrush" Value="#2E2E30"/>
             <Setter Property="BorderThickness" Value="1"/>
             <Setter Property="CornerRadius" Value="5"/>
@@ -81,13 +84,13 @@
         <Style Selector="TextBlock.value-text">
             <Setter Property="FontSize" Value="10.5"/>
             <Setter Property="FontFamily" Value="Consolas"/>
-            <Setter Property="Foreground" Value="{StaticResource TextSecondaryBrush}"/>
+            <Setter Property="Foreground" Value="{DynamicResource TextSecondaryBrush}"/>
             <Setter Property="HorizontalAlignment" Value="Right"/>
             <Setter Property="VerticalAlignment" Value="Center"/>
         </Style>
         <Style Selector="Border.toolgroup">
-            <Setter Property="Background" Value="{StaticResource ToolbarGroupBrush}"/>
-            <Setter Property="BorderBrush" Value="{StaticResource HairlineBrush}"/>
+            <Setter Property="Background" Value="{DynamicResource ToolbarGroupBrush}"/>
+            <Setter Property="BorderBrush" Value="{DynamicResource HairlineBrush}"/>
             <Setter Property="BorderThickness" Value="1"/>
             <Setter Property="CornerRadius" Value="10"/>
             <Setter Property="Padding" Value="3"/>
@@ -96,13 +99,13 @@
         <Style Selector="Border.tool-divider">
             <Setter Property="Width" Value="1"/>
             <Setter Property="Height" Value="16"/>
-            <Setter Property="Background" Value="{StaticResource HairlineBrush}"/>
+            <Setter Property="Background" Value="{DynamicResource HairlineBrush}"/>
             <Setter Property="Margin" Value="3,0"/>
             <Setter Property="VerticalAlignment" Value="Center"/>
         </Style>
         <Style Selector="Border.logo-badge">
-            <Setter Property="Background" Value="{StaticResource LogoBadgeBrush}"/>
-            <Setter Property="BorderBrush" Value="{StaticResource HairlineStrongBrush}"/>
+            <Setter Property="Background" Value="{DynamicResource LogoBadgeBrush}"/>
+            <Setter Property="BorderBrush" Value="{DynamicResource HairlineStrongBrush}"/>
             <Setter Property="BorderThickness" Value="1"/>
             <Setter Property="CornerRadius" Value="7"/>
             <Setter Property="Padding" Value="4"/>
@@ -110,28 +113,28 @@
         </Style>
         <Style Selector="Border.hairline">
             <Setter Property="Height" Value="1"/>
-            <Setter Property="Background" Value="{StaticResource HairlineBrush}"/>
+            <Setter Property="Background" Value="{DynamicResource HairlineBrush}"/>
         </Style>
 
         <!-- ============ TextBox ============ -->
         <Style Selector="TextBox">
-            <Setter Property="Background" Value="{StaticResource InputBgBrush}"/>
-            <Setter Property="Foreground" Value="{StaticResource TextPrimaryBrush}"/>
-            <Setter Property="BorderBrush" Value="{StaticResource BorderBrush}"/>
+            <Setter Property="Background" Value="{DynamicResource InputBgBrush}"/>
+            <Setter Property="Foreground" Value="{DynamicResource TextPrimaryBrush}"/>
+            <Setter Property="BorderBrush" Value="{DynamicResource BorderBrush}"/>
             <Setter Property="BorderThickness" Value="1"/>
             <Setter Property="CornerRadius" Value="7"/>
             <Setter Property="Padding" Value="9,6"/>
             <Setter Property="FontSize" Value="13"/>
             <Setter Property="MinHeight" Value="32"/>
-            <Setter Property="SelectionBrush" Value="{StaticResource AccentBlueBrush}"/>
-            <Setter Property="CaretBrush" Value="{StaticResource TextPrimaryBrush}"/>
+            <Setter Property="SelectionBrush" Value="{DynamicResource AccentBlueBrush}"/>
+            <Setter Property="CaretBrush" Value="{DynamicResource TextPrimaryBrush}"/>
         </Style>
         <Style Selector="TextBox:pointerover">
-            <Setter Property="BorderBrush" Value="{StaticResource BorderStrongBrush}"/>
+            <Setter Property="BorderBrush" Value="{DynamicResource BorderStrongBrush}"/>
         </Style>
         <Style Selector="TextBox:focus">
-            <Setter Property="BorderBrush" Value="{StaticResource AccentBlueBrush}"/>
-            <Setter Property="Background" Value="{StaticResource InputBgBrush}"/>
+            <Setter Property="BorderBrush" Value="{DynamicResource AccentBlueBrush}"/>
+            <Setter Property="Background" Value="{DynamicResource InputBgBrush}"/>
         </Style>
         <Style Selector="TextBox.borderless">
             <Setter Property="Background" Value="Transparent"/>
@@ -142,19 +145,34 @@
             <Setter Property="FontSize" Value="12.5"/>
         </Style>
         <Style Selector="TextBox.borderless:pointerover">
-            <Setter Property="Background" Value="{StaticResource HoverBgBrush}"/>
+            <Setter Property="Background" Value="{DynamicResource HoverBgBrush}"/>
             <Setter Property="BorderThickness" Value="0"/>
         </Style>
         <Style Selector="TextBox.borderless:focus">
-            <Setter Property="Background" Value="{StaticResource InputBgBrush}"/>
+            <Setter Property="Background" Value="{DynamicResource InputBgBrush}"/>
             <Setter Property="BorderThickness" Value="1"/>
             <Setter Property="Padding" Value="3,1"/>
+        </Style>
+        <Style Selector="TextBox.numeric">
+            <Setter Property="Height" Value="24"/>
+            <Setter Property="MinHeight" Value="24"/>
+            <Setter Property="MinWidth" Value="0"/>
+            <Setter Property="Padding" Value="4,1"/>
+            <Setter Property="FontSize" Value="10.5"/>
+            <Setter Property="FontFamily" Value="Consolas"/>
+            <Setter Property="CornerRadius" Value="5"/>
+            <Setter Property="VerticalContentAlignment" Value="Center"/>
+            <Setter Property="HorizontalContentAlignment" Value="Right"/>
+        </Style>
+        <Style Selector="TextBox.numeric:focus">
+            <Setter Property="Padding" Value="3,0"/>
+            <Setter Property="BorderThickness" Value="1"/>
         </Style>
 
         <!-- ============ Button ============ -->
         <Style Selector="Button">
-            <Setter Property="Background" Value="{StaticResource ControlBgBrush}"/>
-            <Setter Property="Foreground" Value="{StaticResource TextPrimaryBrush}"/>
+            <Setter Property="Background" Value="{DynamicResource ControlBgBrush}"/>
+            <Setter Property="Foreground" Value="{DynamicResource TextPrimaryBrush}"/>
             <Setter Property="BorderBrush" Value="Transparent"/>
             <Setter Property="BorderThickness" Value="0"/>
             <Setter Property="CornerRadius" Value="7"/>
@@ -174,10 +192,10 @@
             </Setter>
         </Style>
         <Style Selector="Button:pointerover">
-            <Setter Property="Background" Value="{StaticResource ControlHoverBrush}"/>
+            <Setter Property="Background" Value="{DynamicResource ControlHoverBrush}"/>
         </Style>
         <Style Selector="Button:pressed">
-            <Setter Property="Background" Value="{StaticResource ControlPressedBrush}"/>
+            <Setter Property="Background" Value="{DynamicResource ControlPressedBrush}"/>
         </Style>
         <Style Selector="Button:disabled">
             <Setter Property="Opacity" Value="0.4"/>
@@ -194,26 +212,26 @@
             <Setter Property="Background" Value="Transparent"/>
             <Setter Property="BorderBrush" Value="Transparent"/>
             <Setter Property="BorderThickness" Value="0"/>
-            <Setter Property="Foreground" Value="{StaticResource TextSecondaryBrush}"/>
+            <Setter Property="Foreground" Value="{DynamicResource TextSecondaryBrush}"/>
         </Style>
         <Style Selector="Button.tool:pointerover">
-            <Setter Property="Background" Value="{StaticResource HoverBgBrush}"/>
-            <Setter Property="Foreground" Value="{StaticResource TextPrimaryBrush}"/>
+            <Setter Property="Background" Value="{DynamicResource HoverBgBrush}"/>
+            <Setter Property="Foreground" Value="{DynamicResource TextPrimaryBrush}"/>
         </Style>
         <Style Selector="Button.tool:pressed">
-            <Setter Property="Background" Value="{StaticResource PressedBgBrush}"/>
+            <Setter Property="Background" Value="{DynamicResource PressedBgBrush}"/>
         </Style>
         <Style Selector="Button.tool.accent">
-            <Setter Property="Background" Value="{StaticResource AccentBlueBrush}"/>
+            <Setter Property="Background" Value="{DynamicResource AccentBlueBrush}"/>
             <Setter Property="Foreground" Value="White"/>
             <Setter Property="FontWeight" Value="SemiBold"/>
         </Style>
         <Style Selector="Button.tool.accent:pointerover">
-            <Setter Property="Background" Value="{StaticResource AccentBlueHoverBrush}"/>
+            <Setter Property="Background" Value="{DynamicResource AccentBlueHoverBrush}"/>
             <Setter Property="Foreground" Value="White"/>
         </Style>
         <Style Selector="Button.tool.accent:pressed">
-            <Setter Property="Background" Value="{StaticResource AccentBluePressedBrush}"/>
+            <Setter Property="Background" Value="{DynamicResource AccentBluePressedBrush}"/>
             <Setter Property="Foreground" Value="White"/>
         </Style>
         <Style Selector="Button.tool:disabled">
@@ -222,7 +240,7 @@
 
         <!-- Prominent / secondary / ghost / destructive actions -->
         <Style Selector="Button.primary">
-            <Setter Property="Background" Value="{StaticResource AccentBlueBrush}"/>
+            <Setter Property="Background" Value="{DynamicResource AccentBlueBrush}"/>
             <Setter Property="Foreground" Value="White"/>
             <Setter Property="FontWeight" Value="SemiBold"/>
             <Setter Property="Padding" Value="16,0"/>
@@ -230,54 +248,66 @@
             <Setter Property="MinHeight" Value="32"/>
         </Style>
         <Style Selector="Button.primary:pointerover">
-            <Setter Property="Background" Value="{StaticResource AccentBlueHoverBrush}"/>
+            <Setter Property="Background" Value="{DynamicResource AccentBlueHoverBrush}"/>
             <Setter Property="Foreground" Value="White"/>
         </Style>
         <Style Selector="Button.primary:pressed">
-            <Setter Property="Background" Value="{StaticResource AccentBluePressedBrush}"/>
+            <Setter Property="Background" Value="{DynamicResource AccentBluePressedBrush}"/>
         </Style>
         <Style Selector="Button.secondary">
-            <Setter Property="Background" Value="{StaticResource ControlBgBrush}"/>
-            <Setter Property="Foreground" Value="{StaticResource TextPrimaryBrush}"/>
+            <Setter Property="Background" Value="{DynamicResource ControlBgBrush}"/>
+            <Setter Property="Foreground" Value="{DynamicResource TextPrimaryBrush}"/>
             <Setter Property="Padding" Value="14,0"/>
             <Setter Property="Height" Value="32"/>
             <Setter Property="MinHeight" Value="32"/>
         </Style>
         <Style Selector="Button.secondary:pointerover">
-            <Setter Property="Background" Value="{StaticResource ControlHoverBrush}"/>
+            <Setter Property="Background" Value="{DynamicResource ControlHoverBrush}"/>
         </Style>
         <Style Selector="Button.secondary:pressed">
-            <Setter Property="Background" Value="{StaticResource ControlPressedBrush}"/>
+            <Setter Property="Background" Value="{DynamicResource ControlPressedBrush}"/>
         </Style>
         <Style Selector="Button.ghost">
             <Setter Property="Background" Value="Transparent"/>
-            <Setter Property="Foreground" Value="{StaticResource TextSecondaryBrush}"/>
+            <Setter Property="Foreground" Value="{DynamicResource TextSecondaryBrush}"/>
             <Setter Property="FontWeight" Value="Normal"/>
             <Setter Property="Padding" Value="12,0"/>
             <Setter Property="Height" Value="32"/>
             <Setter Property="MinHeight" Value="32"/>
         </Style>
         <Style Selector="Button.ghost:pointerover">
-            <Setter Property="Background" Value="{StaticResource HoverBgBrush}"/>
-            <Setter Property="Foreground" Value="{StaticResource TextPrimaryBrush}"/>
+            <Setter Property="Background" Value="{DynamicResource HoverBgBrush}"/>
+            <Setter Property="Foreground" Value="{DynamicResource TextPrimaryBrush}"/>
         </Style>
         <Style Selector="Button.ghost:pressed">
-            <Setter Property="Background" Value="{StaticResource PressedBgBrush}"/>
+            <Setter Property="Background" Value="{DynamicResource PressedBgBrush}"/>
         </Style>
         <Style Selector="Button.danger">
             <Setter Property="Background" Value="Transparent"/>
-            <Setter Property="Foreground" Value="{StaticResource AccentRedBrush}"/>
+            <Setter Property="Foreground" Value="{DynamicResource AccentRedBrush}"/>
             <Setter Property="FontWeight" Value="Normal"/>
             <Setter Property="Padding" Value="10,0"/>
             <Setter Property="Height" Value="30"/>
             <Setter Property="MinHeight" Value="30"/>
         </Style>
         <Style Selector="Button.danger:pointerover">
-            <Setter Property="Background" Value="{StaticResource DangerSoftBrush}"/>
-            <Setter Property="Foreground" Value="{StaticResource AccentRedBrush}"/>
+            <Setter Property="Background" Value="{DynamicResource DangerSoftBrush}"/>
+            <Setter Property="Foreground" Value="{DynamicResource AccentRedBrush}"/>
         </Style>
         <Style Selector="Button.danger:pressed">
-            <Setter Property="Background" Value="{StaticResource DangerSoftBrush}"/>
+            <Setter Property="Background" Value="{DynamicResource DangerSoftBrush}"/>
+        </Style>
+        <Style Selector="Button.destructive">
+            <Setter Property="Background" Value="{DynamicResource AccentRedBrush}"/>
+            <Setter Property="Foreground" Value="White"/>
+            <Setter Property="FontWeight" Value="SemiBold"/>
+            <Setter Property="Padding" Value="14,0"/>
+            <Setter Property="Height" Value="32"/>
+            <Setter Property="MinHeight" Value="32"/>
+        </Style>
+        <Style Selector="Button.destructive:pointerover">
+            <Setter Property="Background" Value="#FF6259"/>
+            <Setter Property="Foreground" Value="White"/>
         </Style>
         <Style Selector="Button.icon">
             <Setter Property="Width" Value="26"/>
@@ -286,14 +316,14 @@
             <Setter Property="Padding" Value="0"/>
             <Setter Property="CornerRadius" Value="6"/>
             <Setter Property="Background" Value="Transparent"/>
-            <Setter Property="Foreground" Value="{StaticResource TextSecondaryBrush}"/>
+            <Setter Property="Foreground" Value="{DynamicResource TextSecondaryBrush}"/>
         </Style>
         <Style Selector="Button.icon:pointerover">
-            <Setter Property="Background" Value="{StaticResource HoverBgBrush}"/>
-            <Setter Property="Foreground" Value="{StaticResource TextPrimaryBrush}"/>
+            <Setter Property="Background" Value="{DynamicResource HoverBgBrush}"/>
+            <Setter Property="Foreground" Value="{DynamicResource TextPrimaryBrush}"/>
         </Style>
         <Style Selector="Button.icon:pressed">
-            <Setter Property="Background" Value="{StaticResource PressedBgBrush}"/>
+            <Setter Property="Background" Value="{DynamicResource PressedBgBrush}"/>
         </Style>
 
         <!-- ============ Window controls (right side) ============ -->
@@ -307,7 +337,7 @@
             <Setter Property="Background" Value="Transparent"/>
             <Setter Property="BorderBrush" Value="Transparent"/>
             <Setter Property="BorderThickness" Value="0"/>
-            <Setter Property="Foreground" Value="{StaticResource TextSecondaryBrush}"/>
+            <Setter Property="Foreground" Value="{DynamicResource TextSecondaryBrush}"/>
             <Setter Property="HorizontalContentAlignment" Value="Center"/>
             <Setter Property="VerticalContentAlignment" Value="Center"/>
             <Setter Property="Transitions">
@@ -318,19 +348,19 @@
             </Setter>
         </Style>
         <Style Selector="Button.winbtn:pointerover">
-            <Setter Property="Background" Value="{StaticResource FillSubtleBrush}"/>
-            <Setter Property="Foreground" Value="{StaticResource TextPrimaryBrush}"/>
+            <Setter Property="Background" Value="{DynamicResource FillSubtleBrush}"/>
+            <Setter Property="Foreground" Value="{DynamicResource TextPrimaryBrush}"/>
         </Style>
         <Style Selector="Button.winbtn:pressed">
-            <Setter Property="Background" Value="{StaticResource FillRegularBrush}"/>
+            <Setter Property="Background" Value="{DynamicResource FillRegularBrush}"/>
         </Style>
         <Style Selector="Button.winbtn.close:pointerover">
-            <Setter Property="Background" Value="{StaticResource DangerSoftBrush}"/>
-            <Setter Property="Foreground" Value="{StaticResource AccentRedBrush}"/>
+            <Setter Property="Background" Value="{DynamicResource DangerSoftBrush}"/>
+            <Setter Property="Foreground" Value="{DynamicResource AccentRedBrush}"/>
         </Style>
         <Style Selector="Button.winbtn.close:pressed">
-            <Setter Property="Background" Value="{StaticResource DangerSoftBrush}"/>
-            <Setter Property="Foreground" Value="{StaticResource AccentRedBrush}"/>
+            <Setter Property="Background" Value="{DynamicResource DangerSoftBrush}"/>
+            <Setter Property="Foreground" Value="{DynamicResource AccentRedBrush}"/>
         </Style>
         <Style Selector="Button.winbtn PathIcon">
             <Setter Property="Foreground" Value="{Binding $parent[ContentControl].Foreground}"/>
@@ -338,8 +368,8 @@
 
         <!-- ============ ToggleButton ============ -->
         <Style Selector="ToggleButton">
-            <Setter Property="Background" Value="{StaticResource ControlBgBrush}"/>
-            <Setter Property="Foreground" Value="{StaticResource TextPrimaryBrush}"/>
+            <Setter Property="Background" Value="{DynamicResource ControlBgBrush}"/>
+            <Setter Property="Foreground" Value="{DynamicResource TextPrimaryBrush}"/>
             <Setter Property="BorderBrush" Value="Transparent"/>
             <Setter Property="BorderThickness" Value="0"/>
             <Setter Property="CornerRadius" Value="7"/>
@@ -358,17 +388,17 @@
             </Setter>
         </Style>
         <Style Selector="ToggleButton:pointerover">
-            <Setter Property="Background" Value="{StaticResource ControlHoverBrush}"/>
+            <Setter Property="Background" Value="{DynamicResource ControlHoverBrush}"/>
         </Style>
         <Style Selector="ToggleButton:pressed">
-            <Setter Property="Background" Value="{StaticResource ControlPressedBrush}"/>
+            <Setter Property="Background" Value="{DynamicResource ControlPressedBrush}"/>
         </Style>
         <Style Selector="ToggleButton:checked">
-            <Setter Property="Background" Value="{StaticResource FillRegularBrush}"/>
-            <Setter Property="Foreground" Value="{StaticResource TextPrimaryBrush}"/>
+            <Setter Property="Background" Value="{DynamicResource FillRegularBrush}"/>
+            <Setter Property="Foreground" Value="{DynamicResource TextPrimaryBrush}"/>
         </Style>
         <Style Selector="ToggleButton:checked:pointerover">
-            <Setter Property="Background" Value="{StaticResource PressedBgBrush}"/>
+            <Setter Property="Background" Value="{DynamicResource PressedBgBrush}"/>
             <Setter Property="Foreground" Value="White"/>
         </Style>
         <Style Selector="ToggleButton.tool">
@@ -381,18 +411,18 @@
             <Setter Property="Background" Value="Transparent"/>
             <Setter Property="BorderBrush" Value="Transparent"/>
             <Setter Property="BorderThickness" Value="0"/>
-            <Setter Property="Foreground" Value="{StaticResource TextSecondaryBrush}"/>
+            <Setter Property="Foreground" Value="{DynamicResource TextSecondaryBrush}"/>
         </Style>
         <Style Selector="ToggleButton.tool:pointerover">
-            <Setter Property="Background" Value="{StaticResource HoverBgBrush}"/>
-            <Setter Property="Foreground" Value="{StaticResource TextPrimaryBrush}"/>
+            <Setter Property="Background" Value="{DynamicResource HoverBgBrush}"/>
+            <Setter Property="Foreground" Value="{DynamicResource TextPrimaryBrush}"/>
         </Style>
         <Style Selector="ToggleButton.tool:checked">
-            <Setter Property="Background" Value="{StaticResource FillRegularBrush}"/>
-            <Setter Property="Foreground" Value="{StaticResource TextPrimaryBrush}"/>
+            <Setter Property="Background" Value="{DynamicResource FillRegularBrush}"/>
+            <Setter Property="Foreground" Value="{DynamicResource TextPrimaryBrush}"/>
         </Style>
         <Style Selector="ToggleButton.tool:checked:pointerover">
-            <Setter Property="Background" Value="{StaticResource PressedBgBrush}"/>
+            <Setter Property="Background" Value="{DynamicResource PressedBgBrush}"/>
             <Setter Property="Foreground" Value="White"/>
         </Style>
         <Style Selector="ToggleButton.tool /template/ ContentPresenter#PART_ContentPresenter">
@@ -404,12 +434,12 @@
             <Setter Property="Background" Value="Transparent"/>
         </Style>
         <Style Selector="ToggleButton.tool:checked /template/ ContentPresenter#PART_ContentPresenter">
-            <Setter Property="Background" Value="{StaticResource FillRegularBrush}"/>
+            <Setter Property="Background" Value="{DynamicResource FillRegularBrush}"/>
             <Setter Property="BorderBrush" Value="Transparent"/>
             <Setter Property="BorderThickness" Value="0"/>
         </Style>
         <Style Selector="ToggleButton.tool:checked:pointerover /template/ ContentPresenter#PART_ContentPresenter">
-            <Setter Property="Background" Value="{StaticResource PressedBgBrush}"/>
+            <Setter Property="Background" Value="{DynamicResource PressedBgBrush}"/>
             <Setter Property="BorderBrush" Value="Transparent"/>
         </Style>
         <Style Selector="ToggleButton.eye">
@@ -420,17 +450,17 @@
             <Setter Property="CornerRadius" Value="6"/>
             <Setter Property="Background" Value="Transparent"/>
             <Setter Property="BorderThickness" Value="0"/>
-            <Setter Property="Foreground" Value="{StaticResource TextDisabledBrush}"/>
+            <Setter Property="Foreground" Value="{DynamicResource TextDisabledBrush}"/>
         </Style>
         <Style Selector="ToggleButton.eye:checked">
             <Setter Property="Background" Value="Transparent"/>
             <Setter Property="BorderBrush" Value="Transparent"/>
-            <Setter Property="Foreground" Value="{StaticResource TextSecondaryBrush}"/>
+            <Setter Property="Foreground" Value="{DynamicResource TextSecondaryBrush}"/>
         </Style>
         <Style Selector="ToggleButton.eye:pointerover">
-            <Setter Property="Background" Value="{StaticResource HoverBgBrush}"/>
+            <Setter Property="Background" Value="{DynamicResource HoverBgBrush}"/>
             <Setter Property="BorderBrush" Value="Transparent"/>
-            <Setter Property="Foreground" Value="{StaticResource TextPrimaryBrush}"/>
+            <Setter Property="Foreground" Value="{DynamicResource TextPrimaryBrush}"/>
         </Style>
         <Style Selector="ToggleButton.eye /template/ ContentPresenter#PART_ContentPresenter">
             <Setter Property="Background" Value="Transparent"/>
@@ -448,9 +478,9 @@
 
         <!-- ============ ComboBox ============ -->
         <Style Selector="ComboBox">
-            <Setter Property="Background" Value="{StaticResource InputBgBrush}"/>
-            <Setter Property="Foreground" Value="{StaticResource TextPrimaryBrush}"/>
-            <Setter Property="BorderBrush" Value="{StaticResource BorderBrush}"/>
+            <Setter Property="Background" Value="{DynamicResource InputBgBrush}"/>
+            <Setter Property="Foreground" Value="{DynamicResource TextPrimaryBrush}"/>
+            <Setter Property="BorderBrush" Value="{DynamicResource BorderBrush}"/>
             <Setter Property="BorderThickness" Value="1"/>
             <Setter Property="CornerRadius" Value="7"/>
             <Setter Property="Padding" Value="9,4"/>
@@ -458,10 +488,10 @@
             <Setter Property="MinHeight" Value="32"/>
         </Style>
         <Style Selector="ComboBox:pointerover">
-            <Setter Property="BorderBrush" Value="{StaticResource BorderStrongBrush}"/>
+            <Setter Property="BorderBrush" Value="{DynamicResource BorderStrongBrush}"/>
         </Style>
         <Style Selector="ComboBox:focus">
-            <Setter Property="BorderBrush" Value="{StaticResource AccentBlueBrush}"/>
+            <Setter Property="BorderBrush" Value="{DynamicResource AccentBlueBrush}"/>
         </Style>
         <Style Selector="ComboBoxItem">
             <Setter Property="CornerRadius" Value="5"/>
@@ -472,7 +502,7 @@
 
         <!-- ============ CheckBox ============ -->
         <Style Selector="CheckBox">
-            <Setter Property="Foreground" Value="{StaticResource TextSecondaryBrush}"/>
+            <Setter Property="Foreground" Value="{DynamicResource TextSecondaryBrush}"/>
             <Setter Property="FontSize" Value="12.5"/>
             <Setter Property="MinHeight" Value="24"/>
             <Setter Property="Cursor" Value="Hand"/>
@@ -490,17 +520,17 @@
         </Style>
         <Style Selector="ListBoxItem">
             <Setter Property="Background" Value="Transparent"/>
-            <Setter Property="Foreground" Value="{StaticResource TextPrimaryBrush}"/>
+            <Setter Property="Foreground" Value="{DynamicResource TextPrimaryBrush}"/>
             <Setter Property="CornerRadius" Value="6"/>
             <Setter Property="Padding" Value="8,5"/>
             <Setter Property="Margin" Value="4,1"/>
         </Style>
         <Style Selector="ListBoxItem:pointerover /template/ ContentPresenter">
-            <Setter Property="Background" Value="{StaticResource HoverBgBrush}"/>
+            <Setter Property="Background" Value="{DynamicResource HoverBgBrush}"/>
             <Setter Property="CornerRadius" Value="6"/>
         </Style>
         <Style Selector="ListBoxItem:selected /template/ ContentPresenter">
-            <Setter Property="Background" Value="{StaticResource SelectedBgBrush}"/>
+            <Setter Property="Background" Value="{DynamicResource SelectedBgBrush}"/>
             <Setter Property="CornerRadius" Value="6"/>
         </Style>
         <Style Selector="TreeView">
@@ -514,7 +544,7 @@
             <Setter Property="HorizontalAlignment" Value="Stretch"/>
         </Style>
         <Style Selector="TreeViewItem:selected /template/ Border#PART_LayoutRoot">
-            <Setter Property="Background" Value="{StaticResource SelectedBgBrush}"/>
+            <Setter Property="Background" Value="{DynamicResource SelectedBgBrush}"/>
         </Style>
 
         <!-- ============ Menus ============ -->
@@ -525,17 +555,17 @@
         </Style>
         <Style Selector="MenuItem">
             <Setter Property="Background" Value="Transparent"/>
-            <Setter Property="Foreground" Value="{StaticResource TextPrimaryBrush}"/>
+            <Setter Property="Foreground" Value="{DynamicResource TextPrimaryBrush}"/>
             <Setter Property="FontSize" Value="13"/>
             <Setter Property="CornerRadius" Value="5"/>
             <Setter Property="Padding" Value="10,5"/>
         </Style>
         <Style Selector="MenuItem:pointerover">
-            <Setter Property="Background" Value="{StaticResource HoverBgBrush}"/>
+            <Setter Property="Background" Value="{DynamicResource HoverBgBrush}"/>
         </Style>
         <Style Selector="MenuFlyoutPresenter">
-            <Setter Property="Background" Value="{StaticResource ElevatedBgBrush}"/>
-            <Setter Property="BorderBrush" Value="{StaticResource HairlineStrongBrush}"/>
+            <Setter Property="Background" Value="{DynamicResource ElevatedBgBrush}"/>
+            <Setter Property="BorderBrush" Value="{DynamicResource HairlineStrongBrush}"/>
             <Setter Property="BorderThickness" Value="1"/>
             <Setter Property="CornerRadius" Value="8"/>
             <Setter Property="Padding" Value="5"/>
@@ -553,35 +583,52 @@
 
         <!-- ============ Progress & icons ============ -->
         <Style Selector="ProgressBar">
-            <Setter Property="Foreground" Value="{StaticResource AccentBlueBrush}"/>
-            <Setter Property="Background" Value="{StaticResource FillSubtleBrush}"/>
+            <Setter Property="Foreground" Value="{DynamicResource AccentBlueBrush}"/>
+            <Setter Property="Background" Value="{DynamicResource FillSubtleBrush}"/>
             <Setter Property="BorderThickness" Value="0"/>
             <Setter Property="CornerRadius" Value="4"/>
             <Setter Property="MinHeight" Value="6"/>
         </Style>
-        <Style Selector="PathIcon">
-            <Setter Property="Width" Value="14"/>
-            <Setter Property="Height" Value="14"/>
-            <Setter Property="Foreground" Value="{StaticResource TextSecondaryBrush}"/>
+        <Style Selector="helpers|LineIcon">
+            <Setter Property="Width" Value="15"/>
+            <Setter Property="Height" Value="15"/>
+            <Setter Property="StrokeThickness" Value="1.7"/>
         </Style>
-        <Style Selector="Button.tool PathIcon, ToggleButton.tool PathIcon">
-            <Setter Property="Foreground" Value="{Binding $parent[ContentControl].Foreground}"/>
+        <Style Selector="Button.winbtn helpers|LineIcon">
+            <Setter Property="Width" Value="15"/>
+            <Setter Property="Height" Value="15"/>
         </Style>
-        <Style Selector="Button.tool.accent PathIcon, Button.primary PathIcon">
-            <Setter Property="Foreground" Value="White"/>
+        <Style Selector="Button.icon helpers|LineIcon">
+            <Setter Property="Width" Value="15"/>
+            <Setter Property="Height" Value="15"/>
         </Style>
-        <Style Selector="Button.secondary PathIcon, Button.ghost PathIcon">
-            <Setter Property="Foreground" Value="{Binding $parent[ContentControl].Foreground}"/>
+        <Style Selector="Button.swatch">
+            <Setter Property="Width" Value="28"/>
+            <Setter Property="Height" Value="24"/>
+            <Setter Property="MinHeight" Value="24"/>
+            <Setter Property="MinWidth" Value="0"/>
+            <Setter Property="Padding" Value="0"/>
+            <Setter Property="CornerRadius" Value="6"/>
+            <Setter Property="Background" Value="Transparent"/>
+            <Setter Property="BorderBrush" Value="Transparent"/>
+            <Setter Property="BorderThickness" Value="1"/>
+            <Setter Property="HorizontalContentAlignment" Value="Center"/>
+            <Setter Property="VerticalContentAlignment" Value="Center"/>
         </Style>
-        <Style Selector="Button.danger PathIcon">
-            <Setter Property="Foreground" Value="{StaticResource AccentRedBrush}"/>
+        <Style Selector="Button.swatch:pointerover">
+            <Setter Property="Background" Value="{DynamicResource HoverBgBrush}"/>
+            <Setter Property="BorderBrush" Value="{DynamicResource BorderStrongBrush}"/>
         </Style>
-        <Style Selector="Button.icon PathIcon">
-            <Setter Property="Foreground" Value="{Binding $parent[ContentControl].Foreground}"/>
+        <Style Selector="ContextMenu">
+            <Setter Property="Background" Value="{DynamicResource ElevatedBgBrush}"/>
+            <Setter Property="BorderBrush" Value="{DynamicResource HairlineStrongBrush}"/>
+            <Setter Property="BorderThickness" Value="1"/>
+            <Setter Property="CornerRadius" Value="8"/>
+            <Setter Property="Padding" Value="5"/>
         </Style>
-        <Style Selector="ToggleButton.eye PathIcon">
-            <Setter Property="Foreground" Value="{Binding $parent[ContentControl].Foreground}"/>
+        <Style Selector="ListBox.keyframe-list">
+            <Setter Property="Background" Value="Transparent"/>
+            <Setter Property="BorderThickness" Value="0"/>
         </Style>
-
     </Application.Styles>
 </Application>

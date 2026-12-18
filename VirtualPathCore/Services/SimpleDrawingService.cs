@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Collections.Generic;
 using System.IO;
 using System.Linq;
@@ -178,6 +178,7 @@ namespace VirtualPathCore.Services
             CacheAttribLocations();
             BuildGridMesh();
             BuildGizmoMeshes();
+            BuildSelectionBoxMesh();
             BuildAxisMesh();
             BuildOriginMarker();
 
@@ -185,6 +186,43 @@ namespace VirtualPathCore.Services
         }
 
         private Mesh? _originMarkerMesh;
+        private Mesh? _selectionBoxMesh;
+
+        /// <summary>Main perspective camera used for viewport picking and gizmo interaction.</summary>
+        public Camera Camera => camera;
+
+        private void BuildSelectionBoxMesh()
+        {
+            if (gizmoPipeline == null) return;
+            var vertices = new List<Vertex>();
+            for (int i = 0; i < 8; i++)
+            {
+                float x = (i & 1) == 0 ? -0.5f : 0.5f;
+                float y = (i & 2) == 0 ? -0.5f : 0.5f;
+                float z = (i & 4) == 0 ? -0.5f : 0.5f;
+                vertices.Add(new Vertex(new Vector3D<float>(x, y, z), color: new Vector4D<float>(1, 1, 1, 1)));
+            }
+            uint[] edges = { 0, 1, 2, 3, 4, 5, 6, 7, 0, 2, 1, 3, 4, 6, 5, 7, 0, 4, 1, 5, 2, 6, 3, 7 };
+            _selectionBoxMesh = CreateSimpleMesh(vertices.ToArray(), edges, _gizmoAttribCache);
+        }
+
+        private void DrawSelectionOutline(Camera cam, SceneObjectViewModel? vm, Vector4D<float> color, GL gl)
+        {
+            if (vm == null || !_gizmoInitialized || gizmoPipeline == null || _selectionBoxMesh == null) return;
+            if (!PickingService.TryGetWorldBounds(vm, out var min, out var max)) return;
+            var center = new Vector3D<float>((min.X + max.X) * 0.5f, (min.Y + max.Y) * 0.5f, (min.Z + max.Z) * 0.5f);
+            var size = new Vector3D<float>(MathF.Max(max.X - min.X, 0.001f), MathF.Max(max.Y - min.Y, 0.001f), MathF.Max(max.Z - min.Z, 0.001f));
+            gl.Disable(GLEnum.DepthTest);
+            gizmoPipeline.Bind();
+            gizmoPipeline.SetUniform("View", cam.View);
+            gizmoPipeline.SetUniform("Projection", cam.Projection);
+            gizmoPipeline.SetUniform("GizmoColor", color);
+            var model = Matrix4X4.CreateScale(size) * Matrix4X4.CreateTranslation(center);
+            gizmoPipeline.SetUniform("Model", model);
+            _selectionBoxMesh.Draw(GLEnum.Lines);
+            gizmoPipeline.Unbind();
+            gl.Enable(GLEnum.DepthTest);
+        }
 
         private void BuildOriginMarker()
         {
@@ -808,6 +846,11 @@ namespace VirtualPathCore.Services
             pbrPipeline.Unbind();
             gl.Disable(GLEnum.CullFace);
 
+            DrawSelectionOutline(cam, sceneService.SelectedObject, new Vector4D<float>(0.30f, 0.56f, 1f, 1f), gl);
+            var hoveredObject = sceneService.HoveredObject;
+            if (hoveredObject != null && !ReferenceEquals(hoveredObject, sceneService.SelectedObject))
+                DrawSelectionOutline(cam, hoveredObject, new Vector4D<float>(1f, 1f, 1f, 0.45f), gl);
+
             if (gizmoPipeline != null && _gizmoInitialized && sceneService.SelectedObject != null)
             {
                 RenderGizmoForCamera(cam, gl);
@@ -868,6 +911,8 @@ namespace VirtualPathCore.Services
             _gizmoMeshScaleX?.Dispose();
             _gizmoMeshScaleY?.Dispose();
             _gizmoMeshScaleZ?.Dispose();
+            _selectionBoxMesh?.Dispose();
+            _selectionBoxMesh = null;
 
             foreach (var texture in _textureCache.Values)
                 texture.Dispose();
@@ -882,7 +927,8 @@ namespace VirtualPathCore.Services
             if (!_gizmoInitialized || sceneService.SelectedObject == null) return;
 
             var obj = sceneService.SelectedObject.SceneObject;
-            Vector3D<float> pos = obj.Transform.Position;
+            var world = obj.Transform.WorldMatrix;
+            Vector3D<float> pos = new(world.M41, world.M42, world.M43);
 
             float dist = Vector3D.Distance(cam.Position, pos);
             float scale = dist * 0.15f;
@@ -978,8 +1024,22 @@ namespace VirtualPathCore.Services
             gizmoPipeline.Unbind();
         }
 
+        private bool _orbitSuspended;
+
+        /// <summary>While a gizmo drag is active the orbit controller is paused.</summary>
+        public void SuspendOrbit(bool suspend)
+        {
+            _orbitSuspended = suspend;
+            if (suspend)
+            {
+                _isMouseDown = false;
+                _isRightMouseDown = false;
+            }
+        }
+
         public void OnMouseDown(float x, float y)
         {
+            if (_orbitSuspended) return;
             _isMouseDown = true;
             _lastMouseX = x;
             _lastMouseY = y;
@@ -995,7 +1055,7 @@ namespace VirtualPathCore.Services
 
         public void OnMouseMove(float x, float y)
         {
-            if (!_isMouseDown) return;
+            if (!_isMouseDown || _orbitSuspended) return;
 
             // Simple heuristic: if right button is held, pan; otherwise orbit.
             // In a real app we'd track actual button state from event args.
@@ -1015,6 +1075,7 @@ namespace VirtualPathCore.Services
 
         public void OnRightMouseDown(float x, float y)
         {
+            if (_orbitSuspended) return;
             _isRightMouseDown = true;
             OnMouseDown(x, y);
         }

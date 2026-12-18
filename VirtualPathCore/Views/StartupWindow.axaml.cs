@@ -13,6 +13,7 @@ public partial class StartupWindow : Window
     {
         InitializeComponent();
 
+        VersionText.Text = string.Format(VirtualPathCore.Services.LocalizationService.Instance["VersionFormat"], Views.AppInfo.Version);
         LogoImage.RenderTransform = new ScaleTransform(0.95, 0.95);
         LogoImage.RenderTransformOrigin = new RelativePoint(0.5, 0.5, RelativeUnit.Relative);
     }

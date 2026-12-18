@@ -1,6 +1,7 @@
 using System;
 using System.Collections.ObjectModel;
 using CommunityToolkit.Mvvm.ComponentModel;
+using CommunityToolkit.Mvvm.Input;
 using Silk.NET.Maths;
 using VirtualPathCore.Graphics;
 using VirtualPathCore.Graphics.Core;
@@ -452,6 +453,141 @@ public partial class SceneObjectViewModel : ObservableObject
         NotifyTransformChanged();
     }
 
+    // ---------- Interactive gizmo drag ----------
+
+    public Vector3D<float> WorldPosition
+    {
+        get
+        {
+            var m = _sceneObject.Transform.WorldMatrix;
+            return new Vector3D<float>(m.M41, m.M42, m.M43);
+        }
+    }
+
+    private bool _draggingTransform;
+    private (Vector3D<float> position, Quaternion<float> rotation, Vector3D<float> scale) _dragStartTransform;
+
+    public void BeginTransformDrag()
+    {
+        if (_draggingTransform) return;
+        _draggingTransform = true;
+        _dragStartTransform = CaptureTransform();
+    }
+
+    public void UpdateTransformDrag(Vector3D<float> position, Quaternion<float> rotation, Vector3D<float> scale)
+    {
+        var t = _sceneObject.Transform;
+        t.Position = position;
+        t.Rotation = rotation;
+        t.Scale = scale;
+        NotifyTransformChanged();
+    }
+
+    public void EndTransformDrag()
+    {
+        if (!_draggingTransform) return;
+        _draggingTransform = false;
+        var current = CaptureTransform();
+        var start = _dragStartTransform;
+        bool changed = start.position != current.position || start.rotation != current.rotation || start.scale != current.scale;
+        if (changed && UndoRedoManager.Instance.RecordingEnabled)
+        {
+            UndoRedoManager.Instance.Record(new TransformChangeCommand(
+                _sceneObject,
+                start.position, current.position,
+                start.rotation, current.rotation,
+                start.scale, current.scale));
+        }
+    }
+
+    public void CancelTransformDrag()
+    {
+        if (!_draggingTransform) return;
+        _draggingTransform = false;
+        var start = _dragStartTransform;
+        UpdateTransformDrag(start.position, start.rotation, start.scale);
+    }
+
+    // ---------- Inspector commands ----------
+
+    [RelayCommand]
+    public void ResetPosition()
+    {
+        var old = CaptureTransform();
+        _sceneObject.Transform.Position = Vector3D<float>.Zero;
+        NotifyTransformChanged();
+        RecordTransform(old);
+    }
+
+    [RelayCommand]
+    public void ResetRotation()
+    {
+        var old = CaptureTransform();
+        _sceneObject.Transform.Rotation = Quaternion<float>.Identity;
+        NotifyTransformChanged();
+        OnPropertyChanged(nameof(RotationX));
+        OnPropertyChanged(nameof(RotationY));
+        OnPropertyChanged(nameof(RotationZ));
+        RecordTransform(old);
+    }
+
+    [RelayCommand]
+    public void ResetScale()
+    {
+        var old = CaptureTransform();
+        _sceneObject.Transform.Scale = Vector3D<float>.One;
+        NotifyTransformChanged();
+        RecordTransform(old);
+    }
+
+    private void ApplyMaterial(float r, float g, float b, float metallic, float roughness, Action? after = null)
+    {
+        if (_sceneObject.Material == null) return;
+        var old = CaptureMaterial();
+        var m = _sceneObject.Material;
+        m.Albedo = new Vector4D<float>(r, g, b, 1f);
+        m.Metallic = metallic;
+        m.Roughness = roughness;
+        OnPropertyChanged(nameof(Metallic));
+        OnPropertyChanged(nameof(Roughness));
+        OnPropertyChanged(nameof(AlbedoR));
+        OnPropertyChanged(nameof(AlbedoG));
+        OnPropertyChanged(nameof(AlbedoB));
+        RecordMaterial(old);
+        after?.Invoke();
+    }
+
+    [RelayCommand]
+    public void ApplyMaterialPreset(string? preset)
+    {
+        switch (preset)
+        {
+            case "Steel": ApplyMaterial(0.58f, 0.61f, 0.64f, 0.85f, 0.28f); break;
+            case "Aluminum": ApplyMaterial(0.78f, 0.80f, 0.83f, 0.75f, 0.25f); break;
+            case "Brass": ApplyMaterial(0.84f, 0.65f, 0.26f, 0.80f, 0.25f); break;
+            case "Rubber": ApplyMaterial(0.10f, 0.10f, 0.11f, 0.0f, 0.85f); break;
+            case "Plastic": ApplyMaterial(0.25f, 0.55f, 0.86f, 0.05f, 0.40f); break;
+            case "Wood": ApplyMaterial(0.66f, 0.50f, 0.31f, 0.0f, 0.85f); break;
+        }
+    }
+
+    [RelayCommand]
+    public void ClearAlbedoMap()
+    {
+        if (_sceneObject.Material == null) return;
+        _sceneObject.Material.AlbedoMapPath = null;
+        OnPropertyChanged(nameof(AlbedoMapPath));
+        OnPropertyChanged(nameof(HasAlbedoMap));
+    }
+
+    [RelayCommand]
+    public void ClearNormalMap()
+    {
+        if (_sceneObject.Material == null) return;
+        _sceneObject.Material.NormalMapPath = null;
+        OnPropertyChanged(nameof(NormalMapPath));
+        OnPropertyChanged(nameof(HasNormalMap));
+    }
     public static SceneObjectViewModel CreateCube(string name = "Cube")
     {
         MeshFactory.GetCube(out Vertex[] vertices, out uint[] indices);

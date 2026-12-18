@@ -1,10 +1,11 @@
 <Window xmlns="https://github.com/avaloniaui"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:helpers="clr-namespace:VirtualPathCore.Helpers"
         x:Class="VirtualPathCore.Views.VirtualCameraWindow"
         Title="{DynamicResource VcTitle}"
         Width="680" Height="660"
         MinWidth="540" MinHeight="540"
-        Background="{StaticResource WindowBgBrush}"
+        Background="{DynamicResource WindowBgBrush}"
         WindowStartupLocation="CenterOwner"
         ExtendClientAreaToDecorationsHint="True"
         ExtendClientAreaChromeHints="NoChrome"
@@ -12,16 +13,16 @@
         Opened="OnWindowOpened">
     <Grid RowDefinitions="Auto,*,Auto">
         <!-- Title bar -->
-        <Border Grid.Row="0" Background="{StaticResource TitleBarGradientBrush}" BorderThickness="0,0,0,1" BorderBrush="{StaticResource HairlineBrush}"
+        <Border Grid.Row="0" Background="{DynamicResource TitleBarGradientBrush}" BorderThickness="0,0,0,1" BorderBrush="{DynamicResource HairlineBrush}"
                 PointerPressed="OnTitleBarPressed">
             <Grid Height="42">
                     <Border Classes="logo-badge" Width="30" Height="30" HorizontalAlignment="Left" VerticalAlignment="Center" Margin="12,0,0,0">
                         <Image Source="avares://VirtualPathCore/Assets/Logo.png" Width="20" Height="20" Stretch="Uniform"/>
                     </Border>
-                    <TextBlock Text="{DynamicResource VcTitle}" FontSize="13" FontWeight="SemiBold" Foreground="{StaticResource TextPrimaryBrush}"
+                    <TextBlock Text="{DynamicResource VcTitle}" FontSize="13" FontWeight="SemiBold" Foreground="{DynamicResource TextPrimaryBrush}"
                            HorizontalAlignment="Center" VerticalAlignment="Center"/>
                     <Button HorizontalAlignment="Right" VerticalAlignment="Center" Classes="winbtn close" Click="OnClose" Width="30" Height="28" Margin="0,0,12,0" AutomationProperties.Name="{DynamicResource WindowClose}" ToolTip.Tip="{DynamicResource WindowClose}">
-                        <PathIcon Data="{StaticResource IconClose}" Width="11" Height="11"/>
+                        <helpers:LineIcon Data="{StaticResource IconClose}" Width="11" Height="11"/>
                     </Button>
                 </Grid>
         </Border>
@@ -29,36 +30,36 @@
         <ScrollViewer Grid.Row="1" HorizontalScrollBarVisibility="Disabled">
             <Border Padding="20,18,20,14">
                 <StackPanel Spacing="14">
-                    <TextBlock Text="{DynamicResource VcSubtitle}" FontSize="12" Foreground="{StaticResource TextTertiaryBrush}" TextWrapping="Wrap" LineHeight="18" Margin="2,0,0,0"/>
+                    <TextBlock Text="{DynamicResource VcSubtitle}" FontSize="12" Foreground="{DynamicResource TextTertiaryBrush}" TextWrapping="Wrap" LineHeight="18" Margin="2,0,0,0"/>
 
                     <!-- Headless CameraBridge endpoints -->
                     <Border Classes="card" Padding="16,14">
                         <StackPanel Spacing="11">
                             <TextBlock Text="{DynamicResource VcEndpointsHeader}" Classes="micro-header"/>
                             <Grid ColumnDefinitions="Auto,*" ColumnSpacing="10">
-                                <TextBlock Grid.Column="0" Text="{DynamicResource VcBaseUrl}" FontSize="12.5" Foreground="{StaticResource TextSecondaryBrush}" VerticalAlignment="Center"/>
+                                <TextBlock Grid.Column="0" Text="{DynamicResource VcBaseUrl}" FontSize="12.5" Foreground="{DynamicResource TextSecondaryBrush}" VerticalAlignment="Center"/>
                                 <TextBox x:Name="BaseUrlBox" Grid.Column="1" Text="http://127.0.0.1:8080" FontSize="12" FontFamily="Consolas" TextChanged="OnBaseUrlChanged"/>
                             </Grid>
                             <Border Classes="inset" Padding="12,9">
-                                <TextBlock x:Name="EndpointsText" FontFamily="Consolas" FontSize="11.5" Foreground="{StaticResource TextSecondaryBrush}" TextWrapping="Wrap" LineHeight="19"/>
+                                <TextBlock x:Name="EndpointsText" FontFamily="Consolas" FontSize="11.5" Foreground="{DynamicResource TextSecondaryBrush}" TextWrapping="Wrap" LineHeight="19"/>
                             </Border>
                             <WrapPanel>
                                 <Button Click="OnCopyEndpoints" Classes="secondary" Height="30" MinHeight="30" FontSize="12" Padding="10,0" Margin="0,0,8,4" AutomationProperties.Name="{DynamicResource VcCopyEndpoints}">
                                     <StackPanel Orientation="Horizontal" Spacing="6">
-                                        <PathIcon Data="{StaticResource IconCopy}" Width="12" Height="12"/>
+                                        <helpers:LineIcon Data="{StaticResource IconCopy}" Width="12" Height="12"/>
                                         <TextBlock Text="{DynamicResource VcCopyEndpoints}" VerticalAlignment="Center"/>
                                     </StackPanel>
                                 </Button>
                                 <Button Click="OnCopyRunCommand" Classes="secondary" Height="30" MinHeight="30" FontSize="12" Padding="10,0" Margin="0,0,0,4" AutomationProperties.Name="{DynamicResource VcCopyRunCommand}">
                                     <StackPanel Orientation="Horizontal" Spacing="6">
-                                        <PathIcon Data="{StaticResource IconCopy}" Width="12" Height="12"/>
+                                        <helpers:LineIcon Data="{StaticResource IconCopy}" Width="12" Height="12"/>
                                         <TextBlock Text="{DynamicResource VcCopyRunCommand}" VerticalAlignment="Center"/>
                                     </StackPanel>
                                 </Button>
                             </WrapPanel>
-                            <TextBlock x:Name="RunCommandText" FontFamily="Consolas" FontSize="11" Foreground="{StaticResource TextTertiaryBrush}" TextWrapping="Wrap"
+                            <TextBlock x:Name="RunCommandText" FontFamily="Consolas" FontSize="11" Foreground="{DynamicResource TextTertiaryBrush}" TextWrapping="Wrap"
                                        Text="dotnet run --project VirtualPathCore.CameraBridge -- --serve --port 8080"/>
-                            <TextBlock x:Name="StatusText" FontSize="12" Foreground="{StaticResource AccentGreenBrush}" Text=""/>
+                            <TextBlock x:Name="StatusText" FontSize="12" Foreground="{DynamicResource AccentGreenBrush}" Text=""/>
                         </StackPanel>
                     </Border>
 
@@ -69,34 +70,34 @@
                                 <TextBlock Grid.Column="0" Text="{DynamicResource VcCaptureHeader}" Classes="micro-header" VerticalAlignment="Center"/>
                                 <Button Grid.Column="1" Click="OnRefresh" Classes="secondary" Height="28" MinHeight="28" FontSize="12" Padding="10,0" AutomationProperties.Name="{DynamicResource VcRefresh}">
                                     <StackPanel Orientation="Horizontal" Spacing="5">
-                                        <PathIcon Data="{StaticResource IconRefresh}" Width="12" Height="12"/>
+                                        <helpers:LineIcon Data="{StaticResource IconRefresh}" Width="12" Height="12"/>
                                         <TextBlock Text="{DynamicResource VcRefresh}" VerticalAlignment="Center"/>
                                     </StackPanel>
                                 </Button>
                             </Grid>
                             <Border Classes="inset" Padding="10,8">
-                                <TextBlock x:Name="CaptureSummaryText" FontSize="12" Foreground="{StaticResource TextSecondaryBrush}" TextWrapping="Wrap" Text="{DynamicResource VcReading}"/>
+                                <TextBlock x:Name="CaptureSummaryText" FontSize="12" Foreground="{DynamicResource TextSecondaryBrush}" TextWrapping="Wrap" Text="{DynamicResource VcReading}"/>
                             </Border>
                             <Border Classes="inset" Padding="8,6">
                                 <TextBox x:Name="IntrinsicsPreview" IsReadOnly="True" AcceptsReturn="True" TextWrapping="Wrap"
                                          Background="Transparent" BorderThickness="0" FontFamily="Consolas" FontSize="11" MinHeight="90" MaxHeight="150"
-                                         Foreground="{StaticResource TextSecondaryBrush}"/>
+                                         Foreground="{DynamicResource TextSecondaryBrush}"/>
                             </Border>
                             <WrapPanel>
                                 <Button x:Name="ExportDepthButton" Click="OnExportDepth" Classes="primary" Height="32" MinHeight="32" FontSize="12" Padding="14,0" Margin="0,0,8,4" AutomationProperties.Name="{DynamicResource VcExportDepth}">
                                     <StackPanel Orientation="Horizontal" Spacing="6">
-                                        <PathIcon Data="{StaticResource IconDownload}" Width="13" Height="13" Foreground="White"/>
+                                        <helpers:LineIcon Data="{StaticResource IconDownload}" Width="13" Height="13" Foreground="White"/>
                                         <TextBlock Text="{DynamicResource VcExportDepth}" VerticalAlignment="Center"/>
                                     </StackPanel>
                                 </Button>
                                 <Button x:Name="ExportIntrinsicsButton" Click="OnExportIntrinsics" Classes="secondary" Height="32" MinHeight="32" FontSize="12" Padding="14,0" Margin="0,0,0,4" AutomationProperties.Name="{DynamicResource VcExportIntrinsics}">
                                     <StackPanel Orientation="Horizontal" Spacing="6">
-                                        <PathIcon Data="{StaticResource IconDownload}" Width="13" Height="13"/>
+                                        <helpers:LineIcon Data="{StaticResource IconDownload}" Width="13" Height="13"/>
                                         <TextBlock Text="{DynamicResource VcExportIntrinsics}" VerticalAlignment="Center"/>
                                     </StackPanel>
                                 </Button>
                             </WrapPanel>
-                            <TextBlock FontSize="12" Foreground="{StaticResource TextTertiaryBrush}" TextWrapping="Wrap" LineHeight="18"
+                            <TextBlock FontSize="12" Foreground="{DynamicResource TextTertiaryBrush}" TextWrapping="Wrap" LineHeight="18"
                                        Text="{DynamicResource VcDepthHint}"/>
                         </StackPanel>
                     </Border>
@@ -105,7 +106,7 @@
         </ScrollViewer>
 
         <!-- Footer -->
-        <Border Grid.Row="2" BorderThickness="0,1,0,0" BorderBrush="{StaticResource HairlineBrush}" Padding="20,12">
+        <Border Grid.Row="2" BorderThickness="0,1,0,0" BorderBrush="{DynamicResource HairlineBrush}" Padding="20,12">
             <Button Content="{DynamicResource VcClose}" Click="OnClose" Classes="secondary" HorizontalAlignment="Right" Width="92"/>
         </Border>
     </Grid>

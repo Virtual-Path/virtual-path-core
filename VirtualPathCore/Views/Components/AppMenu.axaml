@@ -4,14 +4,14 @@
              x:Class="VirtualPathCore.Views.Components.AppMenu"
              x:DataType="vm:MainViewModel">
 
-    <Menu Foreground="{StaticResource TextPrimaryBrush}" Background="Transparent" BorderThickness="0"
+    <Menu Foreground="{DynamicResource TextPrimaryBrush}" Background="Transparent" BorderThickness="0"
           FontSize="13" Height="28" VerticalAlignment="Center">
         <MenuItem Header="{DynamicResource MenuFile}">
-            <MenuItem Header="{DynamicResource MenuNewProject}" Command="{Binding NewProjectCommand}"/>
-            <MenuItem Header="{DynamicResource MenuOpenProject}" Command="{Binding OpenProjectCommand}"/>
+            <MenuItem Header="{DynamicResource MenuNewProject}" InputGesture="Ctrl+N" Command="{Binding NewProjectCommand}"/>
+            <MenuItem Header="{DynamicResource MenuOpenProject}" InputGesture="Ctrl+O" Command="{Binding OpenProjectCommand}"/>
             <Separator/>
-            <MenuItem Header="{DynamicResource MenuSaveProject}" Command="{Binding SaveProjectCommand}"/>
-            <MenuItem Header="{DynamicResource MenuSaveAs}" Command="{Binding SaveProjectAsCommand}"/>
+            <MenuItem Header="{DynamicResource MenuSaveProject}" InputGesture="Ctrl+S" Command="{Binding SaveProjectCommand}"/>
+            <MenuItem Header="{DynamicResource MenuSaveAs}" InputGesture="Ctrl+Shift+S" Command="{Binding SaveProjectAsCommand}"/>
             <Separator/>
             <MenuItem Header="{DynamicResource MenuImportModel}" Command="{Binding ImportModelCommand}"/>
             <MenuItem Header="{DynamicResource MenuExportModel}" Command="{Binding ExportModelCommand}"/>
@@ -24,10 +24,10 @@
             <MenuItem Header="{DynamicResource MenuExit}" Command="{Binding ExitCommand}"/>
         </MenuItem>
         <MenuItem Header="{DynamicResource MenuEdit}">
-            <MenuItem Header="{DynamicResource MenuUndo}" Command="{Binding UndoCommand}" IsEnabled="{Binding CanUndo}"/>
-            <MenuItem Header="{DynamicResource MenuRedo}" Command="{Binding RedoCommand}" IsEnabled="{Binding CanRedo}"/>
+            <MenuItem Header="{DynamicResource MenuUndo}" InputGesture="Ctrl+Z" Command="{Binding UndoCommand}" IsEnabled="{Binding CanUndo}"/>
+            <MenuItem Header="{DynamicResource MenuRedo}" InputGesture="Ctrl+Y" Command="{Binding RedoCommand}" IsEnabled="{Binding CanRedo}"/>
             <Separator/>
-            <MenuItem Header="{DynamicResource MenuSettings}" Click="OpenSettings"/>
+            <MenuItem Header="{DynamicResource MenuSettings}" InputGesture="Ctrl+," Click="OpenSettings"/>
         </MenuItem>
         <MenuItem Header="{DynamicResource MenuScene}">
             <MenuItem Header="{DynamicResource MenuAddCube}" Command="{Binding AddCubeCommand}"/>
@@ -39,7 +39,7 @@
             <MenuItem Header="{DynamicResource MenuAddDirectionalLight}" Command="{Binding AddDirectionalLightCommand}"/>
             <MenuItem Header="{DynamicResource MenuAddPointLight}" Command="{Binding AddPointLightCommand}"/>
             <Separator/>
-            <MenuItem Header="{DynamicResource MenuDeleteSelected}" Command="{Binding DeleteSelectedCommand}"/>
+            <MenuItem Header="{DynamicResource MenuDeleteSelected}" InputGesture="Delete" Command="{Binding DeleteSelectedCommand}"/>
             <MenuItem Header="{DynamicResource MenuClearScene}" Command="{Binding ClearSceneCommand}"/>
             <Separator/>
             <MenuItem Header="{DynamicResource MenuGenerateIndustrial}" Click="OpenIndustrialScene"/>
@@ -47,6 +47,11 @@
         <MenuItem Header="{DynamicResource MenuWindow}">
             <MenuItem Header="{DynamicResource MenuToggleScenePanel}" Click="ToggleSidebar"/>
             <MenuItem Header="{DynamicResource MenuToggleInspectorPanel}" Click="ToggleDock"/>
+            <Separator/>
+            <MenuItem Header="{DynamicResource MenuResetLayout}" Click="ResetLayout"/>
+        </MenuItem>
+        <MenuItem Header="{DynamicResource MenuHelp}">
+            <MenuItem Header="{DynamicResource MenuAbout}" Click="OpenAbout"/>
         </MenuItem>
     </Menu>
 </UserControl>

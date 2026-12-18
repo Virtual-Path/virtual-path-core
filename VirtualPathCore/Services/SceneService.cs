@@ -18,6 +18,20 @@ public class SceneService
     public Scene Scene => _scene;
     public ObservableCollection<SceneObjectViewModel> SceneObjects { get; } = new();
     public SceneObjectViewModel? SelectedObject { get; set; }
+
+    private SceneObjectViewModel? _hoveredObject;
+
+    /// <summary>Object currently under the mouse cursor in the viewport (highlighted on hover).</summary>
+    public SceneObjectViewModel? HoveredObject
+    {
+        get => _hoveredObject;
+        set
+        {
+            if (ReferenceEquals(_hoveredObject, value)) return;
+            _hoveredObject = value;
+            RequestRender();
+        }
+    }
     public GizmoMode GizmoMode { get; set; } = GizmoMode.Translate;
     public AnimationService? Animation { get; set; }
 
@@ -252,6 +266,7 @@ public class SceneService
         _scene.Lighting.SpotLights.Clear();
         SceneObjects.Clear();
         SelectedObject = null;
+        _hoveredObject = null;
         Animation = null;
         RequestRender();
         SceneChanged?.Invoke();

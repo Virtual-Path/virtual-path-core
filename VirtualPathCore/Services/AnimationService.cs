@@ -43,37 +43,32 @@ public class AnimationService
             _keyframes[obj].Clear();
     }
 
-    public void RemoveKeyframes(SceneObject obj)
+    public IReadOnlyList<Keyframe> GetKeyframes(SceneObject? obj)
     {
-        _keyframes.Remove(obj);
+        if (obj != null && _keyframes.TryGetValue(obj, out var list))
+            return list.ToArray();
+        return Array.Empty<Keyframe>();
+    }
+
+    public void RemoveKeyframe(SceneObject obj, double time)
+    {
+        if (!_keyframes.TryGetValue(obj, out var list))
+            return;
+        list.RemoveAll(k => Math.Abs(k.Time - time) < 0.001);
+        if (list.Count == 0)
+            _keyframes.Remove(obj);
         _maxTime = _keyframes.Count == 0 ? 0 : _keyframes.Values.SelectMany(v => v).DefaultIfEmpty().Max(k => k?.Time ?? 0);
     }
 
-    public void Play()
+    /// <summary>Jump to a time and apply the interpolated pose immediately.</summary>
+    public void Seek(double time)
     {
-        _isPlaying = true;
+        _currentTime = Math.Max(0, time);
+        ApplyCurrentTime();
     }
 
-    public void Pause()
+    private void ApplyCurrentTime()
     {
-        _isPlaying = false;
-    }
-
-    public void Stop()
-    {
-        _isPlaying = false;
-        _currentTime = 0;
-    }
-
-    public void Update(double deltaSeconds)
-    {
-        if (!_isPlaying || _maxTime <= 0 || _keyframes.Count == 0)
-            return;
-
-        _currentTime += Math.Max(0, deltaSeconds);
-        if (_currentTime > _maxTime)
-            _currentTime %= _maxTime;
-
         foreach (var kvp in _keyframes)
         {
             var obj = kvp.Key;
@@ -105,6 +100,40 @@ public class AnimationService
                 obj.Transform.Rotation = prev.Rotation;
             }
         }
+    }
+
+    public void RemoveKeyframes(SceneObject obj)
+    {
+        _keyframes.Remove(obj);
+        _maxTime = _keyframes.Count == 0 ? 0 : _keyframes.Values.SelectMany(v => v).DefaultIfEmpty().Max(k => k?.Time ?? 0);
+    }
+
+    public void Play()
+    {
+        _isPlaying = true;
+    }
+
+    public void Pause()
+    {
+        _isPlaying = false;
+    }
+
+    public void Stop()
+    {
+        _isPlaying = false;
+        _currentTime = 0;
+    }
+
+    public void Update(double deltaSeconds)
+    {
+        if (!_isPlaying || _maxTime <= 0 || _keyframes.Count == 0)
+            return;
+
+        _currentTime += Math.Max(0, deltaSeconds);
+        if (_currentTime > _maxTime)
+            _currentTime %= _maxTime;
+
+        ApplyCurrentTime();
     }
 
     private static Vector3D<float> Lerp(Vector3D<float> a, Vector3D<float> b, float t)

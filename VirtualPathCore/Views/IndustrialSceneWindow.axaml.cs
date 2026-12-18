@@ -22,6 +22,7 @@ public partial class IndustrialSceneWindow : Window
     public IndustrialSceneWindow()
     {
         InitializeComponent();
+        UiMotion.AttachDialogEntrance(this);
         PopulateSceneTypes();
         LocalizationService.Instance.LanguageChanged += OnLanguageChanged;
         Closed += (_, _) => LocalizationService.Instance.LanguageChanged -= OnLanguageChanged;

@@ -1,27 +1,28 @@
 <Window xmlns="https://github.com/avaloniaui"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:helpers="clr-namespace:VirtualPathCore.Helpers"
         x:Class="VirtualPathCore.Views.SettingsWindow"
         Title="{DynamicResource StTitle}"
         Icon="/Assets/AppIcon.png"
-        Width="580" Height="500"
+        Width="580" Height="600"
         MinWidth="480" MinHeight="440"
-        Background="{StaticResource WindowBgBrush}"
+        Background="{DynamicResource WindowBgBrush}"
         WindowStartupLocation="CenterOwner"
         ExtendClientAreaToDecorationsHint="True"
         ExtendClientAreaChromeHints="NoChrome"
         ExtendClientAreaTitleBarHeightHint="-1">
     <Grid RowDefinitions="Auto,*,Auto">
         <!-- Title bar -->
-        <Border Grid.Row="0" Background="{StaticResource TitleBarGradientBrush}" BorderThickness="0,0,0,1" BorderBrush="{StaticResource HairlineBrush}"
+        <Border Grid.Row="0" Background="{DynamicResource TitleBarGradientBrush}" BorderThickness="0,0,0,1" BorderBrush="{DynamicResource HairlineBrush}"
                 PointerPressed="OnTitleBarPressed">
             <Grid Height="42">
                     <Border Classes="logo-badge" Width="30" Height="30" HorizontalAlignment="Left" VerticalAlignment="Center" Margin="12,0,0,0">
                         <Image Source="avares://VirtualPathCore/Assets/Logo.png" Width="20" Height="20" Stretch="Uniform"/>
                     </Border>
-                    <TextBlock Text="{DynamicResource StTitle}" FontSize="13" FontWeight="SemiBold" Foreground="{StaticResource TextPrimaryBrush}"
+                    <TextBlock Text="{DynamicResource StTitle}" FontSize="13" FontWeight="SemiBold" Foreground="{DynamicResource TextPrimaryBrush}"
                            HorizontalAlignment="Center" VerticalAlignment="Center"/>
                     <Button HorizontalAlignment="Right" VerticalAlignment="Center" Classes="winbtn close" Click="OnCancel" Width="30" Height="28" Margin="0,0,12,0" AutomationProperties.Name="{DynamicResource WindowClose}" ToolTip.Tip="{DynamicResource WindowClose}">
-                        <PathIcon Data="{StaticResource IconClose}" Width="11" Height="11"/>
+                        <helpers:LineIcon Data="{StaticResource IconClose}" Width="11" Height="11"/>
                     </Button>
                 </Grid>
         </Border>
@@ -29,7 +30,7 @@
         <ScrollViewer Grid.Row="1" HorizontalScrollBarVisibility="Disabled">
             <Border Padding="20,18,20,14">
                 <StackPanel Spacing="14">
-                    <TextBlock Text="{DynamicResource StSubtitle}" FontSize="12" Foreground="{StaticResource TextTertiaryBrush}" Margin="2,0,0,0"/>
+                    <TextBlock Text="{DynamicResource StSubtitle}" FontSize="12" Foreground="{DynamicResource TextTertiaryBrush}" Margin="2,0,0,0"/>
 
                     <!-- General (grouped list) -->
                     <Border Classes="card" Padding="0">
@@ -39,22 +40,36 @@
                             </Border>
                             <Border Padding="14,4,14,10">
                                 <Grid ColumnDefinitions="160,*" ColumnSpacing="10">
-                                    <TextBlock Grid.Column="0" Text="{DynamicResource StLanguage}" FontSize="13" Foreground="{StaticResource TextPrimaryBrush}" VerticalAlignment="Center"/>
+                                    <TextBlock Grid.Column="0" Text="{DynamicResource StLanguage}" FontSize="13" Foreground="{DynamicResource TextPrimaryBrush}" VerticalAlignment="Center"/>
                                     <ComboBox x:Name="LanguageCombo" Grid.Column="1" HorizontalAlignment="Stretch"/>
                                 </Grid>
                             </Border>
                             <Border Classes="hairline" Margin="14,0"/>
                             <Border Padding="14,10">
                                 <Grid ColumnDefinitions="160,*" ColumnSpacing="10">
-                                    <TextBlock Grid.Column="0" Text="{DynamicResource StMsaa}" FontSize="13" Foreground="{StaticResource TextPrimaryBrush}" VerticalAlignment="Center"/>
+                                    <TextBlock Grid.Column="0" Text="{DynamicResource StTheme}" FontSize="13" Foreground="{DynamicResource TextPrimaryBrush}" VerticalAlignment="Center"/>
+                                    <ComboBox x:Name="ThemeCombo" Grid.Column="1" HorizontalAlignment="Stretch"/>
+                                </Grid>
+                            </Border>
+                            <Border Classes="hairline" Margin="14,0"/>
+                            <Border Padding="14,10">
+                                <Grid ColumnDefinitions="160,*" ColumnSpacing="10">
+                                    <TextBlock Grid.Column="0" Text="{DynamicResource StMsaa}" FontSize="13" Foreground="{DynamicResource TextPrimaryBrush}" VerticalAlignment="Center"/>
                                     <ComboBox x:Name="MsaaCombo" Grid.Column="1" HorizontalAlignment="Stretch"/>
                                 </Grid>
                             </Border>
                             <Border Classes="hairline" Margin="14,0"/>
                             <Border Padding="14,10">
                                 <Grid ColumnDefinitions="160,*" ColumnSpacing="10">
-                                    <TextBlock Grid.Column="0" Text="{DynamicResource StShowGrid}" FontSize="13" Foreground="{StaticResource TextPrimaryBrush}" VerticalAlignment="Center"/>
+                                    <TextBlock Grid.Column="0" Text="{DynamicResource StShowGrid}" FontSize="13" Foreground="{DynamicResource TextPrimaryBrush}" VerticalAlignment="Center"/>
                                     <CheckBox x:Name="ShowGridCheckBox" Grid.Column="1" IsChecked="True"/>
+                                </Grid>
+                            </Border>
+                            <Border Classes="hairline" Margin="14,0"/>
+                            <Border Padding="14,10">
+                                <Grid ColumnDefinitions="160,*" ColumnSpacing="10">
+                                    <TextBlock Grid.Column="0" Text="{DynamicResource StAutoSave}" FontSize="13" Foreground="{DynamicResource TextPrimaryBrush}" VerticalAlignment="Center"/>
+                                    <ComboBox x:Name="AutoSaveCombo" Grid.Column="1" HorizontalAlignment="Stretch"/>
                                 </Grid>
                             </Border>
                         </StackPanel>
@@ -68,9 +83,9 @@
                             </Border>
                             <Border Padding="14,2,14,12">
                                 <StackPanel Spacing="8">
-                                    <TextBlock Text="{DynamicResource StSettingsPath}" FontSize="12" Foreground="{StaticResource TextSecondaryBrush}"/>
+                                    <TextBlock Text="{DynamicResource StSettingsPath}" FontSize="12" Foreground="{DynamicResource TextSecondaryBrush}"/>
                                     <Border Classes="inset" Padding="10,8">
-                                        <TextBlock x:Name="SettingsPathText" FontFamily="Consolas" FontSize="11" Foreground="{StaticResource TextTertiaryBrush}" TextWrapping="Wrap"/>
+                                        <TextBlock x:Name="SettingsPathText" FontFamily="Consolas" FontSize="11" Foreground="{DynamicResource TextTertiaryBrush}" TextWrapping="Wrap"/>
                                     </Border>
                                 </StackPanel>
                             </Border>
@@ -81,16 +96,20 @@
         </ScrollViewer>
 
         <!-- Footer actions -->
-        <Border Grid.Row="2" BorderThickness="0,1,0,0" BorderBrush="{StaticResource HairlineBrush}" Padding="20,12">
-            <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" Spacing="8">
-                <Button Content="{DynamicResource StCancel}" Click="OnCancel" Classes="secondary" Width="92"/>
-                <Button Click="OnSave" Classes="primary" Width="104" AutomationProperties.Name="{DynamicResource StSave}">
-                    <StackPanel Orientation="Horizontal" Spacing="6">
-                        <PathIcon Data="{StaticResource IconCheck}" Width="13" Height="13" Foreground="White"/>
-                        <TextBlock Text="{DynamicResource StSave}" VerticalAlignment="Center"/>
-                    </StackPanel>
-                </Button>
-            </StackPanel>
+        <Border Grid.Row="2" BorderThickness="0,1,0,0" BorderBrush="{DynamicResource HairlineBrush}" Padding="20,12">
+            <Grid ColumnDefinitions="Auto,*,Auto">
+                <Button Grid.Column="0" Content="{DynamicResource StReset}" Click="OnReset" Classes="ghost"/>
+                <TextBlock x:Name="FooterStatus" Grid.Column="1" FontSize="11.5" Foreground="{DynamicResource AccentGreenBrush}" VerticalAlignment="Center" Margin="12,0" IsVisible="False"/>
+                <StackPanel Grid.Column="2" Orientation="Horizontal" Spacing="8">
+                    <Button Content="{DynamicResource StCancel}" Click="OnCancel" Classes="secondary" Width="92"/>
+                    <Button Click="OnSave" Classes="primary" Width="104" AutomationProperties.Name="{DynamicResource StSave}">
+                        <StackPanel Orientation="Horizontal" Spacing="6">
+                            <helpers:LineIcon Data="{StaticResource IconCheck}" Width="13" Height="13" Foreground="White"/>
+                            <TextBlock Text="{DynamicResource StSave}" VerticalAlignment="Center"/>
+                        </StackPanel>
+                    </Button>
+                </StackPanel>
+            </Grid>
         </Border>
     </Grid>
 </Window>

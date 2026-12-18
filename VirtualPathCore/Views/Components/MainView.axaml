@@ -12,10 +12,10 @@
         <opengl:Renderer x:Name="glRenderer1" />
 
         <!-- Perspective badge (TL) -->
-        <Border x:Name="PerspectiveLabel" Background="{StaticResource GlassBgBrush}" CornerRadius="7" Padding="10,4"
-                BorderBrush="{StaticResource HairlineBrush}" BorderThickness="1"
+        <Border x:Name="PerspectiveLabel" Background="{DynamicResource GlassBgBrush}" CornerRadius="7" Padding="10,4"
+                BorderBrush="{DynamicResource HairlineBrush}" BorderThickness="1"
                 VerticalAlignment="Top" HorizontalAlignment="Left" Margin="12,12">
-            <TextBlock Text="{DynamicResource ViewPerspective}" Foreground="{StaticResource TextPrimaryBrush}" FontSize="11" FontWeight="Medium"/>
+            <TextBlock Text="{DynamicResource ViewPerspective}" Foreground="{DynamicResource TextPrimaryBrush}" FontSize="11" FontWeight="Medium"/>
         </Border>
 
         <!-- Quad viewport overlay labels -->
@@ -31,39 +31,39 @@
 
             <!-- Top label (TR) -->
             <Border x:Name="TopViewLabel" Grid.Row="0" Grid.Column="1" IsVisible="False"
-                    Background="{StaticResource GlassBgBrush}" CornerRadius="7" Padding="10,3,3,3" BorderBrush="{StaticResource HairlineBrush}" BorderThickness="1"
+                    Background="{DynamicResource GlassBgBrush}" CornerRadius="7" Padding="10,3,3,3" BorderBrush="{DynamicResource HairlineBrush}" BorderThickness="1"
                     VerticalAlignment="Top" HorizontalAlignment="Right" Margin="12,12">
                 <StackPanel Orientation="Horizontal" Spacing="3">
-                    <TextBlock Text="{DynamicResource ViewTop}" Foreground="{StaticResource TextPrimaryBrush}" FontSize="11" FontWeight="Medium" VerticalAlignment="Center" Margin="0,0,3,0"/>
+                    <TextBlock Text="{DynamicResource ViewTop}" Foreground="{DynamicResource TextPrimaryBrush}" FontSize="11" FontWeight="Medium" VerticalAlignment="Center" Margin="0,0,3,0"/>
                     <Button Content="×" FontSize="13" Padding="0" Width="20" Height="20" MinWidth="0" MinHeight="0" CornerRadius="5"
                             Background="Transparent" BorderThickness="0"
-                            Foreground="{StaticResource TextSecondaryBrush}"
+                            Foreground="{DynamicResource TextSecondaryBrush}"
                             Command="{Binding ToggleTopViewCommand}"/>
                 </StackPanel>
             </Border>
 
             <!-- Front label (BL) -->
             <Border x:Name="FrontViewLabel" Grid.Row="1" Grid.Column="0" IsVisible="False"
-                    Background="{StaticResource GlassBgBrush}" CornerRadius="7" Padding="10,3,3,3" BorderBrush="{StaticResource HairlineBrush}" BorderThickness="1"
+                    Background="{DynamicResource GlassBgBrush}" CornerRadius="7" Padding="10,3,3,3" BorderBrush="{DynamicResource HairlineBrush}" BorderThickness="1"
                     VerticalAlignment="Bottom" HorizontalAlignment="Left" Margin="12,12">
                 <StackPanel Orientation="Horizontal" Spacing="3">
-                    <TextBlock Text="{DynamicResource ViewFront}" Foreground="{StaticResource TextPrimaryBrush}" FontSize="11" FontWeight="Medium" VerticalAlignment="Center" Margin="0,0,3,0"/>
+                    <TextBlock Text="{DynamicResource ViewFront}" Foreground="{DynamicResource TextPrimaryBrush}" FontSize="11" FontWeight="Medium" VerticalAlignment="Center" Margin="0,0,3,0"/>
                     <Button Content="×" FontSize="13" Padding="0" Width="20" Height="20" MinWidth="0" MinHeight="0" CornerRadius="5"
                             Background="Transparent" BorderThickness="0"
-                            Foreground="{StaticResource TextSecondaryBrush}"
+                            Foreground="{DynamicResource TextSecondaryBrush}"
                             Command="{Binding ToggleFrontViewCommand}"/>
                 </StackPanel>
             </Border>
 
             <!-- Right label (BR) -->
             <Border x:Name="RightViewLabel" Grid.Row="1" Grid.Column="1" IsVisible="False"
-                    Background="{StaticResource GlassBgBrush}" CornerRadius="7" Padding="10,3,3,3" BorderBrush="{StaticResource HairlineBrush}" BorderThickness="1"
+                    Background="{DynamicResource GlassBgBrush}" CornerRadius="7" Padding="10,3,3,3" BorderBrush="{DynamicResource HairlineBrush}" BorderThickness="1"
                     VerticalAlignment="Bottom" HorizontalAlignment="Right" Margin="12,12">
                 <StackPanel Orientation="Horizontal" Spacing="3">
-                    <TextBlock Text="{DynamicResource ViewRight}" Foreground="{StaticResource TextPrimaryBrush}" FontSize="11" FontWeight="Medium" VerticalAlignment="Center" Margin="0,0,3,0"/>
+                    <TextBlock Text="{DynamicResource ViewRight}" Foreground="{DynamicResource TextPrimaryBrush}" FontSize="11" FontWeight="Medium" VerticalAlignment="Center" Margin="0,0,3,0"/>
                     <Button Content="×" FontSize="13" Padding="0" Width="20" Height="20" MinWidth="0" MinHeight="0" CornerRadius="5"
                             Background="Transparent" BorderThickness="0"
-                            Foreground="{StaticResource TextSecondaryBrush}"
+                            Foreground="{DynamicResource TextSecondaryBrush}"
                             Command="{Binding ToggleRightViewCommand}"/>
                 </StackPanel>
             </Border>
@@ -71,8 +71,8 @@
 
         <!-- Navigation hint -->
         <Border VerticalAlignment="Bottom" HorizontalAlignment="Center" Margin="0,0,0,14" Padding="12,4"
-                CornerRadius="9" Background="{StaticResource GlassBgBrush}" BorderBrush="{StaticResource HairlineBrush}" BorderThickness="1">
-            <TextBlock Foreground="{StaticResource TextSecondaryBrush}" FontSize="10.5"
+                CornerRadius="9" Background="{DynamicResource GlassBgBrush}" BorderBrush="{DynamicResource HairlineBrush}" BorderThickness="1">
+            <TextBlock Foreground="{DynamicResource TextSecondaryBrush}" FontSize="10.5"
                        Text="{DynamicResource ViewHint}" HorizontalAlignment="Center"/>
         </Border>
     </Grid>

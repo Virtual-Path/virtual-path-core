@@ -65,9 +65,9 @@
     <x:String x:Key="ToolSettings">设置</x:String>
     <x:String x:Key="TipUndo">撤销 (Ctrl+Z)</x:String>
     <x:String x:Key="TipRedo">重做 (Ctrl+Y)</x:String>
-    <x:String x:Key="TipMove">平移操纵器</x:String>
-    <x:String x:Key="TipRotate">旋转操纵器</x:String>
-    <x:String x:Key="TipScale">缩放操纵器</x:String>
+    <x:String x:Key="TipMove">平移操纵器 (1)</x:String>
+    <x:String x:Key="TipRotate">旋转操纵器 (2)</x:String>
+    <x:String x:Key="TipScale">缩放操纵器 (3)</x:String>
     <x:String x:Key="TipFrame">聚焦选中对象 (F)</x:String>
     <x:String x:Key="TipReset">复位相机</x:String>
     <x:String x:Key="TipTop">切换俯视正交视口</x:String>
@@ -228,4 +228,60 @@
     <x:String x:Key="ErrNoMeshes">文件中没有可渲染的网格。</x:String>
     <x:String x:Key="ErrOpenProjectFailed">打开项目失败</x:String>
     <x:String x:Key="ErrSaveProjectFailed">保存项目失败</x:String>
+
+    <!-- 设置：外观与自动保存 -->
+    <x:String x:Key="StTheme">外观</x:String>
+    <x:String x:Key="StThemeSystem">跟随系统</x:String>
+    <x:String x:Key="StThemeDark">深色</x:String>
+    <x:String x:Key="StThemeLight">浅色</x:String>
+    <x:String x:Key="StAutoSave">自动保存</x:String>
+    <x:String x:Key="StAutoSaveOff">关闭</x:String>
+    <x:String x:Key="StAutoSave30">每 30 秒</x:String>
+    <x:String x:Key="StAutoSave60">每分钟</x:String>
+    <x:String x:Key="StAutoSave300">每 5 分钟</x:String>
+    <x:String x:Key="StReset">恢复默认</x:String>
+    <x:String x:Key="StResetDone">已恢复默认设置。</x:String>
+    <x:String x:Key="StatusAutoSaved">已自动保存 {0}</x:String>
+
+    <!-- 对话框 -->
+    <x:String x:Key="DlgOk">好</x:String>
+    <x:String x:Key="DlgCancel">取消</x:String>
+    <x:String x:Key="DlgSave">保存</x:String>
+    <x:String x:Key="DlgDontSave">不保存</x:String>
+    <x:String x:Key="BtnClose">关闭</x:String>
+
+    <!-- 检查器 -->
+    <x:String x:Key="BtnReset">重置</x:String>
+    <x:String x:Key="TipClearTexture">清除贴图</x:String>
+    <x:String x:Key="MatSteel">钢</x:String>
+    <x:String x:Key="MatAluminum">铝</x:String>
+    <x:String x:Key="MatBrass">黄铜</x:String>
+    <x:String x:Key="MatRubber">橡胶</x:String>
+    <x:String x:Key="MatPlastic">塑料</x:String>
+    <x:String x:Key="MatWood">木材</x:String>
+
+    <!-- 场景树 -->
+    <x:String x:Key="CtxRename">重命名</x:String>
+    <x:String x:Key="CtxFocus">聚焦</x:String>
+    <x:String x:Key="CtxToggleVisible">显示 / 隐藏</x:String>
+    <x:String x:Key="CtxDetach">移到根节点</x:String>
+    <x:String x:Key="TipClearSearch">清空搜索</x:String>
+    <x:String x:Key="SearchNoResults">没有匹配的对象</x:String>
+
+    <!-- 时间轴 -->
+    <x:String x:Key="ToolTimeline">时间轴</x:String>
+    <x:String x:Key="TimelineHeader">时间轴</x:String>
+    <x:String x:Key="TimelineNoKeys">当前对象暂无关键帧</x:String>
+    <x:String x:Key="TimelineDeleteKey">删除关键帧</x:String>
+    <x:String x:Key="TimelineKeyAt">关键帧 {0:F2}s</x:String>
+
+    <!-- 最近项目与菜单 -->
+    <x:String x:Key="QuickRecent">最近项目</x:String>
+    <x:String x:Key="MenuHelp">帮助</x:String>
+    <x:String x:Key="MenuAbout">关于虚拟路径核心引擎</x:String>
+    <x:String x:Key="MenuResetLayout">重置窗口布局</x:String>
+    <x:String x:Key="AboutTitle">关于</x:String>
+    <x:String x:Key="AboutVersion">版本 {0}</x:String>
+    <x:String x:Key="AboutDescription">基于 Avalonia 与 OpenGL 的工业 3D 场景、虚拟相机与视觉数据集工具。</x:String>
+    <x:String x:Key="VersionFormat">版本 {0}</x:String>
 </ResourceDictionary>

@@ -65,9 +65,9 @@
     <x:String x:Key="ToolSettings">Settings</x:String>
     <x:String x:Key="TipUndo">Undo (Ctrl+Z)</x:String>
     <x:String x:Key="TipRedo">Redo (Ctrl+Y)</x:String>
-    <x:String x:Key="TipMove">Translate gizmo</x:String>
-    <x:String x:Key="TipRotate">Rotate gizmo</x:String>
-    <x:String x:Key="TipScale">Scale gizmo</x:String>
+    <x:String x:Key="TipMove">Translate gizmo (1)</x:String>
+    <x:String x:Key="TipRotate">Rotate gizmo (2)</x:String>
+    <x:String x:Key="TipScale">Scale gizmo (3)</x:String>
     <x:String x:Key="TipFrame">Frame selected object (F)</x:String>
     <x:String x:Key="TipReset">Reset camera</x:String>
     <x:String x:Key="TipTop">Toggle top orthographic viewport</x:String>
@@ -228,4 +228,60 @@
     <x:String x:Key="ErrNoMeshes">The file contains no renderable meshes.</x:String>
     <x:String x:Key="ErrOpenProjectFailed">Open project failed</x:String>
     <x:String x:Key="ErrSaveProjectFailed">Save project failed</x:String>
+
+    <!-- Settings: theme & auto-save -->
+    <x:String x:Key="StTheme">Appearance</x:String>
+    <x:String x:Key="StThemeSystem">Use System Setting</x:String>
+    <x:String x:Key="StThemeDark">Dark</x:String>
+    <x:String x:Key="StThemeLight">Light</x:String>
+    <x:String x:Key="StAutoSave">Auto-save</x:String>
+    <x:String x:Key="StAutoSaveOff">Off</x:String>
+    <x:String x:Key="StAutoSave30">Every 30 seconds</x:String>
+    <x:String x:Key="StAutoSave60">Every minute</x:String>
+    <x:String x:Key="StAutoSave300">Every 5 minutes</x:String>
+    <x:String x:Key="StReset">Reset Defaults</x:String>
+    <x:String x:Key="StResetDone">All settings were reset to defaults.</x:String>
+    <x:String x:Key="StatusAutoSaved">Auto-saved at {0}</x:String>
+
+    <!-- Dialogs -->
+    <x:String x:Key="DlgOk">OK</x:String>
+    <x:String x:Key="DlgCancel">Cancel</x:String>
+    <x:String x:Key="DlgSave">Save</x:String>
+    <x:String x:Key="DlgDontSave">Don't Save</x:String>
+    <x:String x:Key="BtnClose">Close</x:String>
+
+    <!-- Inspector -->
+    <x:String x:Key="BtnReset">Reset</x:String>
+    <x:String x:Key="TipClearTexture">Clear texture</x:String>
+    <x:String x:Key="MatSteel">Steel</x:String>
+    <x:String x:Key="MatAluminum">Aluminum</x:String>
+    <x:String x:Key="MatBrass">Brass</x:String>
+    <x:String x:Key="MatRubber">Rubber</x:String>
+    <x:String x:Key="MatPlastic">Plastic</x:String>
+    <x:String x:Key="MatWood">Wood</x:String>
+
+    <!-- Scene tree -->
+    <x:String x:Key="CtxRename">Rename</x:String>
+    <x:String x:Key="CtxFocus">Focus</x:String>
+    <x:String x:Key="CtxToggleVisible">Show / Hide</x:String>
+    <x:String x:Key="CtxDetach">Move to Root</x:String>
+    <x:String x:Key="TipClearSearch">Clear search</x:String>
+    <x:String x:Key="SearchNoResults">No matching objects</x:String>
+
+    <!-- Timeline -->
+    <x:String x:Key="ToolTimeline">Timeline</x:String>
+    <x:String x:Key="TimelineHeader">TIMELINE</x:String>
+    <x:String x:Key="TimelineNoKeys">No keyframes for the selected object</x:String>
+    <x:String x:Key="TimelineDeleteKey">Delete keyframe</x:String>
+    <x:String x:Key="TimelineKeyAt">Key at {0:F2}s</x:String>
+
+    <!-- Recent projects & menus -->
+    <x:String x:Key="QuickRecent">RECENT PROJECTS</x:String>
+    <x:String x:Key="MenuHelp">Help</x:String>
+    <x:String x:Key="MenuAbout">About Virtual Path Core</x:String>
+    <x:String x:Key="MenuResetLayout">Reset Window Layout</x:String>
+    <x:String x:Key="AboutTitle">About</x:String>
+    <x:String x:Key="AboutVersion">Version {0}</x:String>
+    <x:String x:Key="AboutDescription">3D industrial scene studio, virtual camera and vision dataset toolkit built with Avalonia and OpenGL.</x:String>
+    <x:String x:Key="VersionFormat">Version {0}</x:String>
 </ResourceDictionary>

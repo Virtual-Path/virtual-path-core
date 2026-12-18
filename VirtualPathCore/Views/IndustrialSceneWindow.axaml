@@ -1,26 +1,27 @@
 <Window xmlns="https://github.com/avaloniaui"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:helpers="clr-namespace:VirtualPathCore.Helpers"
         x:Class="VirtualPathCore.Views.IndustrialSceneWindow"
         Title="{DynamicResource IsTitle}"
         Width="600" Height="620"
         MinWidth="500" MinHeight="480"
-        Background="{StaticResource WindowBgBrush}"
+        Background="{DynamicResource WindowBgBrush}"
         WindowStartupLocation="CenterOwner"
         ExtendClientAreaToDecorationsHint="True"
         ExtendClientAreaChromeHints="NoChrome"
         ExtendClientAreaTitleBarHeightHint="-1">
     <Grid RowDefinitions="Auto,*,Auto">
         <!-- Title bar -->
-        <Border Grid.Row="0" Background="{StaticResource TitleBarGradientBrush}" BorderThickness="0,0,0,1" BorderBrush="{StaticResource HairlineBrush}"
+        <Border Grid.Row="0" Background="{DynamicResource TitleBarGradientBrush}" BorderThickness="0,0,0,1" BorderBrush="{DynamicResource HairlineBrush}"
                 PointerPressed="OnTitleBarPressed">
             <Grid Height="42">
                     <Border Classes="logo-badge" Width="30" Height="30" HorizontalAlignment="Left" VerticalAlignment="Center" Margin="12,0,0,0">
                         <Image Source="avares://VirtualPathCore/Assets/Logo.png" Width="20" Height="20" Stretch="Uniform"/>
                     </Border>
-                    <TextBlock Text="{DynamicResource IsTitle}" FontSize="13" FontWeight="SemiBold" Foreground="{StaticResource TextPrimaryBrush}"
+                    <TextBlock Text="{DynamicResource IsTitle}" FontSize="13" FontWeight="SemiBold" Foreground="{DynamicResource TextPrimaryBrush}"
                            HorizontalAlignment="Center" VerticalAlignment="Center"/>
                     <Button HorizontalAlignment="Right" VerticalAlignment="Center" Classes="winbtn close" Click="OnClose" Width="30" Height="28" Margin="0,0,12,0" AutomationProperties.Name="{DynamicResource WindowClose}" ToolTip.Tip="{DynamicResource WindowClose}">
-                        <PathIcon Data="{StaticResource IconClose}" Width="11" Height="11"/>
+                        <helpers:LineIcon Data="{StaticResource IconClose}" Width="11" Height="11"/>
                     </Button>
                 </Grid>
         </Border>
@@ -28,7 +29,7 @@
         <ScrollViewer Grid.Row="1" HorizontalScrollBarVisibility="Disabled">
             <Border Padding="20,18,20,14">
                 <StackPanel Spacing="14">
-                    <TextBlock Text="{DynamicResource IsSubtitle}" FontSize="12" Foreground="{StaticResource TextTertiaryBrush}" TextWrapping="Wrap" LineHeight="18" Margin="2,0,0,0"/>
+                    <TextBlock Text="{DynamicResource IsSubtitle}" FontSize="12" Foreground="{DynamicResource TextTertiaryBrush}" TextWrapping="Wrap" LineHeight="18" Margin="2,0,0,0"/>
 
                     <!-- Options card -->
                     <Border Classes="card" Padding="16,14">
@@ -36,16 +37,16 @@
                             <TextBlock Text="{DynamicResource IsOptionsHeader}" Classes="micro-header"/>
 
                             <Grid ColumnDefinitions="150,*" RowDefinitions="Auto,Auto,Auto,Auto" RowSpacing="10" ColumnSpacing="12">
-                                <TextBlock Grid.Row="0" Grid.Column="0" Text="{DynamicResource IsSceneType}" FontSize="13" Foreground="{StaticResource TextPrimaryBrush}" VerticalAlignment="Center"/>
+                                <TextBlock Grid.Row="0" Grid.Column="0" Text="{DynamicResource IsSceneType}" FontSize="13" Foreground="{DynamicResource TextPrimaryBrush}" VerticalAlignment="Center"/>
                                 <ComboBox x:Name="SceneTypeCombo" Grid.Row="0" Grid.Column="1" HorizontalAlignment="Stretch" SelectedIndex="0"/>
 
-                                <TextBlock Grid.Row="1" Grid.Column="0" Text="{DynamicResource IsRandomSeed}" FontSize="13" Foreground="{StaticResource TextPrimaryBrush}" VerticalAlignment="Center"/>
+                                <TextBlock Grid.Row="1" Grid.Column="0" Text="{DynamicResource IsRandomSeed}" FontSize="13" Foreground="{DynamicResource TextPrimaryBrush}" VerticalAlignment="Center"/>
                                 <TextBox x:Name="SeedBox" Grid.Row="1" Grid.Column="1" Text="42" FontFamily="Consolas"/>
 
-                                <TextBlock Grid.Row="2" Grid.Column="0" Text="{DynamicResource IsWorkpieceCount}" FontSize="13" Foreground="{StaticResource TextPrimaryBrush}" VerticalAlignment="Center"/>
+                                <TextBlock Grid.Row="2" Grid.Column="0" Text="{DynamicResource IsWorkpieceCount}" FontSize="13" Foreground="{DynamicResource TextPrimaryBrush}" VerticalAlignment="Center"/>
                                 <TextBox x:Name="CountBox" Grid.Row="2" Grid.Column="1" Text="8" FontFamily="Consolas"/>
 
-                                <TextBlock Grid.Row="3" Grid.Column="0" Text="{DynamicResource IsAnomalies}" FontSize="13" Foreground="{StaticResource TextPrimaryBrush}" VerticalAlignment="Center"/>
+                                <TextBlock Grid.Row="3" Grid.Column="0" Text="{DynamicResource IsAnomalies}" FontSize="13" Foreground="{DynamicResource TextPrimaryBrush}" VerticalAlignment="Center"/>
                                 <CheckBox x:Name="DefectsCheckBox" Grid.Row="3" Grid.Column="1" IsChecked="True" Content="{DynamicResource IsIncludeDefects}" VerticalAlignment="Center"/>
                             </Grid>
 
@@ -54,20 +55,20 @@
                             <WrapPanel>
                                 <Button Click="OnGenerate" Classes="primary" Margin="0,0,8,4" AutomationProperties.Name="{DynamicResource IsGenerate}">
                                     <StackPanel Orientation="Horizontal" Spacing="6">
-                                        <PathIcon Data="{StaticResource IconPlay}" Width="12" Height="12" Foreground="White"/>
+                                        <helpers:LineIcon Data="{StaticResource IconPlay}" Width="12" Height="12" Foreground="White"/>
                                         <TextBlock Text="{DynamicResource IsGenerate}" VerticalAlignment="Center"/>
                                     </StackPanel>
                                 </Button>
                                 <Button Click="OnExportVisionPackage" Classes="secondary" Margin="0,0,0,4" AutomationProperties.Name="{DynamicResource IsExportVision}">
                                     <StackPanel Orientation="Horizontal" Spacing="6">
-                                        <PathIcon Data="{StaticResource IconPackage}" Width="13" Height="13"/>
+                                        <helpers:LineIcon Data="{StaticResource IconPackage}" Width="13" Height="13"/>
                                         <TextBlock Text="{DynamicResource IsExportVision}" VerticalAlignment="Center"/>
                                     </StackPanel>
                                 </Button>
                             </WrapPanel>
 
-                            <TextBlock x:Name="StatusText" FontSize="12" Foreground="{StaticResource AccentGreenBrush}" TextWrapping="Wrap" Text="" LineHeight="17"/>
-                            <TextBlock FontSize="12" Foreground="{StaticResource TextTertiaryBrush}" TextWrapping="Wrap" LineHeight="18"
+                            <TextBlock x:Name="StatusText" FontSize="12" Foreground="{DynamicResource AccentGreenBrush}" TextWrapping="Wrap" Text="" LineHeight="17"/>
+                            <TextBlock FontSize="12" Foreground="{DynamicResource TextTertiaryBrush}" TextWrapping="Wrap" LineHeight="18"
                                        Text="{DynamicResource IsExportHint}"/>
                         </StackPanel>
                     </Border>
@@ -77,7 +78,7 @@
                         <StackPanel Spacing="8">
                             <TextBlock Text="{DynamicResource IsTypesHeader}" Classes="micro-header"/>
                             <Border Classes="inset" Padding="12,10">
-                                <TextBlock FontSize="12" Foreground="{StaticResource TextSecondaryBrush}" TextWrapping="Wrap" LineHeight="19"
+                                <TextBlock FontSize="12" Foreground="{DynamicResource TextSecondaryBrush}" TextWrapping="Wrap" LineHeight="19"
                                            Text="{DynamicResource IsTypesText}"/>
                             </Border>
                         </StackPanel>
@@ -87,7 +88,7 @@
         </ScrollViewer>
 
         <!-- Footer -->
-        <Border Grid.Row="2" BorderThickness="0,1,0,0" BorderBrush="{StaticResource HairlineBrush}" Padding="20,12">
+        <Border Grid.Row="2" BorderThickness="0,1,0,0" BorderBrush="{DynamicResource HairlineBrush}" Padding="20,12">
             <Button Content="{DynamicResource IsClose}" Click="OnClose" Classes="secondary" HorizontalAlignment="Right" Width="92"/>
         </Border>
     </Grid>

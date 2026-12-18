@@ -8,10 +8,9 @@ using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Controls.ApplicationLifetimes;
 using Avalonia.Platform.Storage;
+using Avalonia.Threading;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
-using MsBox.Avalonia;
-using MsBox.Avalonia.Enums;
 using Silk.NET.Maths;
 using VirtualPathCore.Graphics.Core;
 using VirtualPathCore.Helpers;
@@ -31,6 +30,13 @@ public partial class MainViewModel : ViewModelBase
     private bool _isModified;
     private bool _suppressDirty;
     private bool _updatingLight;
+    private readonly List<SceneObjectViewModel> _selectedObjects = new();
+    private bool _syncingAnimationTime;
+    private DispatcherTimer? _playbackTimer;
+    private DispatcherTimer? _autoSaveTimer;
+
+    private static string AutoSavePath => Path.Combine(
+        Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), "VirtualPathCore", "autosave.vpproj");
 
     /// <summary>Raised when the camera should frame a world-space point.</summary>
     public event Action<Vector3D<float>>? FrameRequested;
@@ -53,15 +59,41 @@ public partial class MainViewModel : ViewModelBase
     public void GenerateIndustrialScene(IndustrialSceneOptions options)
     {
         if (options == null) throw new ArgumentNullException(nameof(options));
-        IndustrialSceneGenerator.Build(_sceneService, options);
+        var before = _sceneService.SceneObjects.ToList();
+        bool wasRecording = UndoRedoManager.Instance.RecordingEnabled;
+        UndoRedoManager.Instance.RecordingEnabled = false;
+        try
+        {
+            IndustrialSceneGenerator.Build(_sceneService, options);
+        }
+        finally
+        {
+            UndoRedoManager.Instance.RecordingEnabled = wasRecording;
+        }
         _currentSceneType = options.SceneType;
         _currentSceneSeed = options.Seed;
         _currentWorkpieceCount = options.WorkpieceCount;
         _currentIncludeDefects = options.IncludeDefects;
-        SelectedObject = null;
+        SetSelection(Array.Empty<SceneObjectViewModel>());
+        RefreshKeyframes();
+        var after = _sceneService.SceneObjects.ToList();
+        UndoRedoManager.Instance.Clear();
+        if (wasRecording)
+        {
+            UndoRedoManager.Instance.Record(new ReplaceSceneCommand(_sceneService, "Generate industrial scene", before, after, OnSceneReplaced));
+        }
         IndustrialSceneGenerated?.Invoke(IndustrialSceneGenerator.GetCameraPreset(options.SceneType));
         IsModified = true;
         CameraInfo = string.Format(L["VmGeneratedScene"], options.SceneType, _sceneService.SceneObjects.Count, options.Seed);
+    }
+
+    private void OnSceneReplaced()
+    {
+        SetSelection(Array.Empty<SceneObjectViewModel>());
+        RefreshKeyframes();
+        if (!string.IsNullOrWhiteSpace(SearchFilter))
+            ApplySearchFilter();
+        _sceneService.Invalidate();
     }
 
     public SceneService SceneService => _sceneService;
@@ -119,6 +151,39 @@ public partial class MainViewModel : ViewModelBase
     [ObservableProperty]
     private double _animationTime;
 
+    [ObservableProperty]
+    private bool _isTimelineVisible;
+
+    [ObservableProperty]
+    private int _autoSaveSeconds = App.SettingsService?.GetAutoSaveSeconds() ?? 0;
+
+    public ObservableCollection<KeyframeEntry> SelectedKeyframes { get; } = new();
+    public ObservableCollection<RecentProjectEntry> RecentProjects { get; } = new();
+    public double TimelineDuration => 10.0;
+    public bool CanPlay => !IsAnimating;
+    public bool CanPause => IsAnimating;
+    public bool HasSearchFilter => !string.IsNullOrEmpty(SearchFilter);
+    public bool HasMultipleSelection => _selectedObjects.Count > 1;
+    public bool HasRecentProjects => RecentProjects.Count > 0;
+    public bool HasNoSearchResults { get; private set; }
+    public int SelectionCount => _selectedObjects.Count;
+    public bool IsMoveMode => GizmoMode == GizmoMode.Translate;
+    public bool IsRotateMode => GizmoMode == GizmoMode.Rotate;
+    public bool IsScaleMode => GizmoMode == GizmoMode.Scale;
+    public IReadOnlyList<SceneObjectViewModel> SelectedObjects => _selectedObjects;
+    public IReadOnlyList<double> KeyframeTimes => SelectedKeyframes.Select(k => k.Time).ToArray();
+
+    partial void OnIsAnimatingChanged(bool value)
+    {
+        OnPropertyChanged(nameof(CanPlay));
+        OnPropertyChanged(nameof(CanPause));
+    }
+
+    partial void OnAutoSaveSecondsChanged(int value)
+    {
+        RestartAutoSaveTimer();
+    }
+
     // Light properties for selected light
     [ObservableProperty]
     private float _lightIntensity = 1.0f;
@@ -138,7 +203,10 @@ public partial class MainViewModel : ViewModelBase
         set
         {
             if (SetProperty(ref _isModified, value))
+            {
+                OnPropertyChanged(nameof(IsModified));
                 OnPropertyChanged(nameof(Title));
+            }
         }
     }
 
@@ -155,6 +223,58 @@ public partial class MainViewModel : ViewModelBase
         UndoRedoManager.Instance.RecordingEnabled = true;
         LocalizationService.Instance.LanguageChanged += OnLanguageChanged;
         OnUndoStateChanged();
+        RefreshRecentProjects();
+        RefreshKeyframes();
+        _playbackTimer = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(33) };
+        _playbackTimer.Tick += (_, _) =>
+        {
+            if (!IsAnimating) return;
+            var anim = _sceneService.Animation;
+            if (anim == null) return;
+            _syncingAnimationTime = true;
+            AnimationTime = anim.CurrentTime;
+            _syncingAnimationTime = false;
+        };
+        _playbackTimer.Start();
+        RestartAutoSaveTimer();
+    }
+
+    private void RestartAutoSaveTimer()
+    {
+        if (_autoSaveTimer == null)
+        {
+            _autoSaveTimer = new DispatcherTimer();
+            _autoSaveTimer.Tick += (_, _) => PerformAutoSave();
+        }
+        _autoSaveTimer.Stop();
+        if (AutoSaveSeconds > 0)
+        {
+            _autoSaveTimer.Interval = TimeSpan.FromSeconds(AutoSaveSeconds);
+            _autoSaveTimer.Start();
+        }
+    }
+
+    private void PerformAutoSave()
+    {
+        if (!IsModified || _sceneService.SceneObjects.Count == 0) return;
+        try
+        {
+            bool wasRecording = UndoRedoManager.Instance.RecordingEnabled;
+            UndoRedoManager.Instance.RecordingEnabled = false;
+            try
+            {
+                ProjectService.Save(AutoSavePath, _sceneService.SceneObjects.ToList(), _sceneService.Animation, Path.GetFileNameWithoutExtension(AutoSavePath));
+            }
+            finally
+            {
+                UndoRedoManager.Instance.RecordingEnabled = wasRecording;
+            }
+            CameraInfo = string.Format(L["StatusAutoSaved"], DateTime.Now.ToString("HH:mm:ss"));
+        }
+        catch (Exception ex)
+        {
+            System.Diagnostics.Debug.WriteLine($"[MainViewModel] Auto-save failed: {ex.Message}");
+        }
     }
 
     private void OnLanguageChanged()
@@ -180,6 +300,7 @@ public partial class MainViewModel : ViewModelBase
         OnPropertyChanged(nameof(HasNoSelectedObject));
         UpdateLightProperties();
         _sceneService.SelectedObject = value;
+        RefreshKeyframes();
     }
 
     partial void OnShowGridChanged(bool value)
@@ -236,6 +357,7 @@ public partial class MainViewModel : ViewModelBase
 
     partial void OnSearchFilterChanged(string value)
     {
+        OnPropertyChanged(nameof(HasSearchFilter));
         ApplySearchFilter();
     }
 
@@ -247,8 +369,83 @@ public partial class MainViewModel : ViewModelBase
 
     private void ApplySearchFilter()
     {
+        bool anyVisible = false;
         foreach (var vm in _sceneService.SceneObjects)
-            ApplyFilterToItem(vm, ancestorMatches: false);
+            anyVisible |= ApplyFilterToItem(vm, ancestorMatches: false);
+        HasNoSearchResults = !string.IsNullOrWhiteSpace(SearchFilter) && !anyVisible;
+        OnPropertyChanged(nameof(HasNoSearchResults));
+    }
+
+    private void RefreshKeyframes()
+    {
+        SelectedKeyframes.Clear();
+        var anim = _sceneService.Animation;
+        var obj = SelectedObject?.SceneObject;
+        if (anim != null && obj != null)
+        {
+            foreach (var key in anim.GetKeyframes(obj))
+                SelectedKeyframes.Add(new KeyframeEntry(key.Time));
+        }
+        OnPropertyChanged(nameof(KeyframeTimes));
+        OnPropertyChanged(nameof(HasSelectedKeyframes));
+    }
+
+    public bool HasSelectedKeyframes => SelectedKeyframes.Count > 0;
+
+    [RelayCommand]
+    private void DeleteKeyframe(KeyframeEntry? entry)
+    {
+        if (entry == null || SelectedObject == null || _sceneService.Animation == null) return;
+        _sceneService.Animation.RemoveKeyframe(SelectedObject.SceneObject, entry.Time);
+        RefreshKeyframes();
+        _sceneService.Invalidate();
+    }
+
+    [RelayCommand]
+    private void JumpToKeyframe(KeyframeEntry? entry)
+    {
+        if (entry != null) AnimationTime = entry.Time;
+    }
+
+    private void RefreshRecentProjects()
+    {
+        RecentProjects.Clear();
+        if (App.SettingsService != null)
+        {
+            foreach (var path in App.SettingsService.GetRecentProjects())
+            {
+                if (!string.IsNullOrWhiteSpace(path))
+                    RecentProjects.Add(new RecentProjectEntry(path));
+            }
+        }
+        OnPropertyChanged(nameof(HasRecentProjects));
+    }
+
+    [RelayCommand]
+    private async Task OpenRecent(RecentProjectEntry? entry)
+    {
+        if (entry != null)
+            await OpenProjectFromPathAsync(entry.FullPath);
+    }
+
+    public async Task OpenProjectFromPathAsync(string path)
+    {
+        if (string.IsNullOrWhiteSpace(path) || !File.Exists(path))
+        {
+            await ShowErrorAsync(L["ErrOpenProjectFailed"], path);
+            return;
+        }
+        if (!await ConfirmDiscardChangesAsync()) return;
+        await LoadProjectAsync(path);
+    }
+
+    public async Task HandleDroppedFileAsync(string path)
+    {
+        string ext = Path.GetExtension(path).ToLowerInvariant();
+        if (ext == ".vpproj")
+            await OpenProjectFromPathAsync(path);
+        else if (ext is ".gltf" or ".glb")
+            await ImportModelPathAsync(path);
     }
 
     private bool ApplyFilterToItem(SceneObjectViewModel vm, bool ancestorMatches)
@@ -296,6 +493,24 @@ public partial class MainViewModel : ViewModelBase
     {
         SelectedObject = vm;
         _sceneService.SelectedObject = vm;
+        SetSelection(vm == null ? Array.Empty<SceneObjectViewModel>() : new[] { vm }, updateSelectedObject: false);
+    }
+
+    public void SetSelection(IEnumerable<SceneObjectViewModel> items, bool updateSelectedObject = true)
+    {
+        var distinct = items.Where(i => i != null).Distinct().ToList();
+        _selectedObjects.Clear();
+        _selectedObjects.AddRange(distinct);
+        if (updateSelectedObject)
+        {
+            var primary = distinct.Count > 0 ? distinct[^1] : null;
+            if (!ReferenceEquals(SelectedObject, primary))
+                SelectedObject = primary;
+            _sceneService.SelectedObject = primary;
+        }
+        OnPropertyChanged(nameof(SelectionCount));
+        OnPropertyChanged(nameof(SelectedObjects));
+        OnPropertyChanged(nameof(HasMultipleSelection));
     }
 
     private SceneObjectViewModel AddWithUndo(SceneObjectViewModel vm)
@@ -355,20 +570,63 @@ public partial class MainViewModel : ViewModelBase
     [RelayCommand]
     private void DeleteSelected()
     {
-        if (SelectedObject == null)
-            return;
+        var targets = _selectedObjects.Count > 0
+            ? _selectedObjects.ToList()
+            : (SelectedObject != null ? new List<SceneObjectViewModel> { SelectedObject } : new List<SceneObjectViewModel>());
+        if (targets.Count == 0) return;
 
-        UndoRedoManager.Instance.Execute(new DeleteObjectCommand(_sceneService, SelectedObject));
+        foreach (var target in targets)
+            UndoRedoManager.Instance.Execute(new DeleteObjectCommand(_sceneService, target));
         SetSelectedObject(null);
     }
 
     [RelayCommand]
     private void DuplicateSelected()
     {
-        if (SelectedObject == null)
-            return;
+        var targets = _selectedObjects.Count > 0
+            ? _selectedObjects.ToList()
+            : (SelectedObject != null ? new List<SceneObjectViewModel> { SelectedObject } : new List<SceneObjectViewModel>());
+        if (targets.Count == 0) return;
 
-        AddWithUndo(SelectedObject.Clone());
+        var clones = new List<SceneObjectViewModel>();
+        foreach (var target in targets)
+        {
+            var clone = target.Clone();
+            UndoRedoManager.Instance.Execute(new AddObjectCommand(_sceneService, clone));
+            clones.Add(clone);
+        }
+        SetSelection(clones);
+        if (!string.IsNullOrWhiteSpace(SearchFilter))
+            ApplySearchFilter();
+    }
+
+    [RelayCommand]
+    private void ToggleSelectedVisibility()
+    {
+        var targets = _selectedObjects.Count > 0
+            ? _selectedObjects.ToList()
+            : (SelectedObject != null ? new List<SceneObjectViewModel> { SelectedObject } : new List<SceneObjectViewModel>());
+        if (targets.Count == 0) return;
+        bool anyVisible = targets.Any(t => t.IsVisible);
+        foreach (var target in targets)
+            target.IsVisible = !anyVisible;
+        IsModified = true;
+    }
+
+    [RelayCommand]
+    private void DetachSelected()
+    {
+        var targets = _selectedObjects.Count > 0
+            ? _selectedObjects.ToList()
+            : (SelectedObject != null ? new List<SceneObjectViewModel> { SelectedObject } : new List<SceneObjectViewModel>());
+        foreach (var target in targets)
+        {
+            if (target.Parent != null)
+            {
+                _sceneService.ReparentObject(target, null);
+                IsModified = true;
+            }
+        }
     }
 
     [RelayCommand]
@@ -456,12 +714,15 @@ public partial class MainViewModel : ViewModelBase
             SelectedObject.SceneObject.Transform.Rotation,
             SelectedObject.SceneObject.Transform.Scale);
         _sceneService.Invalidate();
+        IsModified = true;
+        RefreshKeyframes();
     }
 
     [RelayCommand]
     private void PlayAnimation()
     {
         _sceneService.Animation ??= new AnimationService();
+        _sceneService.Animation.Seek(AnimationTime);
         _sceneService.Animation.Play();
         IsAnimating = true;
         _sceneService.Invalidate();
@@ -479,23 +740,58 @@ public partial class MainViewModel : ViewModelBase
     {
         _sceneService.Animation?.Stop();
         IsAnimating = false;
+        _syncingAnimationTime = true;
         AnimationTime = 0;
+        _syncingAnimationTime = false;
+        _sceneService.Animation?.Seek(0);
         _sceneService.Invalidate();
     }
 
     partial void OnGizmoModeChanged(GizmoMode value)
     {
         _sceneService.GizmoMode = value;
+        OnPropertyChanged(nameof(IsMoveMode));
+        OnPropertyChanged(nameof(IsRotateMode));
+        OnPropertyChanged(nameof(IsScaleMode));
+    }
+
+    partial void OnAnimationTimeChanged(double value)
+    {
+        if (_syncingAnimationTime) return;
+        if (_sceneService.Animation != null)
+        {
+            _sceneService.Animation.Seek(value);
+            _sceneService.Invalidate();
+        }
+    }
+
+    private void NotifyGizmoModes()
+    {
+        OnPropertyChanged(nameof(IsMoveMode));
+        OnPropertyChanged(nameof(IsRotateMode));
+        OnPropertyChanged(nameof(IsScaleMode));
     }
 
     [RelayCommand]
-    private void SetGizmoTranslate() => GizmoMode = GizmoMode.Translate;
+    private void SetGizmoTranslate()
+    {
+        GizmoMode = GizmoMode.Translate;
+        NotifyGizmoModes();
+    }
 
     [RelayCommand]
-    private void SetGizmoRotate() => GizmoMode = GizmoMode.Rotate;
+    private void SetGizmoRotate()
+    {
+        GizmoMode = GizmoMode.Rotate;
+        NotifyGizmoModes();
+    }
 
     [RelayCommand]
-    private void SetGizmoScale() => GizmoMode = GizmoMode.Scale;
+    private void SetGizmoScale()
+    {
+        GizmoMode = GizmoMode.Scale;
+        NotifyGizmoModes();
+    }
 
     [RelayCommand]
     private void Undo()
@@ -551,10 +847,15 @@ public partial class MainViewModel : ViewModelBase
         if (files.Count == 0)
             return;
 
+        await ImportModelPathAsync(files[0].Path.LocalPath);
+    }
+
+    public async Task ImportModelPathAsync(string path)
+    {
         try
         {
             var importer = new ModelImporterService();
-            var objects = importer.ImportModel(files[0].Path.LocalPath, _sceneService);
+            var objects = importer.ImportModel(path, _sceneService);
             if (objects.Count == 0)
                 throw new InvalidDataException(L["ErrNoMeshes"]);
 
@@ -729,6 +1030,7 @@ public partial class MainViewModel : ViewModelBase
             _sceneService.Clear();
             UndoRedoManager.Instance.Clear();
             SetSelectedObject(null);
+            RefreshKeyframes();
             _projectFilePath = "";
         }
         finally
@@ -797,21 +1099,13 @@ public partial class MainViewModel : ViewModelBase
         if (!await ConfirmDiscardChangesAsync())
             return;
 
-        _suppressDirty = true;
-        bool wasRecording = UndoRedoManager.Instance.RecordingEnabled;
-        UndoRedoManager.Instance.RecordingEnabled = false;
-        try
+        var before = _sceneService.SceneObjects.ToList();
+        UndoRedoManager.Instance.Execute(new ReplaceSceneCommand(_sceneService, "Clear scene", before, Array.Empty<SceneObjectViewModel>(), () =>
         {
-            _sceneService.Clear();
-            UndoRedoManager.Instance.Clear();
-            SetSelectedObject(null);
-        }
-        finally
-        {
-            UndoRedoManager.Instance.RecordingEnabled = wasRecording;
-            _suppressDirty = false;
-        }
-
+            SetSelection(Array.Empty<SceneObjectViewModel>());
+            RefreshKeyframes();
+            _sceneService.Invalidate();
+        }));
         IsModified = true;
     }
 
@@ -832,20 +1126,21 @@ public partial class MainViewModel : ViewModelBase
         if (!IsModified)
             return true;
 
-        var box = MessageBoxManager.GetMessageBoxStandard(
-            L["VmDiscardTitle"],
-            L["VmDiscardMessage"],
-            ButtonEnum.YesNoCancel,
-            Icon.Warning);
-
-        var result = await box.ShowAsync();
-        if (result == ButtonResult.Yes)
+        var result = await DialogService.Instance.ShowUnsavedChangesAsync(L["VmDiscardTitle"], L["VmDiscardMessage"], GetOwnerWindow());
+        if (result == AppDialogResult.Primary)
         {
             await SaveProject();
             return !IsModified;
         }
 
-        return result == ButtonResult.No;
+        return result == AppDialogResult.Secondary;
+    }
+
+    private static Window? GetOwnerWindow()
+    {
+        if (Application.Current?.ApplicationLifetime is IClassicDesktopStyleApplicationLifetime desktop)
+            return desktop.Windows.LastOrDefault(w => w.IsActive && w.IsVisible) ?? desktop.MainWindow;
+        return null;
     }
 
     private async Task LoadProjectAsync(string path)
@@ -876,6 +1171,11 @@ public partial class MainViewModel : ViewModelBase
                 _projectFilePath = path;
                 IsModified = false;
                 App.SettingsService.AddRecentProject(path);
+                RefreshRecentProjects();
+                _syncingAnimationTime = true;
+                AnimationTime = 0;
+                _syncingAnimationTime = false;
+                RefreshKeyframes();
                 OnPropertyChanged(nameof(Title));
             }
             finally
@@ -898,6 +1198,7 @@ public partial class MainViewModel : ViewModelBase
             _projectFilePath = path;
             IsModified = false;
             App.SettingsService.AddRecentProject(path);
+            RefreshRecentProjects();
             OnPropertyChanged(nameof(Title));
         }
         catch (Exception ex)
@@ -957,8 +1258,7 @@ public partial class MainViewModel : ViewModelBase
         System.Diagnostics.Debug.WriteLine($"[MainViewModel] {title}: {message}");
         try
         {
-            var box = MessageBoxManager.GetMessageBoxStandard(title, message, ButtonEnum.Ok, Icon.Error);
-            await box.ShowAsync();
+            await DialogService.Instance.ShowMessageAsync(title, message, AppDialogKind.Error, GetOwnerWindow());
         }
         catch
         {
@@ -972,6 +1272,27 @@ public partial class MainViewModel : ViewModelBase
             return desktop.MainWindow;
         return null;
     }
+}
+
+public sealed class KeyframeEntry
+{
+    public KeyframeEntry(double time) => Time = time;
+    public double Time { get; }
+    public string Label => $"{Time:0.00}s";
+}
+
+public sealed class RecentProjectEntry
+{
+    public RecentProjectEntry(string fullPath)
+    {
+        FullPath = fullPath;
+        FileName = Path.GetFileName(fullPath);
+        Folder = Path.GetDirectoryName(fullPath) ?? "";
+    }
+
+    public string FullPath { get; }
+    public string FileName { get; }
+    public string Folder { get; }
 }
 
 public enum GizmoMode
