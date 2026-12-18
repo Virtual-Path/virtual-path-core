@@ -12,13 +12,14 @@
         <opengl:Renderer x:Name="glRenderer1" />
 
         <!-- Perspective label (TL) -->
-        <Border x:Name="PerspectiveLabel" Background="#00000060" CornerRadius="6" Padding="8,3"
-                VerticalAlignment="Top" HorizontalAlignment="Left" Margin="8,6">
-            <TextBlock Text="Perspective" Foreground="{StaticResource TextSecondaryBrush}" FontSize="11" FontWeight="Medium"/>
+        <Border x:Name="PerspectiveLabel" Background="#99000000" CornerRadius="8" Padding="10,4"
+                BorderBrush="#28FFFFFF" BorderThickness="1"
+                VerticalAlignment="Top" HorizontalAlignment="Left" Margin="10,10">
+            <TextBlock Text="{DynamicResource ViewPerspective}" Foreground="{StaticResource TextPrimaryBrush}" FontSize="11" FontWeight="Medium"/>
         </Border>
 
         <!-- Quad viewport overlay grid -->
-        <Grid>
+        <Grid Margin="0">
             <Grid.RowDefinitions>
                 <RowDefinition Height="*"/>
                 <RowDefinition Height="*"/>
@@ -30,47 +31,49 @@
 
             <!-- Top label + close (TR) -->
             <Border x:Name="TopViewLabel" Grid.Row="0" Grid.Column="1" IsVisible="False"
-                    Background="#00000060" CornerRadius="6" Padding="8,3"
-                    VerticalAlignment="Top" HorizontalAlignment="Right" Margin="8,6">
+                    Background="#99000000" CornerRadius="8" Padding="10,4" BorderBrush="#28FFFFFF" BorderThickness="1"
+                    VerticalAlignment="Top" HorizontalAlignment="Right" Margin="10,10">
                 <StackPanel Orientation="Horizontal" Spacing="6">
-                    <TextBlock Text="Top" Foreground="{StaticResource TextSecondaryBrush}" FontSize="11" FontWeight="Medium"/>
-                    <Button Content="脳" FontSize="11" Padding="2,0" MinWidth="16" MinHeight="16"
+                    <TextBlock Text="{DynamicResource ViewTop}" Foreground="{StaticResource TextPrimaryBrush}" FontSize="11" FontWeight="Medium" VerticalAlignment="Center"/>
+                    <Button Content="×" FontSize="13" Padding="0" Width="18" Height="18" MinWidth="0" MinHeight="0"
                             Background="Transparent" BorderThickness="0"
-                            Foreground="{StaticResource TextTertiaryBrush}"
+                            Foreground="{StaticResource TextSecondaryBrush}"
                             Command="{Binding ToggleTopViewCommand}"/>
                 </StackPanel>
             </Border>
 
             <!-- Front label + close (BL) -->
             <Border x:Name="FrontViewLabel" Grid.Row="1" Grid.Column="0" IsVisible="False"
-                    Background="#00000060" CornerRadius="6" Padding="8,3"
-                    VerticalAlignment="Bottom" HorizontalAlignment="Left" Margin="8,6">
+                    Background="#99000000" CornerRadius="8" Padding="10,4" BorderBrush="#28FFFFFF" BorderThickness="1"
+                    VerticalAlignment="Bottom" HorizontalAlignment="Left" Margin="10,10">
                 <StackPanel Orientation="Horizontal" Spacing="6">
-                    <TextBlock Text="Front" Foreground="{StaticResource TextSecondaryBrush}" FontSize="11" FontWeight="Medium"/>
-                    <Button Content="脳" FontSize="11" Padding="2,0" MinWidth="16" MinHeight="16"
+                    <TextBlock Text="{DynamicResource ViewFront}" Foreground="{StaticResource TextPrimaryBrush}" FontSize="11" FontWeight="Medium" VerticalAlignment="Center"/>
+                    <Button Content="×" FontSize="13" Padding="0" Width="18" Height="18" MinWidth="0" MinHeight="0"
                             Background="Transparent" BorderThickness="0"
-                            Foreground="{StaticResource TextTertiaryBrush}"
+                            Foreground="{StaticResource TextSecondaryBrush}"
                             Command="{Binding ToggleFrontViewCommand}"/>
                 </StackPanel>
             </Border>
 
             <!-- Right label + close (BR) -->
             <Border x:Name="RightViewLabel" Grid.Row="1" Grid.Column="1" IsVisible="False"
-                    Background="#00000060" CornerRadius="6" Padding="8,3"
-                    VerticalAlignment="Bottom" HorizontalAlignment="Right" Margin="8,6">
+                    Background="#99000000" CornerRadius="8" Padding="10,4" BorderBrush="#28FFFFFF" BorderThickness="1"
+                    VerticalAlignment="Bottom" HorizontalAlignment="Right" Margin="10,10">
                 <StackPanel Orientation="Horizontal" Spacing="6">
-                    <TextBlock Text="Right" Foreground="{StaticResource TextSecondaryBrush}" FontSize="11" FontWeight="Medium"/>
-                    <Button Content="脳" FontSize="11" Padding="2,0" MinWidth="16" MinHeight="16"
+                    <TextBlock Text="{DynamicResource ViewRight}" Foreground="{StaticResource TextPrimaryBrush}" FontSize="11" FontWeight="Medium" VerticalAlignment="Center"/>
+                    <Button Content="×" FontSize="13" Padding="0" Width="18" Height="18" MinWidth="0" MinHeight="0"
                             Background="Transparent" BorderThickness="0"
-                            Foreground="{StaticResource TextTertiaryBrush}"
+                            Foreground="{StaticResource TextSecondaryBrush}"
                             Command="{Binding ToggleRightViewCommand}"/>
                 </StackPanel>
             </Border>
         </Grid>
 
         <!-- Info -->
-        <StackPanel VerticalAlignment="Bottom" HorizontalAlignment="Center" Margin="0,0,0,8" Spacing="2" Opacity="0.3">
-            <TextBlock Foreground="{StaticResource TextSecondaryBrush}" FontSize="10" Text="Orbit: Left-drag 路 Zoom: Scroll 路 Frame: F" HorizontalAlignment="Center"/>
-        </StackPanel>
+        <Border VerticalAlignment="Bottom" HorizontalAlignment="Center" Margin="0,0,0,12" Padding="10,5"
+                CornerRadius="12" Background="#99000000">
+            <TextBlock Foreground="{StaticResource TextSecondaryBrush}" FontSize="10"
+                       Text="{DynamicResource ViewHint}" HorizontalAlignment="Center"/>
+        </Border>
     </Grid>
 </UserControl>

@@ -1,0 +1,231 @@
+<ResourceDictionary xmlns="https://github.com/avaloniaui"
+                    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+    <!-- 应用 / 窗口 -->
+    <x:String x:Key="AppTitle">虚拟路径核心引擎</x:String>
+    <x:String x:Key="Tagline">工业 3D 场景工作台</x:String>
+    <x:String x:Key="WindowMinimize">最小化</x:String>
+    <x:String x:Key="WindowMaximize">最大化</x:String>
+    <x:String x:Key="WindowRestore">还原</x:String>
+    <x:String x:Key="WindowClose">关闭</x:String>
+
+    <!-- 菜单 -->
+    <x:String x:Key="MenuFile">文件</x:String>
+    <x:String x:Key="MenuEdit">编辑</x:String>
+    <x:String x:Key="MenuScene">场景</x:String>
+    <x:String x:Key="MenuWindow">窗口</x:String>
+    <x:String x:Key="MenuNewProject">新建项目</x:String>
+    <x:String x:Key="MenuOpenProject">打开项目</x:String>
+    <x:String x:Key="MenuSaveProject">保存项目</x:String>
+    <x:String x:Key="MenuSaveAs">另存为...</x:String>
+    <x:String x:Key="MenuImportModel">导入模型</x:String>
+    <x:String x:Key="MenuExportModel">导出模型</x:String>
+    <x:String x:Key="MenuExportDepth">导出深度图...</x:String>
+    <x:String x:Key="MenuExportIntrinsics">导出相机内参...</x:String>
+    <x:String x:Key="MenuExportVision">导出 Vision 数据包...</x:String>
+    <x:String x:Key="MenuVirtualCamera">虚拟相机...</x:String>
+    <x:String x:Key="MenuExit">退出</x:String>
+    <x:String x:Key="MenuUndo">撤销</x:String>
+    <x:String x:Key="MenuRedo">重做</x:String>
+    <x:String x:Key="MenuAddCube">立方体</x:String>
+    <x:String x:Key="MenuAddSphere">球体</x:String>
+    <x:String x:Key="MenuAddCylinder">圆柱体</x:String>
+    <x:String x:Key="MenuAddCone">圆锥体</x:String>
+    <x:String x:Key="MenuAddTorus">圆环体</x:String>
+    <x:String x:Key="MenuAddDirectionalLight">平行光</x:String>
+    <x:String x:Key="MenuAddPointLight">点光源</x:String>
+    <x:String x:Key="MenuDeleteSelected">删除选中对象</x:String>
+    <x:String x:Key="MenuClearScene">清空场景</x:String>
+    <x:String x:Key="MenuGenerateIndustrial">生成工业场景...</x:String>
+    <x:String x:Key="MenuToggleScenePanel">显示/隐藏场景面板</x:String>
+    <x:String x:Key="MenuToggleInspectorPanel">显示/隐藏属性面板</x:String>
+    <x:String x:Key="MenuSettings">设置...</x:String>
+
+    <!-- 工具栏 -->
+    <x:String x:Key="ToolUndo">撤销</x:String>
+    <x:String x:Key="ToolRedo">重做</x:String>
+    <x:String x:Key="ToolMove">移动</x:String>
+    <x:String x:Key="ToolRotate">旋转</x:String>
+    <x:String x:Key="ToolScale">缩放</x:String>
+    <x:String x:Key="ToolFrame">聚焦</x:String>
+    <x:String x:Key="ToolReset">复位</x:String>
+    <x:String x:Key="ToolTop">俯视</x:String>
+    <x:String x:Key="ToolFront">前视</x:String>
+    <x:String x:Key="ToolRight">右视</x:String>
+    <x:String x:Key="ToolAddPrimitive">+ 图元</x:String>
+    <x:String x:Key="ToolAddLight">+ 光源</x:String>
+    <x:String x:Key="ToolAddKey">添加关键帧</x:String>
+    <x:String x:Key="ToolPlay">播放</x:String>
+    <x:String x:Key="ToolPause">暂停</x:String>
+    <x:String x:Key="ToolStop">停止</x:String>
+    <x:String x:Key="ToolIndustrialScene">工业场景</x:String>
+    <x:String x:Key="ToolVirtualCamera">虚拟相机</x:String>
+    <x:String x:Key="ToolExportVision">导出 Vision</x:String>
+    <x:String x:Key="ToolScene">场景</x:String>
+    <x:String x:Key="ToolInspector">属性</x:String>
+    <x:String x:Key="ToolSettings">设置</x:String>
+    <x:String x:Key="TipUndo">撤销 (Ctrl+Z)</x:String>
+    <x:String x:Key="TipRedo">重做 (Ctrl+Y)</x:String>
+    <x:String x:Key="TipMove">平移操纵器</x:String>
+    <x:String x:Key="TipRotate">旋转操纵器</x:String>
+    <x:String x:Key="TipScale">缩放操纵器</x:String>
+    <x:String x:Key="TipFrame">聚焦选中对象 (F)</x:String>
+    <x:String x:Key="TipReset">复位相机</x:String>
+    <x:String x:Key="TipTop">切换俯视正交视口</x:String>
+    <x:String x:Key="TipFront">切换前视正交视口</x:String>
+    <x:String x:Key="TipRight">切换右视正交视口</x:String>
+    <x:String x:Key="TipIndustrial">生成程序化工业场景</x:String>
+    <x:String x:Key="TipVirtualCamera">深度/彩色/内参导出与端点信息</x:String>
+    <x:String x:Key="TipExportVision">导出深度、彩色、内参、标注和点云供 virtual-path-vision 使用</x:String>
+    <x:String x:Key="TipScenePane">显示/隐藏场景层级面板</x:String>
+    <x:String x:Key="TipInspectorPane">显示/隐藏属性面板</x:String>
+    <x:String x:Key="TipExpandAll">全部展开</x:String>
+    <x:String x:Key="TipCollapseAll">全部折叠</x:String>
+
+    <!-- 场景 / 属性面板 -->
+    <x:String x:Key="SceneHeader">场景</x:String>
+    <x:String x:Key="InspectorHeader">属性</x:String>
+    <x:String x:Key="SearchWatermark">搜索对象...</x:String>
+    <x:String x:Key="BtnDuplicate">复制</x:String>
+    <x:String x:Key="BtnDelete">删除</x:String>
+    <x:String x:Key="InitEngine">正在初始化 3D 引擎...</x:String>
+    <x:String x:Key="GroupTransform">位置变换</x:String>
+    <x:String x:Key="GroupRotation">旋转（度）</x:String>
+    <x:String x:Key="GroupScale">缩放</x:String>
+    <x:String x:Key="GroupMaterial">材质</x:String>
+    <x:String x:Key="GroupAlbedo">基础颜色</x:String>
+    <x:String x:Key="GroupLight">光源</x:String>
+    <x:String x:Key="LabelMetallic">金属度</x:String>
+    <x:String x:Key="LabelRoughness">粗糙度</x:String>
+    <x:String x:Key="BtnAlbedoMap">基础色贴图</x:String>
+    <x:String x:Key="BtnNormalMap">法线贴图</x:String>
+    <x:String x:Key="LabelIntensity">强度</x:String>
+    <x:String x:Key="EmptyNothingSelected">未选中对象</x:String>
+    <x:String x:Key="EmptyHint">在场景树中选择一个对象，即可编辑其位置、材质和光源。</x:String>
+    <x:String x:Key="QuickStart">快速开始</x:String>
+    <x:String x:Key="QuickIndustrial">生成工业场景...</x:String>
+    <x:String x:Key="QuickVirtualCamera">打开虚拟相机...</x:String>
+    <x:String x:Key="QuickExportVision">导出 Vision 数据包...</x:String>
+    <x:String x:Key="ShowGrid">显示网格</x:String>
+    <x:String x:Key="ClearScene">清空场景</x:String>
+    <x:String x:Key="LabelMSAA">抗锯齿</x:String>
+    <x:String x:Key="Hotkeys">Ctrl+S 保存 · F 聚焦 · Del 删除</x:String>
+
+    <!-- 视口 -->
+    <x:String x:Key="ViewPerspective">透视</x:String>
+    <x:String x:Key="ViewTop">俯视</x:String>
+    <x:String x:Key="ViewFront">前视</x:String>
+    <x:String x:Key="ViewRight">右视</x:String>
+    <x:String x:Key="ViewHint">旋转：左键拖动 · 缩放：滚轮 · 平移：右键拖动 · 聚焦：F</x:String>
+
+    <!-- 启动 -->
+    <x:String x:Key="StartInitializing">正在初始化...</x:String>
+    <x:String x:Key="StartLoadingSettings">正在加载设置...</x:String>
+    <x:String x:Key="StartInitServices">正在初始化服务...</x:String>
+    <x:String x:Key="StartEngine">正在启动 3D 引擎...</x:String>
+    <x:String x:Key="StartBuildingScene">正在构建场景...</x:String>
+    <x:String x:Key="StartReady">就绪！</x:String>
+
+    <!-- 虚拟相机窗口 -->
+    <x:String x:Key="VcTitle">虚拟相机</x:String>
+    <x:String x:Key="VcSubtitle">查看当前编辑器视口或 headless CameraBridge 服务的深度图、彩色图和相机内参。</x:String>
+    <x:String x:Key="VcEndpointsHeader">HEADLESS CAMERABRIDGE 端点</x:String>
+    <x:String x:Key="VcBaseUrl">服务地址</x:String>
+    <x:String x:Key="VcCopyEndpoints">复制端点</x:String>
+    <x:String x:Key="VcCopyRunCommand">复制启动命令</x:String>
+    <x:String x:Key="VcCaptureHeader">当前编辑器视口捕获</x:String>
+    <x:String x:Key="VcRefresh">刷新</x:String>
+    <x:String x:Key="VcExportDepth">导出深度图（.png，16-bit 毫米）...</x:String>
+    <x:String x:Key="VcExportIntrinsics">导出内参（.json）...</x:String>
+    <x:String x:Key="VcDepthHint">导出的深度为相机坐标系 Z 值（毫米，0 表示背景/无效），与当前视口画面和相机内参逐像素对齐。</x:String>
+    <x:String x:Key="VcClose">关闭</x:String>
+    <x:String x:Key="VcEpMjpeg">MJPEG RGB 视频流</x:String>
+    <x:String x:Key="VcEpDepth">深度图（PNG16）</x:String>
+    <x:String x:Key="VcEpRgb">彩色帧</x:String>
+    <x:String x:Key="VcEpIntrinsics">内参（JSON）</x:String>
+    <x:String x:Key="VcNotReady">视口尚未就绪，请打开场景并等待首帧渲染完成。</x:String>
+    <x:String x:Key="VcResolution">分辨率</x:String>
+    <x:String x:Key="VcRefreshed">视口捕获已刷新。</x:String>
+    <x:String x:Key="VcEndpointsCopied">端点已复制到剪贴板。</x:String>
+    <x:String x:Key="VcRunCopied">启动命令已复制到剪贴板。</x:String>
+    <x:String x:Key="VcParseError">已捕获画面，但内参 JSON 解析失败：</x:String>
+    <x:String x:Key="VcReading">正在读取视口...</x:String>
+
+    <!-- 工业场景窗口 -->
+    <x:String x:Key="IsTitle">工业场景生成器</x:String>
+    <x:String x:Key="IsSubtitle">在编辑器中生成程序化工业 3D 场景。生成后的每个对象都可以选中、编辑、调整位姿，并导出给 virtual-path-vision。</x:String>
+    <x:String x:Key="IsOptionsHeader">场景选项</x:String>
+    <x:String x:Key="IsSceneType">场景类型</x:String>
+    <x:String x:Key="IsRandomSeed">随机种子</x:String>
+    <x:String x:Key="IsWorkpieceCount">工件数量</x:String>
+    <x:String x:Key="IsAnomalies">异常</x:String>
+    <x:String x:Key="IsIncludeDefects">包含缺陷/异常对象</x:String>
+    <x:String x:Key="IsGenerate">生成到编辑器</x:String>
+    <x:String x:Key="IsExportVision">导出 Vision 数据包...</x:String>
+    <x:String x:Key="IsExportHint">Vision 数据包会在所选目录写入 depth.png（16-bit 毫米）、rgb.png、intrinsics.json、instances.json（对象标注及变换）、manifest.json 和 pointcloud.ply（带颜色点云，毫米）。导出前可在场景树/属性面板中编辑生成的对象。</x:String>
+    <x:String x:Key="IsTypesHeader">场景类型说明</x:String>
+    <x:String x:Key="IsTypesText">Inspection Line 检测产线 - 传送带、龙门架、工件及缺陷件&#x0a;Bin Picking 无序抓取 - 料框内随机散落的轴类、块类、球类零件&#x0a;Palletizing 码垛 - 托盘及堆叠纸箱，可选倾斜异常箱&#x0a;Assembly 装配 - 夹具底板、定位销、支架及可选错位垫块&#x0a;Measurement 测量 - 花岗岩平台、台阶量块、销、凸台及异常凸起&#x0a;Surface Defect 表面缺陷 - 金属检测平板上的划痕、凹坑和污渍</x:String>
+    <x:String x:Key="IsClose">关闭</x:String>
+    <x:String x:Key="IsTypeInspection">检测产线（传送带 + 工件）</x:String>
+    <x:String x:Key="IsTypeBinPicking">无序抓取（料框散乱零件）</x:String>
+    <x:String x:Key="IsTypePalletizing">码垛（托盘 + 纸箱堆叠）</x:String>
+    <x:String x:Key="IsTypeAssembly">装配（夹具 + 装配板 + 定位销）</x:String>
+    <x:String x:Key="IsTypeMeasurement">测量（台阶量块）</x:String>
+    <x:String x:Key="IsTypeSurfaceDefect">表面缺陷（划痕 / 凹坑 / 污渍）</x:String>
+    <x:String x:Key="IsGeneratedFormat">已生成 {0}：{1} 个对象（种子 {2}）。可在场景树/属性面板中编辑后导出给 Vision。</x:String>
+    <x:String x:Key="IsGenerateFailed">生成失败：</x:String>
+    <x:String x:Key="IsExportFailed">导出失败：</x:String>
+
+    <!-- 设置窗口 -->
+    <x:String x:Key="StTitle">设置</x:String>
+    <x:String x:Key="StSubtitle">应用偏好设置</x:String>
+    <x:String x:Key="StGeneralHeader">常规</x:String>
+    <x:String x:Key="StLanguage">界面语言</x:String>
+    <x:String x:Key="StMsaa">默认抗锯齿 MSAA</x:String>
+    <x:String x:Key="StShowGrid">启动时显示网格</x:String>
+    <x:String x:Key="StStorageHeader">存储</x:String>
+    <x:String x:Key="StSettingsPath">设置文件</x:String>
+    <x:String x:Key="StSave">保存</x:String>
+    <x:String x:Key="StCancel">取消</x:String>
+    <x:String x:Key="StLanguageEnglish">English</x:String>
+    <x:String x:Key="StLanguageChinese">简体中文</x:String>
+    <x:String x:Key="StSaved">设置已保存。</x:String>
+
+    <!-- ViewModel 状态 / 错误 -->
+    <x:String x:Key="VmUntitled">未命名</x:String>
+    <x:String x:Key="VmFramed">已聚焦：{0}</x:String>
+    <x:String x:Key="VmCameraReset">相机已复位</x:String>
+    <x:String x:Key="VmExported">已导出：{0}</x:String>
+    <x:String x:Key="VmGeneratedScene">已生成 {0}：{1} 个对象（种子 {2}）</x:String>
+    <x:String x:Key="VmDepthExported">已导出深度图：{0}（{1}x{2}，16-bit 毫米）</x:String>
+    <x:String x:Key="VmIntrinsicsExported">已导出内参：{0}</x:String>
+    <x:String x:Key="VmVisionExported">已导出 Vision 数据包：{0} 个文件 -> {1}</x:String>
+    <x:String x:Key="VmNoFrame">视口尚未渲染出画面。</x:String>
+    <x:String x:Key="VmExportDepthFailed">导出深度图失败</x:String>
+    <x:String x:Key="VmExportIntrinsicsFailed">导出内参失败</x:String>
+    <x:String x:Key="VmExportVisionFailed">导出 Vision 数据包失败</x:String>
+    <x:String x:Key="VmExportFailed">导出失败</x:String>
+    <x:String x:Key="VmImportFailed">导入失败</x:String>
+    <x:String x:Key="VmDiscardTitle">未保存的更改</x:String>
+    <x:String x:Key="VmDiscardMessage">继续之前是否保存当前项目的更改？</x:String>
+
+    <!-- 对话框与文件类型 -->
+    <x:String x:Key="DlgSelectAlbedo">选择反照率贴图</x:String>
+    <x:String x:Key="DlgSelectNormal">选择法线贴图</x:String>
+    <x:String x:Key="DlgImportModel">导入 3D 模型</x:String>
+    <x:String x:Key="DlgExportDepth">导出深度图</x:String>
+    <x:String x:Key="DlgExportIntrinsics">导出相机内参</x:String>
+    <x:String x:Key="DlgExportVision">导出 Vision 数据包</x:String>
+    <x:String x:Key="DlgExportVisionFolder">导出 Vision 数据包（深度、彩色、内参、实例、点云）</x:String>
+    <x:String x:Key="DlgExportModel">导出 3D 模型</x:String>
+    <x:String x:Key="DlgOpenProject">打开项目</x:String>
+    <x:String x:Key="DlgSaveProjectAs">项目另存为</x:String>
+    <x:String x:Key="FtImages">图像文件</x:String>
+    <x:String x:Key="FtModels">3D 模型文件</x:String>
+    <x:String x:Key="FtDepthPng">16 位 PNG 深度图（毫米）</x:String>
+    <x:String x:Key="FtIntrinsicsJson">相机内参 JSON</x:String>
+    <x:String x:Key="FtGlTF">glTF 模型</x:String>
+    <x:String x:Key="FtProject">Virtual Path 项目</x:String>
+    <x:String x:Key="ErrNoMeshes">文件中没有可渲染的网格。</x:String>
+    <x:String x:Key="ErrOpenProjectFailed">打开项目失败</x:String>
+    <x:String x:Key="ErrSaveProjectFailed">保存项目失败</x:String>
+</ResourceDictionary>

@@ -1,0 +1,81 @@
+<Window xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        x:Class="VirtualPathCore.Views.VirtualCameraWindow"
+        Title="{DynamicResource VcTitle}"
+        Width="640" Height="620"
+        MinWidth="540" MinHeight="520"
+        Background="{StaticResource WindowBgBrush}"
+        WindowStartupLocation="CenterOwner"
+        ExtendClientAreaToDecorationsHint="True"
+        ExtendClientAreaChromeHints="NoChrome"
+        ExtendClientAreaTitleBarHeightHint="-1"
+        Opened="OnWindowOpened">
+    <Grid RowDefinitions="Auto,*">
+        <Border Grid.Row="0" Background="{StaticResource PanelBgBrush}" BorderThickness="0,0,0,1" BorderBrush="{StaticResource DividerBrush}"
+                PointerPressed="OnTitleBarPressed">
+            <Grid ColumnDefinitions="*,Auto">
+                <StackPanel Grid.Column="0" Orientation="Horizontal" Spacing="8" Margin="12,0" VerticalAlignment="Center">
+                    <Image Source="avares://VirtualPathCore/Assets/Logo.png" Width="20" Height="20" Stretch="Uniform"/>
+                    <TextBlock Text="{DynamicResource VcTitle}" FontSize="12.5" FontWeight="SemiBold" Foreground="{StaticResource TextPrimaryBrush}" VerticalAlignment="Center"/>
+                </StackPanel>
+                <Button Grid.Column="1" Classes="titlebar-btn close" Content="×" Click="OnClose" Height="38" Width="42" ToolTip.Tip="{DynamicResource WindowClose}"/>
+            </Grid>
+        </Border>
+        <ScrollViewer Grid.Row="1" HorizontalScrollBarVisibility="Disabled">
+            <Border Padding="20">
+        <StackPanel Spacing="14">
+            <StackPanel Spacing="4">
+                <TextBlock Text="{DynamicResource VcTitle}" FontSize="20" FontWeight="SemiBold" Foreground="{StaticResource TextPrimaryBrush}"/>
+                <TextBlock Text="{DynamicResource VcSubtitle}"
+                           FontSize="12" Foreground="{StaticResource TextTertiaryBrush}" TextWrapping="Wrap"/>
+            </StackPanel>
+
+            <!-- Headless CameraBridge endpoints -->
+            <Border Background="{StaticResource CardBgBrush}" BorderBrush="{StaticResource BorderBrush}" BorderThickness="1" CornerRadius="8" Padding="14">
+                <StackPanel Spacing="8">
+                    <TextBlock Text="{DynamicResource VcEndpointsHeader}" FontSize="10" FontWeight="Bold" Foreground="{StaticResource TextTertiaryBrush}" LetterSpacing="0.8"/>
+                    <Grid ColumnDefinitions="Auto,*" RowDefinitions="Auto" ColumnSpacing="8">
+                        <TextBlock Grid.Column="0" Text="{DynamicResource VcBaseUrl}" FontSize="11" Foreground="{StaticResource TextSecondaryBrush}" VerticalAlignment="Center"/>
+                        <TextBox x:Name="BaseUrlBox" Grid.Column="1" Text="http://127.0.0.1:8080" FontSize="12" TextChanged="OnBaseUrlChanged"/>
+                    </Grid>
+                    <Border Background="{StaticResource InputBgBrush}" BorderBrush="{StaticResource BorderBrush}" BorderThickness="1" CornerRadius="6" Padding="10">
+                        <TextBlock x:Name="EndpointsText" FontFamily="Consolas" FontSize="11.5" Foreground="{StaticResource TextSecondaryBrush}" TextWrapping="Wrap"/>
+                    </Border>
+                    <WrapPanel>
+                        <Button Content="{DynamicResource VcCopyEndpoints}" Click="OnCopyEndpoints" Height="28" FontSize="11" Padding="12,0" Margin="0,0,8,0"/>
+                        <Button Content="{DynamicResource VcCopyRunCommand}" Click="OnCopyRunCommand" Height="28" FontSize="11" Padding="12,0"/>
+                    </WrapPanel>
+                    <TextBlock x:Name="RunCommandText" FontFamily="Consolas" FontSize="11" Foreground="{StaticResource TextTertiaryBrush}" TextWrapping="Wrap"
+                               Text="dotnet run --project VirtualPathCore.CameraBridge -- --serve --port 8080"/>
+                    <TextBlock x:Name="StatusText" FontSize="11" Foreground="{StaticResource AccentGreenBrush}" Text=""/>
+                </StackPanel>
+            </Border>
+
+            <!-- Current editor viewport capture -->
+            <Border Background="{StaticResource CardBgBrush}" BorderBrush="{StaticResource BorderBrush}" BorderThickness="1" CornerRadius="8" Padding="14">
+                <StackPanel Spacing="8">
+                    <Grid ColumnDefinitions="*,Auto">
+                        <TextBlock Grid.Column="0" Text="{DynamicResource VcCaptureHeader}" FontSize="10" FontWeight="Bold" Foreground="{StaticResource TextTertiaryBrush}" LetterSpacing="0.8" VerticalAlignment="Center"/>
+                        <Button Grid.Column="1" Content="{DynamicResource VcRefresh}" Click="OnRefresh" Height="24" FontSize="10" Padding="10,0"/>
+                    </Grid>
+                    <TextBlock x:Name="CaptureSummaryText" FontSize="12" Foreground="{StaticResource TextSecondaryBrush}" TextWrapping="Wrap" Text="{DynamicResource VcReading}"/>
+                    <Border Background="{StaticResource InputBgBrush}" BorderBrush="{StaticResource BorderBrush}" BorderThickness="1" CornerRadius="6" Padding="10">
+                        <TextBox x:Name="IntrinsicsPreview" IsReadOnly="True" AcceptsReturn="True" TextWrapping="Wrap"
+                                 Background="Transparent" BorderThickness="0" FontFamily="Consolas" FontSize="11"
+                                 Foreground="{StaticResource TextSecondaryBrush}" MaxHeight="150" MinHeight="90"/>
+                    </Border>
+                    <WrapPanel>
+                        <Button x:Name="ExportDepthButton" Content="{DynamicResource VcExportDepth}" Click="OnExportDepth" Height="30" FontSize="11" Padding="12,0" Margin="0,0,8,4"/>
+                        <Button x:Name="ExportIntrinsicsButton" Content="{DynamicResource VcExportIntrinsics}" Click="OnExportIntrinsics" Height="30" FontSize="11" Padding="12,0" Margin="0,0,8,4"/>
+                    </WrapPanel>
+                    <TextBlock FontSize="11" Foreground="{StaticResource TextTertiaryBrush}" TextWrapping="Wrap"
+                               Text="{DynamicResource VcDepthHint}"/>
+                </StackPanel>
+            </Border>
+
+            <Button Content="{DynamicResource VcClose}" Click="OnClose" HorizontalAlignment="Right" Height="30" FontSize="11" Padding="18,0"/>
+        </StackPanel>
+            </Border>
+    </ScrollViewer>
+    </Grid>
+</Window>

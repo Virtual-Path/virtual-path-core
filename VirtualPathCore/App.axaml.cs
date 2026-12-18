@@ -22,6 +22,8 @@ public class App : Application
     {
         if (ApplicationLifetime is IClassicDesktopStyleApplicationLifetime desktop)
         {
+            SettingsService.Load();
+            LocalizationService.Instance.InitializeFromSettings();
             var startup = new StartupWindow();
             startup.Show();
 
@@ -33,11 +35,11 @@ public class App : Application
 
     private static async Task InitializeAsync(StartupWindow startup, IClassicDesktopStyleApplicationLifetime desktop)
     {
-        startup.ReportProgress("Loading settings...", 0.05);
-        SettingsService.Load();
+        var L = LocalizationService.Instance;
+        startup.ReportProgress(L["StartLoadingSettings"], 0.05);
         await YieldUI();
 
-        startup.ReportProgress("Initializing services...", 0.15);
+        startup.ReportProgress(L["StartInitServices"], 0.15);
         var sceneService = new SceneService();
         var mainWindow = new MainWindow();
         mainWindow.DataContext = new ViewModels.MainViewModel(sceneService);
@@ -49,7 +51,7 @@ public class App : Application
             tcs.TrySetResult();
         });
 
-        startup.ReportProgress("Starting 3D engine...", 0.30);
+        startup.ReportProgress(L["StartEngine"], 0.30);
         mainWindow.Show();
         await YieldUI();
 
@@ -60,10 +62,10 @@ public class App : Application
         if (completed != tcs.Task)
             System.Diagnostics.Debug.WriteLine("[App] Renderer initialization timed out; continuing with the window visible.");
 
-        startup.ReportProgress("Building scene...", 0.80);
+        startup.ReportProgress(L["StartBuildingScene"], 0.80);
         await YieldUI();
 
-        startup.ReportProgress("Ready!", 1.0);
+        startup.ReportProgress(L["StartReady"], 1.0);
         await YieldUI();
 
         desktop.MainWindow = mainWindow;

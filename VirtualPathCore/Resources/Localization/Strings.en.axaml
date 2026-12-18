@@ -1,0 +1,231 @@
+<ResourceDictionary xmlns="https://github.com/avaloniaui"
+                    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+    <!-- App / window -->
+    <x:String x:Key="AppTitle">Virtual Path Core</x:String>
+    <x:String x:Key="Tagline">3D Industrial Scene Studio</x:String>
+    <x:String x:Key="WindowMinimize">Minimize</x:String>
+    <x:String x:Key="WindowMaximize">Maximize</x:String>
+    <x:String x:Key="WindowRestore">Restore</x:String>
+    <x:String x:Key="WindowClose">Close</x:String>
+
+    <!-- Menus -->
+    <x:String x:Key="MenuFile">File</x:String>
+    <x:String x:Key="MenuEdit">Edit</x:String>
+    <x:String x:Key="MenuScene">Scene</x:String>
+    <x:String x:Key="MenuWindow">Window</x:String>
+    <x:String x:Key="MenuNewProject">New Project</x:String>
+    <x:String x:Key="MenuOpenProject">Open Project</x:String>
+    <x:String x:Key="MenuSaveProject">Save Project</x:String>
+    <x:String x:Key="MenuSaveAs">Save As...</x:String>
+    <x:String x:Key="MenuImportModel">Import Model</x:String>
+    <x:String x:Key="MenuExportModel">Export Model</x:String>
+    <x:String x:Key="MenuExportDepth">Export Depth Map...</x:String>
+    <x:String x:Key="MenuExportIntrinsics">Export Camera Intrinsics...</x:String>
+    <x:String x:Key="MenuExportVision">Export Vision Package...</x:String>
+    <x:String x:Key="MenuVirtualCamera">Virtual Camera...</x:String>
+    <x:String x:Key="MenuExit">Exit</x:String>
+    <x:String x:Key="MenuUndo">Undo</x:String>
+    <x:String x:Key="MenuRedo">Redo</x:String>
+    <x:String x:Key="MenuAddCube">Cube</x:String>
+    <x:String x:Key="MenuAddSphere">Sphere</x:String>
+    <x:String x:Key="MenuAddCylinder">Cylinder</x:String>
+    <x:String x:Key="MenuAddCone">Cone</x:String>
+    <x:String x:Key="MenuAddTorus">Torus</x:String>
+    <x:String x:Key="MenuAddDirectionalLight">Directional Light</x:String>
+    <x:String x:Key="MenuAddPointLight">Point Light</x:String>
+    <x:String x:Key="MenuDeleteSelected">Delete Selected</x:String>
+    <x:String x:Key="MenuClearScene">Clear Scene</x:String>
+    <x:String x:Key="MenuGenerateIndustrial">Generate Industrial Scene...</x:String>
+    <x:String x:Key="MenuToggleScenePanel">Toggle Scene Panel</x:String>
+    <x:String x:Key="MenuToggleInspectorPanel">Toggle Inspector Panel</x:String>
+    <x:String x:Key="MenuSettings">Settings...</x:String>
+
+    <!-- Toolbar -->
+    <x:String x:Key="ToolUndo">Undo</x:String>
+    <x:String x:Key="ToolRedo">Redo</x:String>
+    <x:String x:Key="ToolMove">Move</x:String>
+    <x:String x:Key="ToolRotate">Rotate</x:String>
+    <x:String x:Key="ToolScale">Scale</x:String>
+    <x:String x:Key="ToolFrame">Frame</x:String>
+    <x:String x:Key="ToolReset">Reset</x:String>
+    <x:String x:Key="ToolTop">Top</x:String>
+    <x:String x:Key="ToolFront">Front</x:String>
+    <x:String x:Key="ToolRight">Right</x:String>
+    <x:String x:Key="ToolAddPrimitive">+ Primitive</x:String>
+    <x:String x:Key="ToolAddLight">+ Light</x:String>
+    <x:String x:Key="ToolAddKey">Add Key</x:String>
+    <x:String x:Key="ToolPlay">Play</x:String>
+    <x:String x:Key="ToolPause">Pause</x:String>
+    <x:String x:Key="ToolStop">Stop</x:String>
+    <x:String x:Key="ToolIndustrialScene">Industrial Scene</x:String>
+    <x:String x:Key="ToolVirtualCamera">Virtual Camera</x:String>
+    <x:String x:Key="ToolExportVision">Export Vision</x:String>
+    <x:String x:Key="ToolScene">Scene</x:String>
+    <x:String x:Key="ToolInspector">Inspector</x:String>
+    <x:String x:Key="ToolSettings">Settings</x:String>
+    <x:String x:Key="TipUndo">Undo (Ctrl+Z)</x:String>
+    <x:String x:Key="TipRedo">Redo (Ctrl+Y)</x:String>
+    <x:String x:Key="TipMove">Translate gizmo</x:String>
+    <x:String x:Key="TipRotate">Rotate gizmo</x:String>
+    <x:String x:Key="TipScale">Scale gizmo</x:String>
+    <x:String x:Key="TipFrame">Frame selected object (F)</x:String>
+    <x:String x:Key="TipReset">Reset camera</x:String>
+    <x:String x:Key="TipTop">Toggle top orthographic viewport</x:String>
+    <x:String x:Key="TipFront">Toggle front orthographic viewport</x:String>
+    <x:String x:Key="TipRight">Toggle right orthographic viewport</x:String>
+    <x:String x:Key="TipIndustrial">Generate a procedural industrial scene</x:String>
+    <x:String x:Key="TipVirtualCamera">Depth / RGB / intrinsics export and endpoints</x:String>
+    <x:String x:Key="TipExportVision">Export depth, RGB, intrinsics, labels and point cloud for virtual-path-vision</x:String>
+    <x:String x:Key="TipScenePane">Show / hide scene hierarchy</x:String>
+    <x:String x:Key="TipInspectorPane">Show / hide inspector panel</x:String>
+    <x:String x:Key="TipExpandAll">Expand all</x:String>
+    <x:String x:Key="TipCollapseAll">Collapse all</x:String>
+
+    <!-- Scene / Inspector -->
+    <x:String x:Key="SceneHeader">SCENE</x:String>
+    <x:String x:Key="InspectorHeader">INSPECTOR</x:String>
+    <x:String x:Key="SearchWatermark">Search objects...</x:String>
+    <x:String x:Key="BtnDuplicate">Duplicate</x:String>
+    <x:String x:Key="BtnDelete">Delete</x:String>
+    <x:String x:Key="InitEngine">Initializing 3D engine...</x:String>
+    <x:String x:Key="GroupTransform">TRANSFORM</x:String>
+    <x:String x:Key="GroupRotation">ROTATION (DEG)</x:String>
+    <x:String x:Key="GroupScale">SCALE</x:String>
+    <x:String x:Key="GroupMaterial">MATERIAL</x:String>
+    <x:String x:Key="GroupAlbedo">ALBEDO</x:String>
+    <x:String x:Key="GroupLight">LIGHT</x:String>
+    <x:String x:Key="LabelMetallic">Metallic</x:String>
+    <x:String x:Key="LabelRoughness">Roughness</x:String>
+    <x:String x:Key="BtnAlbedoMap">Albedo Map</x:String>
+    <x:String x:Key="BtnNormalMap">Normal Map</x:String>
+    <x:String x:Key="LabelIntensity">Intensity</x:String>
+    <x:String x:Key="EmptyNothingSelected">Nothing selected</x:String>
+    <x:String x:Key="EmptyHint">Select an object in the scene tree to edit its transform, material and light.</x:String>
+    <x:String x:Key="QuickStart">QUICK START</x:String>
+    <x:String x:Key="QuickIndustrial">Generate Industrial Scene...</x:String>
+    <x:String x:Key="QuickVirtualCamera">Open Virtual Camera...</x:String>
+    <x:String x:Key="QuickExportVision">Export Vision Package...</x:String>
+    <x:String x:Key="ShowGrid">Show grid</x:String>
+    <x:String x:Key="ClearScene">Clear Scene</x:String>
+    <x:String x:Key="LabelMSAA">MSAA</x:String>
+    <x:String x:Key="Hotkeys">Ctrl+S Save · F Frame · Del Delete</x:String>
+
+    <!-- Viewport -->
+    <x:String x:Key="ViewPerspective">Perspective</x:String>
+    <x:String x:Key="ViewTop">Top</x:String>
+    <x:String x:Key="ViewFront">Front</x:String>
+    <x:String x:Key="ViewRight">Right</x:String>
+    <x:String x:Key="ViewHint">Orbit: Left-drag · Zoom: Scroll · Pan: Right-drag · Frame: F</x:String>
+
+    <!-- Startup -->
+    <x:String x:Key="StartInitializing">Initializing...</x:String>
+    <x:String x:Key="StartLoadingSettings">Loading settings...</x:String>
+    <x:String x:Key="StartInitServices">Initializing services...</x:String>
+    <x:String x:Key="StartEngine">Starting 3D engine...</x:String>
+    <x:String x:Key="StartBuildingScene">Building scene...</x:String>
+    <x:String x:Key="StartReady">Ready!</x:String>
+
+    <!-- Virtual Camera window -->
+    <x:String x:Key="VcTitle">Virtual Camera</x:String>
+    <x:String x:Key="VcSubtitle">Depth map, colour frame and camera intrinsics from this editor viewport or the headless CameraBridge server.</x:String>
+    <x:String x:Key="VcEndpointsHeader">HEADLESS CAMERABRIDGE ENDPOINTS</x:String>
+    <x:String x:Key="VcBaseUrl">Base URL</x:String>
+    <x:String x:Key="VcCopyEndpoints">Copy endpoints</x:String>
+    <x:String x:Key="VcCopyRunCommand">Copy run command</x:String>
+    <x:String x:Key="VcCaptureHeader">CURRENT EDITOR VIEWPORT CAPTURE</x:String>
+    <x:String x:Key="VcRefresh">Refresh</x:String>
+    <x:String x:Key="VcExportDepth">Export Depth Map (.png, 16-bit mm)...</x:String>
+    <x:String x:Key="VcExportIntrinsics">Export Intrinsics (.json)...</x:String>
+    <x:String x:Key="VcDepthHint">The exported depth uses camera Z in millimetres (0 = background/invalid), pixel-aligned with the current viewport framing and intrinsics.</x:String>
+    <x:String x:Key="VcClose">Close</x:String>
+    <x:String x:Key="VcEpMjpeg">MJPEG RGB stream</x:String>
+    <x:String x:Key="VcEpDepth">Depth map (PNG16)</x:String>
+    <x:String x:Key="VcEpRgb">Colour frame</x:String>
+    <x:String x:Key="VcEpIntrinsics">Intrinsics (JSON)</x:String>
+    <x:String x:Key="VcNotReady">Viewport is not ready yet. Open a scene and wait for the first frame to render.</x:String>
+    <x:String x:Key="VcResolution">Resolution</x:String>
+    <x:String x:Key="VcRefreshed">Viewport capture refreshed.</x:String>
+    <x:String x:Key="VcEndpointsCopied">Endpoints copied to clipboard.</x:String>
+    <x:String x:Key="VcRunCopied">Run command copied to clipboard.</x:String>
+    <x:String x:Key="VcParseError">Capture available but intrinsics JSON could not be parsed: </x:String>
+    <x:String x:Key="VcReading">Reading viewport...</x:String>
+
+    <!-- Industrial Scene window -->
+    <x:String x:Key="IsTitle">Industrial Scene Generator</x:String>
+    <x:String x:Key="IsSubtitle">Generate a procedural industrial 3D scene into the editor. After generation every object can be selected, edited, re-posed and exported for virtual-path-vision.</x:String>
+    <x:String x:Key="IsOptionsHeader">SCENE OPTIONS</x:String>
+    <x:String x:Key="IsSceneType">Scene type</x:String>
+    <x:String x:Key="IsRandomSeed">Random seed</x:String>
+    <x:String x:Key="IsWorkpieceCount">Workpiece count</x:String>
+    <x:String x:Key="IsAnomalies">Anomalies</x:String>
+    <x:String x:Key="IsIncludeDefects">Include defects / anomalies</x:String>
+    <x:String x:Key="IsGenerate">Generate into editor</x:String>
+    <x:String x:Key="IsExportVision">Export Vision Package...</x:String>
+    <x:String x:Key="IsExportHint">Vision Package exports depth.png (16-bit mm), rgb.png, intrinsics.json, instances.json (object labels + transforms), manifest.json and pointcloud.ply (coloured, millimetres) into the selected folder. Edit the generated objects in the Scene tree / Properties panel before exporting.</x:String>
+    <x:String x:Key="IsTypesHeader">SCENE TYPES</x:String>
+    <x:String x:Key="IsTypesText">Inspection Line - conveyor, gantry, workpieces and defect item&#x0a;Bin Picking - open bin with randomly scattered shafts, blocks and balls&#x0a;Palletizing - pallet and stacked cartons with optional tilted carton&#x0a;Assembly - fixture plate, locator pins, bracket and optional misplaced spacer&#x0a;Measurement - granite plate with stepped gauge blocks, pin, boss and bump&#x0a;Surface Defect - metal test plate with scratches, pit and stain</x:String>
+    <x:String x:Key="IsClose">Close</x:String>
+    <x:String x:Key="IsTypeInspection">Inspection Line (conveyor + workpieces)</x:String>
+    <x:String x:Key="IsTypeBinPicking">Bin Picking (scattered parts in bin)</x:String>
+    <x:String x:Key="IsTypePalletizing">Palletizing (pallet + carton stack)</x:String>
+    <x:String x:Key="IsTypeAssembly">Assembly (fixture + plate + pins)</x:String>
+    <x:String x:Key="IsTypeMeasurement">Measurement (stepped gauge blocks)</x:String>
+    <x:String x:Key="IsTypeSurfaceDefect">Surface Defect (scratches / pit / stain)</x:String>
+    <x:String x:Key="IsGeneratedFormat">Generated {0}: {1} objects (seed {2}). Edit in the Scene tree / Properties panel, then export for Vision.</x:String>
+    <x:String x:Key="IsGenerateFailed">Generate failed: </x:String>
+    <x:String x:Key="IsExportFailed">Export failed: </x:String>
+
+    <!-- Settings window -->
+    <x:String x:Key="StTitle">Settings</x:String>
+    <x:String x:Key="StSubtitle">Application preferences</x:String>
+    <x:String x:Key="StGeneralHeader">GENERAL</x:String>
+    <x:String x:Key="StLanguage">Language</x:String>
+    <x:String x:Key="StMsaa">Default MSAA</x:String>
+    <x:String x:Key="StShowGrid">Show grid on startup</x:String>
+    <x:String x:Key="StStorageHeader">STORAGE</x:String>
+    <x:String x:Key="StSettingsPath">Settings file</x:String>
+    <x:String x:Key="StSave">Save</x:String>
+    <x:String x:Key="StCancel">Cancel</x:String>
+    <x:String x:Key="StLanguageEnglish">English</x:String>
+    <x:String x:Key="StLanguageChinese">简体中文</x:String>
+    <x:String x:Key="StSaved">Settings saved.</x:String>
+
+    <!-- ViewModel status / errors -->
+    <x:String x:Key="VmUntitled">Untitled</x:String>
+    <x:String x:Key="VmFramed">Framed: {0}</x:String>
+    <x:String x:Key="VmCameraReset">Camera reset</x:String>
+    <x:String x:Key="VmExported">Exported: {0}</x:String>
+    <x:String x:Key="VmGeneratedScene">Generated {0}: {1} objects (seed {2})</x:String>
+    <x:String x:Key="VmDepthExported">Depth exported: {0} ({1}x{2}, 16-bit mm)</x:String>
+    <x:String x:Key="VmIntrinsicsExported">Intrinsics exported: {0}</x:String>
+    <x:String x:Key="VmVisionExported">Vision package exported: {0} files -> {1}</x:String>
+    <x:String x:Key="VmNoFrame">The viewport has not rendered a frame yet.</x:String>
+    <x:String x:Key="VmExportDepthFailed">Export depth failed</x:String>
+    <x:String x:Key="VmExportIntrinsicsFailed">Export intrinsics failed</x:String>
+    <x:String x:Key="VmExportVisionFailed">Export Vision package failed</x:String>
+    <x:String x:Key="VmExportFailed">Export failed</x:String>
+    <x:String x:Key="VmImportFailed">Import failed</x:String>
+    <x:String x:Key="VmDiscardTitle">Unsaved Changes</x:String>
+    <x:String x:Key="VmDiscardMessage">Save changes to the current project before continuing?</x:String>
+
+    <!-- Dialogs and file types -->
+    <x:String x:Key="DlgSelectAlbedo">Select Albedo Map</x:String>
+    <x:String x:Key="DlgSelectNormal">Select Normal Map</x:String>
+    <x:String x:Key="DlgImportModel">Import 3D Model</x:String>
+    <x:String x:Key="DlgExportDepth">Export Depth Map</x:String>
+    <x:String x:Key="DlgExportIntrinsics">Export Camera Intrinsics</x:String>
+    <x:String x:Key="DlgExportVision">Export Vision Package</x:String>
+    <x:String x:Key="DlgExportVisionFolder">Export Vision Package (depth, rgb, intrinsics, instances, point cloud)</x:String>
+    <x:String x:Key="DlgExportModel">Export 3D Model</x:String>
+    <x:String x:Key="DlgOpenProject">Open Project</x:String>
+    <x:String x:Key="DlgSaveProjectAs">Save Project As</x:String>
+    <x:String x:Key="FtImages">Images</x:String>
+    <x:String x:Key="FtModels">3D Models</x:String>
+    <x:String x:Key="FtDepthPng">16-bit PNG depth map (mm)</x:String>
+    <x:String x:Key="FtIntrinsicsJson">Camera intrinsics JSON</x:String>
+    <x:String x:Key="FtGlTF">glTF</x:String>
+    <x:String x:Key="FtProject">Virtual Path Project</x:String>
+    <x:String x:Key="ErrNoMeshes">The file contains no renderable meshes.</x:String>
+    <x:String x:Key="ErrOpenProjectFailed">Open project failed</x:String>
+    <x:String x:Key="ErrSaveProjectFailed">Save project failed</x:String>
+</ResourceDictionary>

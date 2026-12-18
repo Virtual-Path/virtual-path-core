@@ -19,7 +19,7 @@
   </picture>
 </p>
 
-<h1 align="center">VirtualPath Core</h1>
+<h1 align="center">Virtual Path Core</h1>
 
 <p align="center">
   <b>A cross-platform 3D scene engine with PBR rendering, real-time editing, and multi-viewport support — built with Avalonia UI + OpenGL.</b>
@@ -200,7 +200,70 @@ Pairing with `virtual-path-vision`: source *Network Stream*, host `127.0.0.1`, p
 path **`/cam1`**. The vision app's **3D** panel consumes `/cam1/depth`, `/cam1/rgb` and
 `/cam1/intrinsics` from the same base URL.
 
+### Desktop editor UI
+
+The desktop editor exposes the same capture data without running the headless server:
+
+- **Toolbar → Virtual Camera** or **File → Virtual Camera...** opens the *Virtual Camera* window.
+  It shows the headless endpoint list (base URL editable, *Copy endpoints*, *Copy run command*) and
+  the current viewport capture: resolution, `fx, fy, cx, cy`, near/far and the intrinsics JSON preview.
+- **File → Export Depth Map...** saves the current editor viewport as a 16-bit greyscale PNG depth
+  map in millimetres (0 = background/invalid), pixel-aligned with the current framing.
+- **File → Export Camera Intrinsics...** saves the matching camera intrinsics JSON.
+- The desktop renderer resolves depth from its scene FBO (including the MSAA depth resolve) and
+  shares the linearization / PNG16 encoding logic with CameraBridge.
+
+### Industrial scene generator and Vision export
+
+- **Toolbar → Industrial Scene** or **Scene → Generate Industrial Scene...** opens the generator
+  window: choose scene type, random seed, workpiece count and whether to include anomalies, then
+  click **Generate into editor**. Generated objects are regular editor objects (scene tree,
+  transform/material properties, undo of edits, save `.vpproj`, import/export glTF).
+- Scene types: **Inspection Line** (conveyor + workpieces + defect box), **Bin Picking** (open bin
+  with scattered shafts/blocks/balls), **Palletizing** (pallet + stacked cartons), **Assembly**
+  (fixture plate, pins, bracket, optional misplaced spacer), **Measurement** (granite plate,
+  stepped gauge blocks, pin, boss, optional bump) and **Surface Defect** (scratches, pit, stain on
+  a test plate). Each scene has its own framed camera preset.
+- **File → Export Vision Package...** writes a `virtual-path-vision`-ready folder:
+  `depth.png` (16-bit mm), `rgb.png`, `intrinsics.json`, `instances.json` (labels, transforms,
+  material colour), `manifest.json` (scene type, seed, options, point count, instances) and
+  `pointcloud.ply` (binary coloured point cloud in millimetres).
+- Headless CameraBridge can serve or batch-export the same scenes:
+  ```powershell
+  dotnet run --project VirtualPathCore.CameraBridge -- --serve --scene bin-picking --seed 42 --workpieces 8 --width 640 --height 480
+  dotnet run --project VirtualPathCore.CameraBridge -- --export-vision ./vision-dataset --scene palletizing --variants 5 --seed 100
+  ```
+  `--scene` accepts `inspection-line`, `bin-picking`, `palletizing`, `assembly`, `measurement`,
+  `surface-defect`; add `--no-defects` to omit anomalies.
+
 ---
+
+## Editor UI
+
+The desktop editor uses a responsive three-pane layout (scene hierarchy · 3D viewport · inspector):
+
+- **Wide windows (≥ 1080 px):** all three panes are visible; the toolbar wraps into grouped tool clusters
+  (history/gizmo, camera views, add primitive/light, animation, industrial scene/virtual camera/export,
+  pane toggles).
+- **Compact windows (< 1080 px):** side panes collapse automatically and can be opened one at a time
+  from the **Scene** / **Inspector** toggle buttons in the toolbar (or **Window** menu). Toolbar groups
+  wrap onto multiple rows instead of clipping.
+- **Inspector quick start:** when no object is selected, shortcuts to generate an industrial scene,
+  open the Virtual Camera window and export a Vision package are shown directly in the inspector.
+- **Add primitives/lights** are grouped into toolbar/sidebar dropdowns to keep the workspace uncluttered.
+
+### Settings and language
+
+- **Toolbar → Settings** or **Edit → Settings...** opens the Settings window (custom title bar, same
+  card style as the other dialogs).
+- **Language** switches the whole editor at runtime between **English** and **简体中文**. The
+  string dictionaries (`Resources/Localization/Strings.en.axaml` and `Strings.zh-CN.axaml`) are
+  swapped in place by `LocalizationService`, so open windows, menus, tooltips and status messages
+  update immediately without restarting.
+- **Default MSAA** (1/2/4/8/16) and **Show grid on startup** are applied immediately and restored on
+  the next launch.
+- Preferences (language, MSAA, grid default, recent projects) are saved to
+  `%APPDATA%\VirtualPathCore\settings.json`; the Settings window shows the exact file path.
 
 ##  Controls
 
@@ -266,6 +329,8 @@ VirtualPath-Core/
 - [x] Scene hierarchy drag-and-drop
 - [x] Export to GLTF
 - [x] Scene animation / keyframing
+- [x] Settings window (language, MSAA, grid) with persistent storage
+- [x] Runtime localization: English / 简体中文
 - [ ] Linux & macOS packaging
 
 ---

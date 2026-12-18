@@ -3,27 +3,132 @@ using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Input;
 using Avalonia.Interactivity;
+using VirtualPathCore.Services;
 using VirtualPathCore.ViewModels;
 
 namespace VirtualPathCore.Views
 {
     public partial class MainWindow : Window
     {
-        private bool isSidebarOnLeft = true;
         private Action? _rendererReadyCallback;
         private SceneObjectViewModel? _dragCandidate;
         private Point _dragStart;
         private bool _dragging;
+        private bool _scenePaneOpen = true;
+        private bool _inspectorPaneOpen = true;
+        private bool _compactLayout;
 
         public MainWindow()
         {
             InitializeComponent();
+            UpdateMaximizeButton();
 
             KeyDown += OnKeyDown;
+            SizeChanged += MainWindow_SizeChanged;
+            Opened += (_, _) => ApplyResponsiveLayout(initial: true);
+            LocalizationService.Instance.LanguageChanged += UpdateMaximizeButton;
+            Closed += (_, _) => LocalizationService.Instance.LanguageChanged -= UpdateMaximizeButton;
 
             MainViewControl.RendererReady += NotifyRendererReady;
             if (MainViewControl.IsRendererReady)
                 NotifyRendererReady();
+        }
+
+        protected override void OnPropertyChanged(AvaloniaPropertyChangedEventArgs change)
+        {
+            base.OnPropertyChanged(change);
+            if (change.Property == WindowStateProperty)
+                UpdateMaximizeButton();
+        }
+
+        private void UpdateMaximizeButton()
+        {
+            if (MaximizeButton == null) return;
+            bool maximized = WindowState == WindowState.Maximized;
+            MaximizeButton.Content = maximized ? "❐" : "□";
+            ToolTip.SetTip(MaximizeButton, LocalizationService.Instance[maximized ? "WindowRestore" : "WindowMaximize"]);
+            ToolTip.SetTip(MinimizeButton, LocalizationService.Instance["WindowMinimize"]);
+            ToolTip.SetTip(CloseButton, LocalizationService.Instance["WindowClose"]);
+        }
+
+        private void TitleBar_PointerPressed(object? sender, PointerPressedEventArgs e)
+        {
+            var point = e.GetCurrentPoint(this);
+            if (!point.Properties.IsLeftButtonPressed) return;
+            if (e.ClickCount == 2)
+            {
+                ToggleMaximize();
+                e.Handled = true;
+                return;
+            }
+            if (e.Source is Control source)
+            {
+                Control? current = source;
+                while (current != null)
+                {
+                    if (current is Button || current is MenuItem || current is Menu || current is TextBox || current is ComboBox)
+                        return;
+                    current = current.Parent as Control;
+                }
+            }
+            BeginMoveDrag(e);
+        }
+
+        private void ToggleMaximize()
+        {
+            WindowState = WindowState == WindowState.Maximized ? WindowState.Normal : WindowState.Maximized;
+        }
+
+        private void MinimizeButton_Click(object? sender, RoutedEventArgs e) => WindowState = WindowState.Minimized;
+
+        private void MaximizeButton_Click(object? sender, RoutedEventArgs e) => ToggleMaximize();
+
+        private void CloseButton_Click(object? sender, RoutedEventArgs e) => Close();
+
+        private void MainWindow_SizeChanged(object? sender, SizeChangedEventArgs e)
+        {
+            if (e.WidthChanged) ApplyResponsiveLayout(initial: false);
+        }
+
+        private void ApplyResponsiveLayout(bool initial)
+        {
+            double width = Bounds.Width > 0 ? Bounds.Width : 1280;
+            bool compact = width < 1080;
+            if (compact != _compactLayout || initial)
+            {
+                _compactLayout = compact;
+                if (compact)
+                {
+                    _scenePaneOpen = false;
+                    _inspectorPaneOpen = false;
+                }
+                else
+                {
+                    _scenePaneOpen = true;
+                    _inspectorPaneOpen = true;
+                }
+            }
+            ApplyPaneLayout();
+        }
+
+        private void ApplyPaneLayout()
+        {
+            double width = Bounds.Width > 0 ? Bounds.Width : 1280;
+            bool compact = width < 1080;
+            _compactLayout = compact;
+            if (compact && _scenePaneOpen && _inspectorPaneOpen)
+                _inspectorPaneOpen = false;
+
+            if (RootGrid != null)
+            {
+                RootGrid.ColumnDefinitions[0].Width = new GridLength(_scenePaneOpen ? (compact ? 220 : 250) : 0);
+                RootGrid.ColumnDefinitions[2].Width = new GridLength(_inspectorPaneOpen ? (compact ? 280 : 310) : 0);
+            }
+            if (SidebarBorder != null) SidebarBorder.IsVisible = _scenePaneOpen;
+            if (PropertiesBorder != null) PropertiesBorder.IsVisible = _inspectorPaneOpen;
+            if (ScenePaneToggle != null) ScenePaneToggle.IsChecked = _scenePaneOpen;
+            if (InspectorPaneToggle != null) InspectorPaneToggle.IsChecked = _inspectorPaneOpen;
+            if (TitleBarTagline != null) TitleBarTagline.IsVisible = !compact;
         }
 
         public void SetRendererReadyCallback(Action callback)
@@ -193,34 +298,36 @@ namespace VirtualPathCore.Views
             }
         }
 
-        private void ToggleSidebar(object sender, RoutedEventArgs e)
+        private void OpenVirtualCamera(object? sender, RoutedEventArgs e)
         {
-            SidebarBorder.IsVisible = !SidebarBorder.IsVisible;
-            if (SidebarBorder.IsVisible)
-            {
-                Grid.SetColumnSpan(ContentBorder, 1);
-                Grid.SetColumn(ContentBorder, 1);
-            }
-            else
-            {
-                Grid.SetColumnSpan(ContentBorder, 2);
-                Grid.SetColumn(ContentBorder, 0);
-            }
+            var window = new VirtualCameraWindow { DataContext = DataContext };
+            window.Show(this);
         }
 
-        private void ToggleDock(object sender, RoutedEventArgs e)
+        private void OpenIndustrialScene(object? sender, RoutedEventArgs e)
         {
-            if (isSidebarOnLeft)
-            {
-                Grid.SetColumn(SidebarBorder, 2);
-                Grid.SetColumn(PropertiesBorder, 0);
-            }
-            else
-            {
-                Grid.SetColumn(SidebarBorder, 0);
-                Grid.SetColumn(PropertiesBorder, 2);
-            }
-            isSidebarOnLeft = !isSidebarOnLeft;
+            var window = new IndustrialSceneWindow { DataContext = DataContext };
+            window.Show(this);
+        }
+
+        private void OpenSettings(object? sender, RoutedEventArgs e)
+        {
+            var window = new SettingsWindow { DataContext = DataContext };
+            window.Show(this);
+        }
+
+        private void ToggleSidebar(object? sender, RoutedEventArgs e)
+        {
+            _scenePaneOpen = !_scenePaneOpen;
+            if (_scenePaneOpen && _compactLayout) _inspectorPaneOpen = false;
+            ApplyPaneLayout();
+        }
+
+        private void ToggleDock(object? sender, RoutedEventArgs e)
+        {
+            _inspectorPaneOpen = !_inspectorPaneOpen;
+            if (_inspectorPaneOpen && _compactLayout) _scenePaneOpen = false;
+            ApplyPaneLayout();
         }
     }
 }

@@ -6,38 +6,47 @@
 
     <Menu Foreground="{StaticResource TextPrimaryBrush}" Background="Transparent" BorderThickness="0"
           FontSize="13" Height="28" VerticalAlignment="Center">
-        <MenuItem Header="File">
-            <MenuItem Header="New Project" Command="{Binding NewProjectCommand}"/>
-            <MenuItem Header="Open Project" Command="{Binding OpenProjectCommand}"/>
+        <MenuItem Header="{DynamicResource MenuFile}">
+            <MenuItem Header="{DynamicResource MenuNewProject}" Command="{Binding NewProjectCommand}"/>
+            <MenuItem Header="{DynamicResource MenuOpenProject}" Command="{Binding OpenProjectCommand}"/>
             <Separator/>
-            <MenuItem Header="Save Project" Command="{Binding SaveProjectCommand}"/>
-            <MenuItem Header="Save As..." Command="{Binding SaveProjectAsCommand}"/>
+            <MenuItem Header="{DynamicResource MenuSaveProject}" Command="{Binding SaveProjectCommand}"/>
+            <MenuItem Header="{DynamicResource MenuSaveAs}" Command="{Binding SaveProjectAsCommand}"/>
             <Separator/>
-            <MenuItem Header="Import Model" Command="{Binding ImportModelCommand}"/>
-            <MenuItem Header="Export Model" Command="{Binding ExportModelCommand}"/>
+            <MenuItem Header="{DynamicResource MenuImportModel}" Command="{Binding ImportModelCommand}"/>
+            <MenuItem Header="{DynamicResource MenuExportModel}" Command="{Binding ExportModelCommand}"/>
             <Separator/>
-            <MenuItem Header="Exit" Command="{Binding ExitCommand}"/>
+            <MenuItem Header="{DynamicResource MenuExportDepth}" Command="{Binding ExportDepthMapCommand}"/>
+            <MenuItem Header="{DynamicResource MenuExportIntrinsics}" Command="{Binding ExportCameraIntrinsicsCommand}"/>
+            <MenuItem Header="{DynamicResource MenuExportVision}" Command="{Binding ExportVisionPackageCommand}"/>
+            <MenuItem Header="{DynamicResource MenuVirtualCamera}" Click="OpenVirtualCamera"/>
+            <Separator/>
+            <MenuItem Header="{DynamicResource MenuExit}" Command="{Binding ExitCommand}"/>
         </MenuItem>
-        <MenuItem Header="Edit">
-            <MenuItem Header="Undo" Command="{Binding UndoCommand}" IsEnabled="{Binding CanUndo}"/>
-            <MenuItem Header="Redo" Command="{Binding RedoCommand}" IsEnabled="{Binding CanRedo}"/>
-        </MenuItem>
-        <MenuItem Header="Scene">
-            <MenuItem Header="Add Cube" Command="{Binding AddCubeCommand}"/>
-            <MenuItem Header="Add Sphere" Command="{Binding AddSphereCommand}"/>
-            <MenuItem Header="Add Cylinder" Command="{Binding AddCylinderCommand}"/>
-            <MenuItem Header="Add Cone" Command="{Binding AddConeCommand}"/>
-            <MenuItem Header="Add Torus" Command="{Binding AddTorusCommand}"/>
+        <MenuItem Header="{DynamicResource MenuEdit}">
+            <MenuItem Header="{DynamicResource MenuUndo}" Command="{Binding UndoCommand}" IsEnabled="{Binding CanUndo}"/>
+            <MenuItem Header="{DynamicResource MenuRedo}" Command="{Binding RedoCommand}" IsEnabled="{Binding CanRedo}"/>
             <Separator/>
-            <MenuItem Header="Add Directional Light" Command="{Binding AddDirectionalLightCommand}"/>
-            <MenuItem Header="Add Point Light" Command="{Binding AddPointLightCommand}"/>
-            <Separator/>
-            <MenuItem Header="Delete Selected" Command="{Binding DeleteSelectedCommand}"/>
-            <MenuItem Header="Clear Scene" Command="{Binding ClearSceneCommand}"/>
+            <MenuItem Header="{DynamicResource MenuSettings}" Click="OpenSettings"/>
         </MenuItem>
-        <MenuItem Header="Window">
-            <MenuItem Header="Toggle Sidebar" Click="ToggleSidebar"/>
-            <MenuItem Header="Toggle Sidebar Dock" Click="ToggleDock"/>
+        <MenuItem Header="{DynamicResource MenuScene}">
+            <MenuItem Header="{DynamicResource MenuAddCube}" Command="{Binding AddCubeCommand}"/>
+            <MenuItem Header="{DynamicResource MenuAddSphere}" Command="{Binding AddSphereCommand}"/>
+            <MenuItem Header="{DynamicResource MenuAddCylinder}" Command="{Binding AddCylinderCommand}"/>
+            <MenuItem Header="{DynamicResource MenuAddCone}" Command="{Binding AddConeCommand}"/>
+            <MenuItem Header="{DynamicResource MenuAddTorus}" Command="{Binding AddTorusCommand}"/>
+            <Separator/>
+            <MenuItem Header="{DynamicResource MenuAddDirectionalLight}" Command="{Binding AddDirectionalLightCommand}"/>
+            <MenuItem Header="{DynamicResource MenuAddPointLight}" Command="{Binding AddPointLightCommand}"/>
+            <Separator/>
+            <MenuItem Header="{DynamicResource MenuDeleteSelected}" Command="{Binding DeleteSelectedCommand}"/>
+            <MenuItem Header="{DynamicResource MenuClearScene}" Command="{Binding ClearSceneCommand}"/>
+            <Separator/>
+            <MenuItem Header="{DynamicResource MenuGenerateIndustrial}" Click="OpenIndustrialScene"/>
+        </MenuItem>
+        <MenuItem Header="{DynamicResource MenuWindow}">
+            <MenuItem Header="{DynamicResource MenuToggleScenePanel}" Click="ToggleSidebar"/>
+            <MenuItem Header="{DynamicResource MenuToggleInspectorPanel}" Click="ToggleDock"/>
         </MenuItem>
     </Menu>
 </UserControl>

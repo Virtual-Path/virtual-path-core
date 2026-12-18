@@ -55,6 +55,60 @@ public unsafe class Renderer : OpenGlControlBase, IGraphicsHost<GL>, IRenderSurf
     public int SurfaceWidth => PixelWidth;
     public int SurfaceHeight => PixelHeight;
 
+    /// <summary>Width of the resolved scene FBO that holds the current frame.</summary>
+    public int SceneWidth => _sceneW;
+
+    /// <summary>Height of the resolved scene FBO that holds the current frame.</summary>
+    public int SceneHeight => _sceneH;
+
+    /// <summary>
+    /// Read the resolved scene depth attachment normalized to [0,1], flipped top-down.
+    /// Returns null if the renderer has not produced a frame yet.
+    /// </summary>
+    public float[]? ReadDepthNormalized()
+    {
+        if (context == null || _sceneFbo == 0 || _sceneW <= 0 || _sceneH <= 0)
+            return null;
+        var raw = new float[_sceneW * _sceneH];
+        var gl = context;
+        gl.BindFramebuffer(GLEnum.ReadFramebuffer, _sceneFbo);
+        unsafe
+        {
+            fixed (float* ptr = raw)
+            {
+                gl.ReadPixels(0, 0, (uint)_sceneW, (uint)_sceneH, GLEnum.DepthComponent, GLEnum.Float, ptr);
+            }
+        }
+        gl.BindFramebuffer(GLEnum.ReadFramebuffer, 0);
+        var flipped = new float[raw.Length];
+        for (int y = 0; y < _sceneH; y++)
+            Array.Copy(raw, y * _sceneW, flipped, (_sceneH - 1 - y) * _sceneW, _sceneW);
+        return flipped;
+    }
+
+    /// <summary>Read the resolved scene colour texture as top-down RGBA8 bytes. Null before the first frame.</summary>
+    public byte[]? ReadColorRgba()
+    {
+        if (context == null || _sceneFbo == 0 || _sceneW <= 0 || _sceneH <= 0)
+            return null;
+        int stride = _sceneW * 4;
+        var raw = new byte[stride * _sceneH];
+        var gl = context;
+        gl.BindFramebuffer(GLEnum.ReadFramebuffer, _sceneFbo);
+        unsafe
+        {
+            fixed (byte* ptr = raw)
+            {
+                gl.ReadPixels(0, 0, (uint)_sceneW, (uint)_sceneH, GLEnum.Rgba, GLEnum.UnsignedByte, ptr);
+            }
+        }
+        gl.BindFramebuffer(GLEnum.ReadFramebuffer, 0);
+        var flipped = new byte[raw.Length];
+        for (int y = 0; y < _sceneH; y++)
+            Array.Copy(raw, y * stride, flipped, (_sceneH - 1 - y) * stride, stride);
+        return flipped;
+    }
+
     public void RequestRender()
     {
         _sceneDirty = true;
@@ -91,6 +145,13 @@ public unsafe class Renderer : OpenGlControlBase, IGraphicsHost<GL>, IRenderSurf
         gl.BindFramebuffer(GLEnum.Framebuffer, _sceneFbo);
         gl.FramebufferTexture2D(GLEnum.Framebuffer, GLEnum.ColorAttachment0, GLEnum.Texture2D, _sceneColorTex, 0);
 
+        // Resolved scene FBO always owns a depth attachment so the desktop editor can export depth maps.
+        _sceneDepthRbo = gl.GenRenderbuffer();
+        gl.BindRenderbuffer(GLEnum.Renderbuffer, _sceneDepthRbo);
+        gl.RenderbufferStorage(GLEnum.Renderbuffer, GLEnum.DepthComponent24, (uint)w, (uint)h);
+        gl.BindRenderbuffer(GLEnum.Renderbuffer, 0);
+        gl.FramebufferRenderbuffer(GLEnum.Framebuffer, GLEnum.DepthAttachment, GLEnum.Renderbuffer, _sceneDepthRbo);
+
         if (_sceneSamples > 1)
         {
             _msaaFbo = gl.GenFramebuffer();
@@ -116,13 +177,7 @@ public unsafe class Renderer : OpenGlControlBase, IGraphicsHost<GL>, IRenderSurf
 
         if (!_msaaActive)
         {
-            _sceneDepthRbo = gl.GenRenderbuffer();
-            gl.BindRenderbuffer(GLEnum.Renderbuffer, _sceneDepthRbo);
-            gl.RenderbufferStorage(GLEnum.Renderbuffer, GLEnum.DepthComponent24, (uint)w, (uint)h);
-            gl.BindRenderbuffer(GLEnum.Renderbuffer, 0);
-
-            gl.BindFramebuffer(GLEnum.Framebuffer, _sceneFbo);
-            gl.FramebufferRenderbuffer(GLEnum.Framebuffer, GLEnum.DepthAttachment, GLEnum.Renderbuffer, _sceneDepthRbo);
+            // Non-MSAA rendering writes directly into _sceneFbo, whose depth attachment was created above.
         }
 
         if (gl.CheckFramebufferStatus(GLEnum.Framebuffer) != GLEnum.FramebufferComplete)
@@ -177,7 +232,7 @@ public unsafe class Renderer : OpenGlControlBase, IGraphicsHost<GL>, IRenderSurf
         gl.BindFramebuffer(GLEnum.ReadFramebuffer, _msaaFbo);
         gl.BindFramebuffer(GLEnum.DrawFramebuffer, _sceneFbo);
         gl.BlitFramebuffer(0, 0, _sceneW, _sceneH, 0, 0, _sceneW, _sceneH,
-            (uint)GLEnum.ColorBufferBit, GLEnum.Nearest);
+            (uint)(GLEnum.ColorBufferBit | GLEnum.DepthBufferBit), GLEnum.Nearest);
         gl.BindFramebuffer(GLEnum.ReadFramebuffer, 0);
         gl.BindFramebuffer(GLEnum.DrawFramebuffer, 0);
     }

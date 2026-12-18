@@ -1,0 +1,63 @@
+<Window xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        x:Class="VirtualPathCore.Views.SettingsWindow"
+        Title="{DynamicResource StTitle}"
+        Icon="/Assets/AppIcon.png"
+        Width="540" Height="470"
+        MinWidth="460" MinHeight="420"
+        Background="{StaticResource WindowBgBrush}"
+        WindowStartupLocation="CenterOwner"
+        ExtendClientAreaToDecorationsHint="True"
+        ExtendClientAreaChromeHints="NoChrome"
+        ExtendClientAreaTitleBarHeightHint="-1">
+    <Grid RowDefinitions="Auto,*">
+        <Border Grid.Row="0" Background="{StaticResource PanelBgBrush}" BorderThickness="0,0,0,1" BorderBrush="{StaticResource DividerBrush}"
+                PointerPressed="OnTitleBarPressed">
+            <Grid ColumnDefinitions="*,Auto">
+                <StackPanel Grid.Column="0" Orientation="Horizontal" Spacing="8" Margin="12,0" VerticalAlignment="Center">
+                    <Image Source="avares://VirtualPathCore/Assets/Logo.png" Width="20" Height="20" Stretch="Uniform"/>
+                    <TextBlock Text="{DynamicResource StTitle}" FontSize="12.5" FontWeight="SemiBold" Foreground="{StaticResource TextPrimaryBrush}" VerticalAlignment="Center"/>
+                </StackPanel>
+                <Button Grid.Column="1" Classes="titlebar-btn close" Content="×" Click="OnCancel" Height="38" Width="42" ToolTip.Tip="{DynamicResource WindowClose}"/>
+            </Grid>
+        </Border>
+
+        <ScrollViewer Grid.Row="1" HorizontalScrollBarVisibility="Disabled">
+            <Border Padding="20">
+            <StackPanel Spacing="14">
+                <StackPanel Spacing="3">
+                    <TextBlock Text="{DynamicResource StTitle}" FontSize="20" FontWeight="SemiBold" Foreground="{StaticResource TextPrimaryBrush}"/>
+                    <TextBlock Text="{DynamicResource StSubtitle}" FontSize="12" Foreground="{StaticResource TextTertiaryBrush}"/>
+                </StackPanel>
+
+                <Border Background="{StaticResource CardBgBrush}" BorderBrush="{StaticResource BorderBrush}" BorderThickness="1" CornerRadius="9" Padding="14">
+                    <StackPanel Spacing="12">
+                        <TextBlock Text="{DynamicResource StGeneralHeader}" Classes="micro-header"/>
+                        <Grid ColumnDefinitions="150,*" RowDefinitions="Auto,Auto,Auto" RowSpacing="10" ColumnSpacing="10">
+                            <TextBlock Grid.Row="0" Grid.Column="0" Text="{DynamicResource StLanguage}" FontSize="12" Foreground="{StaticResource TextSecondaryBrush}" VerticalAlignment="Center"/>
+                            <ComboBox x:Name="LanguageCombo" Grid.Row="0" Grid.Column="1" HorizontalAlignment="Stretch"/>
+                            <TextBlock Grid.Row="1" Grid.Column="0" Text="{DynamicResource StMsaa}" FontSize="12" Foreground="{StaticResource TextSecondaryBrush}" VerticalAlignment="Center"/>
+                            <ComboBox x:Name="MsaaCombo" Grid.Row="1" Grid.Column="1" HorizontalAlignment="Stretch"/>
+                            <TextBlock Grid.Row="2" Grid.Column="0" Text="{DynamicResource StShowGrid}" FontSize="12" Foreground="{StaticResource TextSecondaryBrush}" VerticalAlignment="Center"/>
+                            <CheckBox x:Name="ShowGridCheckBox" Grid.Row="2" Grid.Column="1" IsChecked="True"/>
+                        </Grid>
+                    </StackPanel>
+                </Border>
+
+                <Border Background="{StaticResource CardBgBrush}" BorderBrush="{StaticResource BorderBrush}" BorderThickness="1" CornerRadius="9" Padding="14">
+                    <StackPanel Spacing="8">
+                        <TextBlock Text="{DynamicResource StStorageHeader}" Classes="micro-header"/>
+                        <TextBlock Text="{DynamicResource StSettingsPath}" FontSize="11" Foreground="{StaticResource TextTertiaryBrush}"/>
+                        <TextBlock x:Name="SettingsPathText" FontFamily="Consolas" FontSize="11" Foreground="{StaticResource TextSecondaryBrush}" TextWrapping="Wrap"/>
+                    </StackPanel>
+                </Border>
+
+                <WrapPanel HorizontalAlignment="Right">
+                    <Button Content="{DynamicResource StSave}" Click="OnSave" Classes="tool accent" Height="32" Padding="18,0" Margin="0,0,8,0"/>
+                    <Button Content="{DynamicResource StCancel}" Click="OnCancel" Classes="tool" Height="32" Padding="18,0"/>
+                </WrapPanel>
+            </StackPanel>
+            </Border>
+        </ScrollViewer>
+    </Grid>
+</Window>

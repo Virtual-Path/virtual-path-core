@@ -3,6 +3,7 @@ using System.Runtime.InteropServices;
 using Silk.NET.Maths;
 using Silk.NET.OpenGLES;
 using VirtualPathCore.Graphics;
+using VirtualPathCore.Services;
 using VirtualPathCore.Graphics.Core;
 using VirtualPathCore.Graphics.OpenGL;
 using GdPixelFormat = System.Drawing.Imaging.PixelFormat;
@@ -24,6 +25,10 @@ internal static unsafe class Program
 
     private static int Main(string[] args)
     {
+        // --export-vision：无界面批量渲染工业场景并导出 Vision 数据包
+        if (args.Contains("--export-vision"))
+            return DatasetExportProgram.Run(args);
+
         // --serve：常驻进程，把场景渲染成 MJPEG 供 virtual-path-vision 消费
         if (args.Contains("--serve"))
             return RunServe(args);
@@ -38,8 +43,20 @@ internal static unsafe class Program
         int fps = ArgInt(args, "--fps", 30);
         int w = ArgInt(args, "--width", 1280);
         int h = ArgInt(args, "--height", 720);
+        string? sceneName = ArgString(args, "--scene", null);
+        IndustrialSceneOptions? sceneOptions = null;
+        if (!string.IsNullOrWhiteSpace(sceneName))
+        {
+            sceneOptions = new IndustrialSceneOptions
+            {
+                SceneType = ParseSceneType(sceneName!),
+                Seed = ArgInt(args, "--seed", 42),
+                WorkpieceCount = ArgInt(args, "--workpieces", 8),
+                IncludeDefects = !args.Contains("--no-defects", StringComparer.OrdinalIgnoreCase)
+            };
+        }
 
-        return ServeProgram.Run(w, h, port, fps);
+        return ServeProgram.Run(w, h, port, fps, sceneOptions);
     }
 
     private static int ArgInt(string[] args, string name, int fallback)
@@ -48,6 +65,23 @@ internal static unsafe class Program
         if (i >= 0 && i + 1 < args.Length && int.TryParse(args[i + 1], out int v))
             return v;
         return fallback;
+    }
+
+    private static string? ArgString(string[] args, string name, string? fallback)
+    {
+        int i = Array.IndexOf(args, name);
+        return i >= 0 && i + 1 < args.Length ? args[i + 1] : fallback;
+    }
+
+    private static VirtualPathCore.Services.IndustrialSceneType ParseSceneType(string name)
+    {
+        string key = name.Trim().ToLowerInvariant().Replace("_", "-");
+        if (key.Contains("bin") || key.Contains("pick")) return VirtualPathCore.Services.IndustrialSceneType.BinPicking;
+        if (key.Contains("pallet") || key.Contains("stack")) return VirtualPathCore.Services.IndustrialSceneType.Palletizing;
+        if (key.Contains("assembl")) return VirtualPathCore.Services.IndustrialSceneType.Assembly;
+        if (key.Contains("measure") || key.Contains("gauge")) return VirtualPathCore.Services.IndustrialSceneType.Measurement;
+        if (key.Contains("surface") || key.Contains("defect")) return VirtualPathCore.Services.IndustrialSceneType.SurfaceDefect;
+        return VirtualPathCore.Services.IndustrialSceneType.InspectionLine;
     }
 
     /// <summary>第一/二段：一次性验证程序（上下文、着色器、离屏、引擎场景）。</summary>

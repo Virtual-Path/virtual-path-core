@@ -77,6 +77,32 @@ public class SettingsService
     }
 
     public string[] GetRecentProjects() => _settings.RecentProjects.ToArray();
+
+    public string GetLanguage() => string.IsNullOrWhiteSpace(_settings.Language) ? "en-US" : _settings.Language;
+
+    public void SetLanguage(string language)
+    {
+        _settings.Language = language == "zh-CN" ? "zh-CN" : "en-US";
+        Save();
+    }
+
+    public bool GetShowGrid() => _settings.ShowGridByDefault;
+
+    public void SetShowGrid(bool show)
+    {
+        _settings.ShowGridByDefault = show;
+        Save();
+    }
+
+    public string SettingsFilePath => SettingsFile;
+
+    public void SaveGeneral(string language, int msaaSamples, bool showGrid)
+    {
+        _settings.Language = language == "zh-CN" ? "zh-CN" : "en-US";
+        _settings.MsaaSamples = Math.Clamp(msaaSamples, 1, 16);
+        _settings.ShowGridByDefault = showGrid;
+        Save();
+    }
 }
 
 public class AppSettings
@@ -84,4 +110,6 @@ public class AppSettings
     public string? LastProjectPath { get; set; }
     public List<string> RecentProjects { get; set; } = new();
     public int MsaaSamples { get; set; } = 4;
+    public string Language { get; set; } = "en-US";
+    public bool ShowGridByDefault { get; set; } = true;
 }

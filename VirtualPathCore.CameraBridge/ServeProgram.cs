@@ -19,10 +19,12 @@ namespace VirtualPathCore.CameraBridge;
 /// </summary>
 internal static class ServeProgram
 {
-    public static int Run(int width, int height, int port, double fps)
+    public static int Run(int width, int height, int port, double fps, IndustrialSceneOptions? sceneOptions = null)
     {
+        bool generatedScene = sceneOptions != null;
         Console.WriteLine();
         Console.WriteLine("=== virtual camera server ===");
+        Console.WriteLine($"  scene      : {(generatedScene ? sceneOptions!.SceneType.ToString() : "DemoScene (animated production line)")}");
         Console.WriteLine($"  resolution : {width}x{height}");
         Console.WriteLine($"  fps        : {fps:0.##}");
         Console.WriteLine($"  stream url : http://127.0.0.1:{port}/cam1");
@@ -71,8 +73,18 @@ internal static class ServeProgram
         host.OnUpdate += delta => drawing.Update(delta);
 
         drawing.Load(new object[] { host, sceneService });
-        DemoScene.Build(sceneService);
-        DemoScene.FrameCamera(drawing);
+        if (generatedScene)
+        {
+            IndustrialSceneGenerator.Build(sceneService, sceneOptions);
+            var preset = IndustrialSceneGenerator.GetCameraPreset(sceneOptions!.SceneType);
+            drawing.SetCameraPose(preset.Target, preset.Distance, preset.PitchDegrees, preset.YawDegrees);
+            drawing.SetCameraFov(preset.FovDegrees);
+        }
+        else
+        {
+            DemoScene.Build(sceneService);
+            DemoScene.FrameCamera(drawing);
+        }
 
         Console.WriteLine($"  camera pos : {drawing.CameraPosition}");
 
@@ -97,7 +109,7 @@ internal static class ServeProgram
             }
 
             double delta = frameInterval;
-            DemoScene.Animate(sceneService, delta);
+            if (!generatedScene) DemoScene.Animate(sceneService, delta);
             host.RenderFrameAlways(delta);
             frameIndex++;
 

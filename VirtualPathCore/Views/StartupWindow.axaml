@@ -1,7 +1,7 @@
 <Window xmlns="https://github.com/avaloniaui"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         x:Class="VirtualPathCore.StartupWindow"
-        Title="Virtual Path Core"
+        Title="{DynamicResource AppTitle}"
         Icon="/Assets/AppIcon.png"
         Width="440" Height="400"
         Background="{StaticResource WindowBgBrush}"
@@ -23,7 +23,7 @@
 
             <!-- Title -->
             <TextBlock x:Name="WelcomeText"
-                       Text="Virtual Path Core"
+                       Text="{DynamicResource AppTitle}"
                        FontSize="20"
                        HorizontalAlignment="Center"
                        FontWeight="SemiBold"
@@ -31,7 +31,7 @@
 
             <!-- Status -->
             <TextBlock x:Name="StatusText"
-                       Text="Initializing..."
+                       Text="{DynamicResource StartInitializing}"
                        FontSize="13"
                        Foreground="{StaticResource TextTertiaryBrush}"
                        HorizontalAlignment="Center" />

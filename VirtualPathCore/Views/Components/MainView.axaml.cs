@@ -52,7 +52,9 @@ public partial class MainView : UserControl
         {
             _viewModel.FrameRequested -= OnFrameRequested;
             _viewModel.ResetCameraRequested -= OnResetCameraRequested;
+            _viewModel.IndustrialSceneGenerated -= OnIndustrialSceneGenerated;
             _viewModel.PropertyChanged -= OnViewModelPropertyChanged;
+            _viewModel.CaptureFrameProvider = null;
         }
 
         _viewModel = DataContext as MainViewModel;
@@ -61,7 +63,9 @@ public partial class MainView : UserControl
 
         _viewModel.FrameRequested += OnFrameRequested;
         _viewModel.ResetCameraRequested += OnResetCameraRequested;
+        _viewModel.IndustrialSceneGenerated += OnIndustrialSceneGenerated;
         _viewModel.PropertyChanged += OnViewModelPropertyChanged;
+        _viewModel.CaptureFrameProvider = CaptureFrame;
 
         _sceneService = _viewModel.SceneService;
         glRenderer1.MsaaSamples = _viewModel.MsaaSamples;
@@ -135,6 +139,35 @@ public partial class MainView : UserControl
 
     private void OnResetCameraRequested()
         => DrawingService?.ResetView();
+
+    private void OnIndustrialSceneGenerated(SceneCameraPreset preset)
+    {
+        var service = DrawingService;
+        if (service == null) return;
+        service.SetCameraPose(preset.Target, preset.Distance, preset.PitchDegrees, preset.YawDegrees);
+        service.SetCameraFov(preset.FovDegrees);
+        glRenderer1.RequestRender();
+    }
+
+    /// <summary>Capture the current viewport depth buffer and camera intrinsics for export/inspection.</summary>
+    public CameraCapture? CaptureFrame()
+    {
+        if (!IsRendererReady || DrawingService == null)
+            return null;
+        int width = glRenderer1.SceneWidth;
+        int height = glRenderer1.SceneHeight;
+        if (width <= 0 || height <= 0)
+            return null;
+        var depth = glRenderer1.ReadDepthNormalized();
+        if (depth == null)
+            return null;
+        var rgba = glRenderer1.ReadColorRgba();
+        var service = DrawingService;
+        string json = DepthSnapshot.BuildIntrinsicsJson(width, height, service.CameraFovDegrees,
+            service.CameraPosition, service.CameraFront, service.CameraRight, service.CameraUp,
+            service.CameraNear, service.CameraFar);
+        return new CameraCapture(width, height, depth, service.CameraNear, service.CameraFar, json, rgba);
+    }
 
     private void OnRendererLoaded()
     {

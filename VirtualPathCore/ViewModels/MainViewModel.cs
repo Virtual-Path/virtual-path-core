@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Collections.Generic;
 using System.Collections.ObjectModel;
 using System.IO;
@@ -24,6 +24,8 @@ namespace VirtualPathCore.ViewModels;
 
 public partial class MainViewModel : ViewModelBase
 {
+    private static LocalizationService L => LocalizationService.Instance;
+
     private readonly SceneService _sceneService = null!;
     private string _projectFilePath = "";
     private bool _isModified;
@@ -35,6 +37,32 @@ public partial class MainViewModel : ViewModelBase
 
     /// <summary>Raised when the camera should return to its default pose.</summary>
     public event Action? ResetCameraRequested;
+
+    /// <summary>Set by MainView: returns the current depth buffer and camera intrinsics.</summary>
+    public Func<CameraCapture?>? CaptureFrameProvider { get; set; }
+
+    /// <summary>Raised after an industrial scene has been generated so the viewport can frame it.</summary>
+    public event Action<SceneCameraPreset>? IndustrialSceneGenerated;
+
+    private IndustrialSceneType _currentSceneType = IndustrialSceneType.InspectionLine;
+    private int _currentSceneSeed = 42;
+    private int _currentWorkpieceCount = 8;
+    private bool _currentIncludeDefects = true;
+
+    /// <summary>Build a procedural industrial scene into the editor and frame it with the matching camera preset.</summary>
+    public void GenerateIndustrialScene(IndustrialSceneOptions options)
+    {
+        if (options == null) throw new ArgumentNullException(nameof(options));
+        IndustrialSceneGenerator.Build(_sceneService, options);
+        _currentSceneType = options.SceneType;
+        _currentSceneSeed = options.Seed;
+        _currentWorkpieceCount = options.WorkpieceCount;
+        _currentIncludeDefects = options.IncludeDefects;
+        SelectedObject = null;
+        IndustrialSceneGenerated?.Invoke(IndustrialSceneGenerator.GetCameraPreset(options.SceneType));
+        IsModified = true;
+        CameraInfo = string.Format(L["VmGeneratedScene"], options.SceneType, _sceneService.SceneObjects.Count, options.Seed);
+    }
 
     public SceneService SceneService => _sceneService;
 
@@ -53,7 +81,7 @@ public partial class MainViewModel : ViewModelBase
 
     // Grid settings
     [ObservableProperty]
-    private bool _showGrid = true;
+    private bool _showGrid = App.SettingsService?.GetShowGrid() ?? true;
 
     // Camera settings
     [ObservableProperty]
@@ -115,8 +143,8 @@ public partial class MainViewModel : ViewModelBase
     }
 
     public string Title => string.IsNullOrEmpty(_projectFilePath)
-        ? $"Virtual Path Core - Untitled{(_isModified ? " *" : "")}"
-        : $"Virtual Path Core - {Path.GetFileName(_projectFilePath)}{(_isModified ? " *" : "")}";
+        ? $"{L["AppTitle"]} - {L["VmUntitled"]}{(_isModified ? " *" : "")}"
+        : $"{L["AppTitle"]} - {Path.GetFileName(_projectFilePath)}{(_isModified ? " *" : "")}";
 
     public MainViewModel(SceneService sceneService)
     {
@@ -125,7 +153,13 @@ public partial class MainViewModel : ViewModelBase
         _sceneService.SceneChanged += OnSceneChanged;
         UndoRedoManager.Instance.StateChanged += OnUndoStateChanged;
         UndoRedoManager.Instance.RecordingEnabled = true;
+        LocalizationService.Instance.LanguageChanged += OnLanguageChanged;
         OnUndoStateChanged();
+    }
+
+    private void OnLanguageChanged()
+    {
+        OnPropertyChanged(nameof(Title));
     }
 
     private void OnSceneChanged()
@@ -345,8 +379,8 @@ public partial class MainViewModel : ViewModelBase
 
         var files = await topLevel.StorageProvider.OpenFilePickerAsync(new FilePickerOpenOptions
         {
-            Title = "Select Albedo Map",
-            FileTypeFilter = new[] { new FilePickerFileType("Images") { Patterns = new[] { "*.png", "*.jpg", "*.jpeg", "*.bmp", "*.tga" } } }
+            Title = L["DlgSelectAlbedo"],
+            FileTypeFilter = new[] { new FilePickerFileType(L["FtImages"]) { Patterns = new[] { "*.png", "*.jpg", "*.jpeg", "*.bmp", "*.tga" } } }
         });
 
         if (files.Count > 0)
@@ -364,8 +398,8 @@ public partial class MainViewModel : ViewModelBase
 
         var files = await topLevel.StorageProvider.OpenFilePickerAsync(new FilePickerOpenOptions
         {
-            Title = "Select Normal Map",
-            FileTypeFilter = new[] { new FilePickerFileType("Images") { Patterns = new[] { "*.png", "*.jpg", "*.jpeg", "*.bmp", "*.tga" } } }
+            Title = L["DlgSelectNormal"],
+            FileTypeFilter = new[] { new FilePickerFileType(L["FtImages"]) { Patterns = new[] { "*.png", "*.jpg", "*.jpeg", "*.bmp", "*.tga" } } }
         });
 
         if (files.Count > 0)
@@ -392,7 +426,7 @@ public partial class MainViewModel : ViewModelBase
             camera.LookAt(pos);
         }
 
-        CameraInfo = $"Framed: {_sceneService.SelectedObject.Name}";
+        CameraInfo = string.Format(L["VmFramed"], _sceneService.SelectedObject.Name);
     }
 
     [RelayCommand]
@@ -407,7 +441,7 @@ public partial class MainViewModel : ViewModelBase
             camera.Reset();
         }
 
-        CameraInfo = "Camera reset";
+        CameraInfo = L["VmCameraReset"];
     }
 
     [RelayCommand]
@@ -510,8 +544,8 @@ public partial class MainViewModel : ViewModelBase
 
         var files = await topLevel.StorageProvider.OpenFilePickerAsync(new FilePickerOpenOptions
         {
-            Title = "Import 3D Model",
-            FileTypeFilter = new[] { new FilePickerFileType("3D Models") { Patterns = new[] { "*.glb", "*.gltf" } } }
+            Title = L["DlgImportModel"],
+            FileTypeFilter = new[] { new FilePickerFileType(L["FtModels"]) { Patterns = new[] { "*.glb", "*.gltf" } } }
         });
 
         if (files.Count == 0)
@@ -522,7 +556,7 @@ public partial class MainViewModel : ViewModelBase
             var importer = new ModelImporterService();
             var objects = importer.ImportModel(files[0].Path.LocalPath, _sceneService);
             if (objects.Count == 0)
-                throw new InvalidDataException("The file contains no renderable meshes.");
+                throw new InvalidDataException(L["ErrNoMeshes"]);
 
             foreach (var vm in objects)
                 AddWithUndo(vm);
@@ -531,7 +565,104 @@ public partial class MainViewModel : ViewModelBase
         }
         catch (Exception ex)
         {
-            await ShowErrorAsync("Import failed", ex.Message);
+            await ShowErrorAsync(L["VmImportFailed"], ex.Message);
+        }
+    }
+
+    [RelayCommand]
+    private async Task ExportDepthMap()
+    {
+        var capture = CaptureFrameProvider?.Invoke();
+        if (capture == null)
+        {
+            await ShowErrorAsync(L["DlgExportDepth"], L["VmNoFrame"]);
+            return;
+        }
+        var topLevel = GetTopLevel();
+        if (topLevel == null) return;
+
+        var file = await topLevel.StorageProvider.SaveFilePickerAsync(new FilePickerSaveOptions
+        {
+            Title = L["DlgExportDepth"],
+            SuggestedFileName = "depth.png",
+            DefaultExtension = "png",
+            FileTypeChoices = new[] { new FilePickerFileType(L["FtDepthPng"]) { Patterns = new[] { "*.png" } } }
+        });
+        if (file == null) return;
+
+        try
+        {
+            var mm = DepthSnapshot.ToMillimetres(capture.NormalizedDepth, capture.Width, capture.Height, capture.Near, capture.Far);
+            var png = Png16Writer.EncodeGray16(mm, capture.Width, capture.Height);
+            await File.WriteAllBytesAsync(file.Path.LocalPath, png);
+            CameraInfo = string.Format(L["VmDepthExported"], Path.GetFileName(file.Path.LocalPath), capture.Width, capture.Height);
+        }
+        catch (Exception ex)
+        {
+            await ShowErrorAsync(L["VmExportDepthFailed"], ex.Message);
+        }
+    }
+
+    [RelayCommand]
+    private async Task ExportCameraIntrinsics()
+    {
+        var capture = CaptureFrameProvider?.Invoke();
+        if (capture == null)
+        {
+            await ShowErrorAsync(L["DlgExportIntrinsics"], L["VmNoFrame"]);
+            return;
+        }
+        var topLevel = GetTopLevel();
+        if (topLevel == null) return;
+
+        var file = await topLevel.StorageProvider.SaveFilePickerAsync(new FilePickerSaveOptions
+        {
+            Title = L["DlgExportIntrinsics"],
+            SuggestedFileName = "camera_intrinsics.json",
+            DefaultExtension = "json",
+            FileTypeChoices = new[] { new FilePickerFileType(L["FtIntrinsicsJson"]) { Patterns = new[] { "*.json" } } }
+        });
+        if (file == null) return;
+
+        try
+        {
+            await File.WriteAllTextAsync(file.Path.LocalPath, capture.IntrinsicsJson);
+            CameraInfo = string.Format(L["VmIntrinsicsExported"], Path.GetFileName(file.Path.LocalPath));
+        }
+        catch (Exception ex)
+        {
+            await ShowErrorAsync(L["VmExportIntrinsicsFailed"], ex.Message);
+        }
+    }
+
+    [RelayCommand]
+    private async Task ExportVisionPackage()
+    {
+        var capture = CaptureFrameProvider?.Invoke();
+        if (capture == null)
+        {
+            await ShowErrorAsync(L["DlgExportVision"], L["VmNoFrame"]);
+            return;
+        }
+        var topLevel = GetTopLevel();
+        if (topLevel == null) return;
+        var folders = await topLevel.StorageProvider.OpenFolderPickerAsync(new FolderPickerOpenOptions
+        {
+            Title = L["DlgExportVisionFolder"],
+            AllowMultiple = false
+        });
+        if (folders.Count == 0) return;
+        try
+        {
+            var directory = folders[0].Path.LocalPath;
+            var snapshots = _sceneService.SceneObjects.Select(VisionDatasetExporter.Snapshot).ToList();
+            var files = VisionDatasetExporter.ExportPackage(directory, capture, snapshots,
+                _currentSceneType.ToString(), _currentSceneSeed, _currentWorkpieceCount, _currentIncludeDefects);
+            CameraInfo = string.Format(L["VmVisionExported"], files.Count, Path.GetFileName(directory));
+        }
+        catch (Exception ex)
+        {
+            await ShowErrorAsync(L["VmExportVisionFailed"], ex.Message);
         }
     }
 
@@ -543,9 +674,9 @@ public partial class MainViewModel : ViewModelBase
 
         var file = await topLevel.StorageProvider.SaveFilePickerAsync(new FilePickerSaveOptions
         {
-            Title = "Export 3D Model",
+            Title = L["DlgExportModel"],
             DefaultExtension = "gltf",
-            FileTypeChoices = new[] { new FilePickerFileType("GLTF") { Patterns = new[] { "*.gltf" } } }
+            FileTypeChoices = new[] { new FilePickerFileType(L["FtGlTF"]) { Patterns = new[] { "*.gltf" } } }
         });
 
         if (file == null)
@@ -555,11 +686,11 @@ public partial class MainViewModel : ViewModelBase
         {
             var exporter = new ModelExporterService();
             exporter.ExportScene(file.Path.LocalPath, _sceneService.SceneObjects.ToList());
-            CameraInfo = $"Exported: {Path.GetFileName(file.Path.LocalPath)}";
+            CameraInfo = string.Format(L["VmExported"], Path.GetFileName(file.Path.LocalPath));
         }
         catch (Exception ex)
         {
-            await ShowErrorAsync("Export failed", ex.Message);
+            await ShowErrorAsync(L["VmExportFailed"], ex.Message);
         }
     }
 
@@ -618,8 +749,8 @@ public partial class MainViewModel : ViewModelBase
 
         var files = await topLevel.StorageProvider.OpenFilePickerAsync(new FilePickerOpenOptions
         {
-            Title = "Open Project",
-            FileTypeFilter = new[] { new FilePickerFileType("Virtual Path Project") { Patterns = new[] { "*.vpproj" } } }
+            Title = L["DlgOpenProject"],
+            FileTypeFilter = new[] { new FilePickerFileType(L["FtProject"]) { Patterns = new[] { "*.vpproj" } } }
         });
 
         if (files.Count == 0)
@@ -651,9 +782,9 @@ public partial class MainViewModel : ViewModelBase
 
         var file = await topLevel.StorageProvider.SaveFilePickerAsync(new FilePickerSaveOptions
         {
-            Title = "Save Project As",
+            Title = L["DlgSaveProjectAs"],
             DefaultExtension = "vpproj",
-            FileTypeChoices = new[] { new FilePickerFileType("Virtual Path Project") { Patterns = new[] { "*.vpproj" } } }
+            FileTypeChoices = new[] { new FilePickerFileType(L["FtProject"]) { Patterns = new[] { "*.vpproj" } } }
         });
 
         if (file != null)
@@ -702,8 +833,8 @@ public partial class MainViewModel : ViewModelBase
             return true;
 
         var box = MessageBoxManager.GetMessageBoxStandard(
-            "Unsaved changes",
-            "Save the current project before continuing?",
+            L["VmDiscardTitle"],
+            L["VmDiscardMessage"],
             ButtonEnum.YesNoCancel,
             Icon.Warning);
 
@@ -755,7 +886,7 @@ public partial class MainViewModel : ViewModelBase
         }
         catch (Exception ex)
         {
-            await ShowErrorAsync("Open project failed", ex.Message);
+            await ShowErrorAsync(L["ErrOpenProjectFailed"], ex.Message);
         }
     }
 
@@ -771,7 +902,7 @@ public partial class MainViewModel : ViewModelBase
         }
         catch (Exception ex)
         {
-            await ShowErrorAsync("Save project failed", ex.Message);
+            await ShowErrorAsync(L["ErrSaveProjectFailed"], ex.Message);
         }
     }
 
