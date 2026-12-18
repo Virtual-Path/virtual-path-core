@@ -29,6 +29,7 @@ internal sealed class MjpegServer : IDisposable
     private readonly TcpListener _listener;
     private readonly CancellationTokenSource _cts = new();
     private readonly object _writeLock = new();
+    private readonly Func<string, CancellationToken, Task<(byte[] Body, string ContentType)?>>? _endpointHandler;
 
     private TcpClient? _client;
     private NetworkStream? _stream;
@@ -41,10 +42,12 @@ internal sealed class MjpegServer : IDisposable
     public int Port { get; }
 
     /// <param name="port">监听端口。</param>
-    public MjpegServer(int port)
+    /// <param name="endpointHandler">Optional one-shot HTTP endpoint handler (depth/rgb/intrinsics).</param>
+    public MjpegServer(int port, Func<string, CancellationToken, Task<(byte[] Body, string ContentType)?>>? endpointHandler = null)
     {
         Port = port;
         _listener = new TcpListener(IPAddress.Loopback, port);
+        _endpointHandler = endpointHandler;
     }
 
     /// <summary>开始监听。必须在后台线程处理连接，否则会阻塞。</summary>
@@ -162,8 +165,25 @@ internal sealed class MjpegServer : IDisposable
 
             if (!string.Equals(path, "/cam1", StringComparison.OrdinalIgnoreCase))
             {
+                if (_endpointHandler != null)
+                {
+                    var extra = await _endpointHandler(path, ct).ConfigureAwait(false);
+                    if (extra.HasValue)
+                    {
+                        byte[] extraHead = Encoding.ASCII.GetBytes(
+                            "HTTP/1.1 200 OK\r\n" +
+                            "Content-Type: " + extra.Value.ContentType + "\r\n" +
+                            "Cache-Control: no-cache, no-store, must-revalidate\r\n" +
+                            $"Content-Length: {extra.Value.Body.Length}\r\n" +
+                            "Connection: close\r\n\r\n");
+                        await stream.WriteAsync(extraHead, ct).ConfigureAwait(false);
+                        await stream.WriteAsync(extra.Value.Body, ct).ConfigureAwait(false);
+                        await stream.FlushAsync(ct).ConfigureAwait(false);
+                        return;
+                    }
+                }
                 byte[] body = Encoding.UTF8.GetBytes(
-                    "Virtual camera stream endpoint: /cam1\n" +
+                    "Virtual camera endpoints: /cam1 (MJPEG), /cam1/depth (PNG16 mm), /cam1/rgb (JPEG), /cam1/intrinsics (JSON)\n" +
                     "Example (OpenCV): VideoCapture(\"http://127.0.0.1:" + Port + "/cam1\")\n");
                 byte[] head = Encoding.ASCII.GetBytes(
                     "HTTP/1.1 404 Not Found\r\nContent-Type: text/plain; charset=utf-8\r\n" +
@@ -171,10 +191,7 @@ internal sealed class MjpegServer : IDisposable
                 await stream.WriteAsync(head, ct).ConfigureAwait(false);
                 await stream.WriteAsync(body, ct).ConfigureAwait(false);
                 await stream.FlushAsync(ct).ConfigureAwait(false);
-
-                // 打印实际请求的路径：客户端配错路径时会在这里直接暴露，
-                // 否则只看到一串无信息的 "client disconnected"。
-                Console.WriteLine($"[serve] rejected {path} (only /cam1 is served)");
+                Console.WriteLine($"[serve] rejected {path} (allowed: /cam1, /cam1/depth, /cam1/rgb, /cam1/intrinsics)");
                 return;
             }
 

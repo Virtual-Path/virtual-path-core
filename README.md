@@ -165,16 +165,23 @@ dotnet run --project VirtualPathCore.CameraBridge -- --serve [--port 8080] [--wi
   resolution : 1280x720
   fps        : 30
   stream url : http://127.0.0.1:8080/cam1
+  depth url  : http://127.0.0.1:8080/cam1/depth
+  rgb url    : http://127.0.0.1:8080/cam1/rgb
+  calib url  : http://127.0.0.1:8080/cam1/intrinsics
 ```
 
-- The endpoint is **`/cam1`** — and only that. Any other path gets a 404.
-- Consume it with OpenCV directly: `new VideoCapture("http://127.0.0.1:8080/cam1")`.
+- **`/cam1`** — MJPEG RGB video stream. Consume it with OpenCV directly: `new VideoCapture("http://127.0.0.1:8080/cam1")`.
+- **`/cam1/depth`** — one-shot 16-bit greyscale PNG depth image in millimetres, captured from the
+  render target's OpenGL depth buffer (camera Z, background/invalid = 0).
+- **`/cam1/rgb`** — one-shot JPEG colour frame aligned with the depth image.
+- **`/cam1/intrinsics`** — JSON camera intrinsics (`width, height, fx, fy, cx, cy, near, far,
+  depthUnit: "mm", depthScale`) plus camera position/orientation. `fx = fy = height / (2*tan(fov/2))`,
+  `cx = width/2`, `cy = height/2`.
+- Unknown paths get a 404; the 404 body lists the available endpoints.
 - Log lines worth knowing:
   - `[serve] client connected: <addr>` — a consumer attached
   - `[serve] streaming... frame N, pushed M` — frames flowing (`M < N` means a write failed)
-  - `[serve] rejected /xxx (only /cam1 is served)` — a consumer asked for the wrong path; this
-    repeats once per OpenCV backend attempt, so a wall of them means "the path is wrong",
-    not "the server is broken"
+  - `[serve] rejected /xxx (allowed: /cam1, /cam1/depth, /cam1/rgb, /cam1/intrinsics)` — a consumer asked for the wrong path
 - The scene (`DemoScene`) is a production inspection station: gantry, yellow warning lines,
   a three-colour tower beacon, conveyor, upstream/downstream totes, and workpieces that include
   deliberately non-conforming parts (dark red with a black marker post). Same-coloured decoy
@@ -183,7 +190,8 @@ dotnet run --project VirtualPathCore.CameraBridge -- --serve [--port 8080] [--wi
   station's world position — use them to align a vision ROI.
 
 Pairing with `virtual-path-vision`: source *Network Stream*, host `127.0.0.1`, port `8080`,
-path **`/cam1`**.
+path **`/cam1`**. The vision app's **3D** panel consumes `/cam1/depth`, `/cam1/rgb` and
+`/cam1/intrinsics` from the same base URL.
 
 ---
 

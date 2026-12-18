@@ -90,6 +90,22 @@ internal sealed unsafe class OffscreenTarget : IDisposable
         return flipped;
     }
 
+    /// <summary>Read the depth attachment normalized to [0,1], flipped top-down like ReadPixelsRgba.</summary>
+    public float[] ReadDepthNormalized()
+    {
+        var raw = new float[Width * Height];
+        _gl.BindFramebuffer(GLEnum.ReadFramebuffer, _fbo);
+        fixed (float* ptr = raw)
+        {
+            _gl.ReadPixels(0, 0, (uint)Width, (uint)Height, GLEnum.DepthComponent, GLEnum.Float, ptr);
+        }
+        _gl.BindFramebuffer(GLEnum.ReadFramebuffer, 0);
+        var flipped = new float[raw.Length];
+        for (int y = 0; y < Height; y++)
+            Array.Copy(raw, y * Width, flipped, (Height - 1 - y) * Width, Width);
+        return flipped;
+    }
+
     public void Dispose()
     {
         if (_disposed)

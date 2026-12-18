@@ -473,6 +473,13 @@ namespace VirtualPathCore.Services
         /// <summary>当前主相机位置（供宿主读取或做投影计算）。</summary>
         public Vector3D<float> CameraPosition => camera?.Position ?? Vector3D<float>.Zero;
 
+        public float CameraFovDegrees => camera?.Fov ?? 45f;
+        public float CameraNear => camera?.Near ?? 0.1f;
+        public float CameraFar => camera?.Far ?? 1000f;
+        public Vector3D<float> CameraFront => camera?.Front ?? -Vector3D<float>.UnitZ;
+        public Vector3D<float> CameraUp => camera?.Up ?? Vector3D<float>.UnitY;
+        public Vector3D<float> CameraRight => camera?.Right ?? Vector3D<float>.UnitX;
+
         public void Update(double deltaSeconds)
         {
             if (!_isInitialized) return;

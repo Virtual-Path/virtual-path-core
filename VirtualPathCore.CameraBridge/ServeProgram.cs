@@ -1,6 +1,7 @@
 using System.Drawing;
 using System.Drawing.Imaging;
 using System.Runtime.InteropServices;
+using System.Text;
 using VirtualPathCore.Services;
 using GdPixelFormat = System.Drawing.Imaging.PixelFormat;
 
@@ -25,6 +26,9 @@ internal static class ServeProgram
         Console.WriteLine($"  resolution : {width}x{height}");
         Console.WriteLine($"  fps        : {fps:0.##}");
         Console.WriteLine($"  stream url : http://127.0.0.1:{port}/cam1");
+        Console.WriteLine($"  depth url  : http://127.0.0.1:{port}/cam1/depth");
+        Console.WriteLine($"  rgb url    : http://127.0.0.1:{port}/cam1/rgb");
+        Console.WriteLine($"  calib url  : http://127.0.0.1:{port}/cam1/intrinsics");
 
         using var cts = new CancellationTokenSource();
         Console.CancelKeyPress += (_, e) =>
@@ -36,7 +40,22 @@ internal static class ServeProgram
 
         using var host = new HeadlessGraphicsHost(width, height);
         using var target = new OffscreenTarget(host, width, height);
-        using var server = new MjpegServer(port);
+        var broker = new CameraSnapshotBroker();
+        async Task<(byte[] Body, string ContentType)?> HandleEndpoint(string path, CancellationToken ct)
+        {
+            switch (path.ToLowerInvariant())
+            {
+                case "/cam1/depth":
+                    return (await broker.RequestDepthAsync(ct).ConfigureAwait(false), "image/png");
+                case "/cam1/rgb":
+                    return (await broker.RequestRgbAsync(ct).ConfigureAwait(false), "image/jpeg");
+                case "/cam1/intrinsics":
+                    return (Encoding.UTF8.GetBytes(broker.GetIntrinsicsJson()), "application/json");
+                default:
+                    return null;
+            }
+        }
+        using var server = new MjpegServer(port, HandleEndpoint);
         using var jpeg = new JpegEncoder(width, height, quality: 80);
 
         var sceneService = new SceneService();
@@ -82,11 +101,26 @@ internal static class ServeProgram
             host.RenderFrameAlways(delta);
             frameIndex++;
 
-            if (server.HasClient)
+            broker.UpdateIntrinsics(DepthSnapshot.BuildIntrinsicsJson(
+                width, height, drawing.CameraFovDegrees, drawing.CameraPosition,
+                drawing.CameraFront, drawing.CameraRight, drawing.CameraUp,
+                drawing.CameraNear, drawing.CameraFar));
+
+            if (broker.HasDepthRequests)
+            {
+                float[] depthNorm = target.ReadDepthNormalized();
+                ushort[] mm = DepthSnapshot.ToMillimetres(depthNorm, width, height, drawing.CameraNear, drawing.CameraFar);
+                broker.CompleteDepth(Png16Writer.EncodeGray16(mm, width, height));
+            }
+
+            bool hasClient = server.HasClient;
+            bool rgbRequested = broker.HasRgbRequests;
+            if (hasClient || rgbRequested)
             {
                 byte[] rgba = target.ReadPixelsRgba();
                 byte[] jpegBytes = jpeg.Encode(rgba);
-                if (server.PushFrame(jpegBytes))
+                if (rgbRequested) broker.CompleteRgb(jpegBytes);
+                if (hasClient && server.PushFrame(jpegBytes))
                 {
                     pushed++;
                     if (pushed == 1 || pushed % 150 == 0)
