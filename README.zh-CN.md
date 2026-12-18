@@ -29,11 +29,28 @@
   <a href="#界面预览">界面预览</a> ·
   <a href="#核心特性">核心特性</a> ·
   <a href="#虚拟相机与-camerabridge">虚拟相机</a> ·
+  <a href="#下载安装">下载安装</a> ·
   <a href="#快速开始">快速开始</a> ·
   <a href="#项目结构">项目结构</a> ·
   <a href="#品牌">品牌</a>
 </p>
 
+---
+
+## 下载安装
+
+每个桌面操作系统的预编译安装包都附在 [GitHub Releases](https://github.com/Virtual-Path/virtual-path-core/releases/latest)：
+
+| 平台 | 安装包 | 说明 |
+| --- | --- | --- |
+| **Windows x64** | `VirtualPathCore-<version>-win-x64.zip` | 免安装便携版，解压后运行 `VirtualPathCore.Desktop.exe` |
+| **Linux x64** | `VirtualPathCore-<version>-linux-x64.tar.gz` | 自包含单文件程序，附带 `.desktop` 启动器与图标 |
+| **macOS（Apple Silicon）** | `VirtualPathCore-<version>-macos-arm64.dmg` | 将 `Virtual Path Core.app` 拖入「应用程序」 |
+| **macOS（Intel）** | `VirtualPathCore-<version>-macos-x64.dmg` | 将 `Virtual Path Core.app` 拖入「应用程序」 |
+
+所有安装包均为自包含（内置 .NET 运行时），并附带 `LICENSE`、`THIRD-PARTY-NOTICES.md` 与 GLSL 着色器资源。每个 Release 同时提供 `SHA256SUMS.txt` 校验文件。
+
+> **macOS 首次打开：** 应用使用临时签名（未公证）。若被 Gatekeeper 拦截，请右键应用 → **打开**，或执行 `xattr -dr com.apple.quarantine "/Applications/Virtual Path Core.app"`。
 ---
 
 ## 项目简介

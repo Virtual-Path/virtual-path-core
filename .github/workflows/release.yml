@@ -1,0 +1,198 @@
+name: Release packages
+
+on:
+  push:
+    tags:
+      - 'v*'
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: 'Release tag to build and upload assets to (e.g. v0.2.0)'
+        required: true
+        default: 'v0.2.0'
+
+permissions:
+  contents: write
+
+concurrency:
+  group: release-${{ github.event.inputs.tag || github.ref_name }}
+  cancel-in-progress: false
+
+env:
+  TAG: ${{ github.event.inputs.tag || github.ref_name }}
+  DOTNET_NOLOGO: true
+  DOTNET_CLI_TELEMETRY_OPTOUT: true
+
+jobs:
+  package:
+    name: Package ${{ matrix.rid }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: windows-latest
+            rid: win-x64
+            platform: windows
+            arch: x64
+          - os: ubuntu-22.04
+            rid: linux-x64
+            platform: linux
+            arch: x64
+          - os: macos-14
+            rid: osx-x64
+            platform: macos
+            arch: x64
+          - os: macos-14
+            rid: osx-arm64
+            platform: macos
+            arch: arm64
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 35
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ env.TAG }}
+
+      - name: Setup .NET
+        uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 8.0.x
+
+      - name: Resolve version
+        id: version
+        shell: bash
+        run: |
+          VERSION="${TAG#v}"
+          echo "version=$VERSION" >> "$GITHUB_OUTPUT"
+          echo "Building Virtual Path Core $VERSION for ${{ matrix.rid }} on ${{ matrix.os }}"
+
+      - name: Publish desktop app
+        shell: bash
+        run: |
+          set -euo pipefail
+          SINGLE_FILE=true
+          if [ "${{ matrix.platform }}" = "macos" ]; then SINGLE_FILE=false; fi
+          dotnet publish VirtualPathCore.Desktop/VirtualPathCore.Desktop.csproj \
+            -c Release -r ${{ matrix.rid }} --self-contained true \
+            -p:PublishSingleFile=$SINGLE_FILE \
+            -p:IncludeNativeLibrariesForSelfExtract=true \
+            -p:DebugType=none -p:DebugSymbols=false \
+            -o "publish/${{ matrix.rid }}"
+
+      # ---------------- Windows (portable zip) ----------------
+      - name: Package Windows x64
+        if: matrix.platform == 'windows'
+        shell: pwsh
+        run: |
+          $v = "${{ steps.version.outputs.version }}"
+          $stage = "dist/VirtualPathCore-$v-win-x64"
+          New-Item -ItemType Directory -Force -Path $stage | Out-Null
+          Copy-Item -Path "publish/win-x64/*" -Destination $stage -Recurse -Force
+          Get-ChildItem -Path $stage -Filter *.pdb -Recurse | Remove-Item -Force -ErrorAction SilentlyContinue
+          Copy-Item -Path LICENSE, THIRD-PARTY-NOTICES.md, README.md -Destination $stage -Force
+          Compress-Archive -Path $stage -DestinationPath "dist/VirtualPathCore-$v-win-x64.zip" -CompressionLevel Optimal -Force
+          Get-ChildItem dist | Format-Table Name, Length
+
+      # ---------------- Linux (tar.gz + .desktop launcher) ----------------
+      - name: Package Linux x64
+        if: matrix.platform == 'linux'
+        shell: bash
+        run: |
+          set -euo pipefail
+          v="${{ steps.version.outputs.version }}"
+          stage="dist/VirtualPathCore-$v-linux-x64"
+          mkdir -p "$stage"
+          cp -R "publish/linux-x64/." "$stage/"
+          find "$stage" -name '*.pdb' -delete
+          cp LICENSE THIRD-PARTY-NOTICES.md README.md "$stage/"
+          cp VirtualPathCore/Assets/AppIcon.png "$stage/virtual-path-core.png"
+          cp packaging/linux/virtual-path-core.desktop "$stage/virtual-path-core.desktop"
+          chmod +x "$stage/VirtualPathCore.Desktop"
+          tar -C dist -czf "dist/VirtualPathCore-$v-linux-x64.tar.gz" "VirtualPathCore-$v-linux-x64"
+          ls -lh dist
+
+      # ---------------- macOS (.app bundle + DMG) ----------------
+      - name: Package macOS ${{ matrix.arch }}
+        if: matrix.platform == 'macos'
+        shell: bash
+        run: |
+          set -euo pipefail
+          v="${{ steps.version.outputs.version }}"
+          arch="${{ matrix.arch }}"
+          rid="${{ matrix.rid }}"
+          APP="dist/Virtual Path Core.app"
+          rm -rf dist "$APP"
+          mkdir -p "$APP/Contents/MacOS" "$APP/Contents/Resources"
+          cp -R "publish/$rid/." "$APP/Contents/MacOS/"
+          find "$APP/Contents/MacOS" -name '*.pdb' -delete
+          cp LICENSE THIRD-PARTY-NOTICES.md "$APP/Contents/Resources/"
+
+          # Build .icns from the brand app icon using native macOS tools
+          ICONSET="dist/AppIcon.iconset"
+          mkdir -p "$ICONSET"
+          SRC="VirtualPathCore/Assets/AppIcon.png"
+          for size in 16 32 128 256 512; do
+            sips -z "$size" "$size" "$SRC" --out "$ICONSET/icon_${size}x${size}.png" >/dev/null
+            sips -z "$((size * 2))" "$((size * 2))" "$SRC" --out "$ICONSET/icon_${size}x${size}@2x.png" >/dev/null
+          done
+          iconutil -c icns "$ICONSET" -o "$APP/Contents/Resources/AppIcon.icns"
+
+          sed "s/__VERSION__/$v/g" packaging/macos/Info.plist > "$APP/Contents/Info.plist"
+
+          # Ad-hoc signature so the bundle is internally consistent for local use
+          codesign --force --deep --sign - "$APP" >/dev/null 2>&1 || true
+
+          # Create a drag-to-Applications DMG
+          DMGROOT="dist/dmg-root"
+          mkdir -p "$DMGROOT"
+          cp -R "$APP" "$DMGROOT/"
+          ln -s /Applications "$DMGROOT/Applications"
+          OUT="dist/VirtualPathCore-$v-macos-$arch.dmg"
+          hdiutil create -volname "Virtual Path Core" -srcfolder "$DMGROOT" -ov -format UDZO "$OUT" >/dev/null
+          ls -lh "$OUT"
+
+      - name: Upload package artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: package-${{ matrix.rid }}
+          path: |
+            dist/*.zip
+            dist/*.tar.gz
+            dist/*.dmg
+          if-no-files-found: error
+          retention-days: 7
+
+  release:
+    name: Publish GitHub Release assets
+    needs: package
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+
+    steps:
+      - name: Download packaged artifacts
+        uses: actions/download-artifact@v4
+        with:
+          path: dist
+          pattern: package-*
+          merge-multiple: true
+
+      - name: Generate SHA-256 checksums
+        run: |
+          cd dist
+          sha256sum *.zip *.tar.gz *.dmg > SHA256SUMS.txt
+          cat SHA256SUMS.txt
+
+      - name: Upload assets to GitHub Release
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          set -euo pipefail
+          if gh release view "$TAG" >/dev/null 2>&1; then
+            gh release upload "$TAG" dist/* --clobber
+          else
+            gh release create "$TAG" dist/* --title "Virtual Path Core ${TAG#v}" --generate-notes
+          fi
+          echo "Release: https://github.com/${GH_REPO}/releases/tag/${TAG}"

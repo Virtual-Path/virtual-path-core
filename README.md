@@ -29,11 +29,28 @@
   <a href="#screenshots">Screenshots</a> ·
   <a href="#core-features">Features</a> ·
   <a href="#virtual-camera--camerabridge">Virtual Camera</a> ·
+  <a href="#download">Download</a> ·
   <a href="#getting-started">Quick Start</a> ·
   <a href="#project-structure">Project Structure</a> ·
   <a href="#brand">Brand</a>
 </p>
 
+---
+
+## Download
+
+Prebuilt packages for every desktop platform are attached to [GitHub Releases](https://github.com/Virtual-Path/virtual-path-core/releases/latest):
+
+| Platform | Package | Notes |
+| --- | --- | --- |
+| **Windows x64** | `VirtualPathCore-<version>-win-x64.zip` | Portable app — unzip and run `VirtualPathCore.Desktop.exe` |
+| **Linux x64** | `VirtualPathCore-<version>-linux-x64.tar.gz` | Self-contained single-file app with `.desktop` launcher and icon |
+| **macOS (Apple Silicon)** | `VirtualPathCore-<version>-macos-arm64.dmg` | Drag `Virtual Path Core.app` into Applications |
+| **macOS (Intel)** | `VirtualPathCore-<version>-macos-x64.dmg` | Drag `Virtual Path Core.app` into Applications |
+
+All bundles are self-contained (.NET runtime included) and ship with `LICENSE`, `THIRD-PARTY-NOTICES.md` and the GLSL shader resources. Build checksums are published as `SHA256SUMS.txt` on each release.
+
+> **First launch on macOS:** the app is ad-hoc signed (not notarized). If Gatekeeper blocks the first open, right-click the app → **Open**, or run `xattr -dr com.apple.quarantine "/Applications/Virtual Path Core.app"`.
 ---
 
 ## Overview

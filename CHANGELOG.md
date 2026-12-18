@@ -7,7 +7,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
-_Nothing yet — see open issues for planned work._
+### Added
+
+- Cross-platform release packaging (Release packages workflow): Windows x64 portable zip, Linux x64 tar.gz with .desktop launcher, macOS x64 / arm64 .app bundles packaged as DMG, plus SHA256SUMS.txt.
 
 ## [0.2.0] - 2026-12-18
 
