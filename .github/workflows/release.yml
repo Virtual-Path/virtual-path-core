@@ -38,13 +38,13 @@ jobs:
             rid: linux-x64
             platform: linux
             arch: x64
-          # Both macOS packages are built on the supported Apple Silicon runner;
-          # osx-x64 is cross-published with the .NET x64 runtime pack.
-          - os: macos-latest
+          # macOS apps are cross-published from Linux (Avalonia + .NET runtime packs
+          # are fully managed/native-asset based, so no macOS runner or Xcode is needed).
+          - os: ubuntu-22.04
             rid: osx-x64
             platform: macos
             arch: x64
-          - os: macos-latest
+          - os: ubuntu-22.04
             rid: osx-arm64
             platform: macos
             arch: arm64
@@ -113,7 +113,7 @@ jobs:
           tar -C dist -czf "dist/VirtualPathCore-$v-linux-x64.tar.gz" "VirtualPathCore-$v-linux-x64"
           ls -lh dist
 
-      # ---------------- macOS (.app bundle + DMG) ----------------
+      # ---------------- macOS (.app bundle zipped, cross-built) ----------------
       - name: Package macOS ${{ matrix.arch }}
         if: matrix.platform == 'macos'
         shell: bash
@@ -127,31 +127,20 @@ jobs:
           mkdir -p "$APP/Contents/MacOS" "$APP/Contents/Resources"
           cp -R "publish/$rid/." "$APP/Contents/MacOS/"
           find "$APP/Contents/MacOS" -name '*.pdb' -delete
+          chmod +x "$APP/Contents/MacOS/VirtualPathCore.Desktop"
           cp LICENSE THIRD-PARTY-NOTICES.md "$APP/Contents/Resources/"
 
-          # Build .icns from the brand app icon using native macOS tools
-          ICONSET="dist/AppIcon.iconset"
-          mkdir -p "$ICONSET"
-          SRC="VirtualPathCore/Assets/AppIcon.png"
-          for size in 16 32 128 256 512; do
-            sips -z "$size" "$size" "$SRC" --out "$ICONSET/icon_${size}x${size}.png" >/dev/null
-            sips -z "$((size * 2))" "$((size * 2))" "$SRC" --out "$ICONSET/icon_${size}x${size}@2x.png" >/dev/null
-          done
-          iconutil -c icns "$ICONSET" -o "$APP/Contents/Resources/AppIcon.icns"
+          # Build .icns from the brand app icon (PNG chunks inside an ICNS container)
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq python3-pil >/dev/null
+          python3 packaging/macos/make_icns.py VirtualPathCore/Assets/AppIcon.png "$APP/Contents/Resources/AppIcon.icns"
 
           sed "s/__VERSION__/$v/g" packaging/macos/Info.plist > "$APP/Contents/Info.plist"
 
-          # Ad-hoc signature so the bundle is internally consistent for local use
-          codesign --force --deep --sign - "$APP" >/dev/null 2>&1 || true
-
-          # Create a drag-to-Applications DMG
-          DMGROOT="dist/dmg-root"
-          mkdir -p "$DMGROOT"
-          cp -R "$APP" "$DMGROOT/"
-          ln -s /Applications "$DMGROOT/Applications"
-          OUT="dist/VirtualPathCore-$v-macos-$arch.dmg"
-          hdiutil create -volname "Virtual Path Core" -srcfolder "$DMGROOT" -ov -format UDZO "$OUT" >/dev/null
-          ls -lh "$OUT"
+          # Zip the .app bundle (preserves the executable bit and symlinks)
+          mkdir -p dist
+          (cd dist && zip -qry "VirtualPathCore-$v-macos-$arch.zip" "Virtual Path Core.app")
+          ls -lh "dist/VirtualPathCore-$v-macos-$arch.zip"
 
       - name: Upload package artifact
         uses: actions/upload-artifact@v4
@@ -160,7 +149,6 @@ jobs:
           path: |
             dist/*.zip
             dist/*.tar.gz
-            dist/*.dmg
           if-no-files-found: error
           retention-days: 7
 
@@ -181,7 +169,7 @@ jobs:
       - name: Generate SHA-256 checksums
         run: |
           cd dist
-          sha256sum *.zip *.tar.gz *.dmg > SHA256SUMS.txt
+          sha256sum *.zip *.tar.gz > SHA256SUMS.txt
           cat SHA256SUMS.txt
 
       - name: Upload assets to GitHub Release

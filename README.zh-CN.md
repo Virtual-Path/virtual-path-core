@@ -45,12 +45,12 @@
 | --- | --- | --- |
 | **Windows x64** | `VirtualPathCore-<version>-win-x64.zip` | 免安装便携版，解压后运行 `VirtualPathCore.Desktop.exe` |
 | **Linux x64** | `VirtualPathCore-<version>-linux-x64.tar.gz` | 自包含单文件程序，附带 `.desktop` 启动器与图标 |
-| **macOS（Apple Silicon）** | `VirtualPathCore-<version>-macos-arm64.dmg` | 将 `Virtual Path Core.app` 拖入「应用程序」 |
-| **macOS（Intel）** | `VirtualPathCore-<version>-macos-x64.dmg` | 将 `Virtual Path Core.app` 拖入「应用程序」 |
+| **macOS（Apple Silicon）** | `VirtualPathCore-<version>-macos-arm64.zip` | 解压后将 `Virtual Path Core.app` 拖入「应用程序」 |
+| **macOS（Intel）** | `VirtualPathCore-<version>-macos-x64.zip` | 解压后将 `Virtual Path Core.app` 拖入「应用程序」 |
 
 所有安装包均为自包含（内置 .NET 运行时），并附带 `LICENSE`、`THIRD-PARTY-NOTICES.md` 与 GLSL 着色器资源。每个 Release 同时提供 `SHA256SUMS.txt` 校验文件。
 
-> **macOS 首次打开：** 应用使用临时签名（未公证）。若被 Gatekeeper 拦截，请右键应用 → **打开**，或执行 `xattr -dr com.apple.quarantine "/Applications/Virtual Path Core.app"`。
+> **macOS 首次打开：** 应用包未签名/未公证。若被 Gatekeeper 拦截，请右键应用 → **打开**，或执行 `xattr -dr com.apple.quarantine "/Applications/Virtual Path Core.app"`。
 ---
 
 ## 项目简介

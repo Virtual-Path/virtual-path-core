@@ -1,15 +1,15 @@
 # Packaging Virtual Path Core
 
-Release packages are built automatically by [`.github/workflows/release.yml`](../.github/workflows/release.yml),
-which runs natively on Windows, Linux and macOS runners and uploads the assets to the matching GitHub Release
-(together with `SHA256SUMS.txt`).
+Release packages are built automatically by [`.github/workflows/release.yml`](../.github/workflows/release.yml)
+on Windows and Linux runners (the macOS bundles are cross-published from Linux with the Avalonia / .NET
+runtime packs) and uploaded to the matching GitHub Release together with `SHA256SUMS.txt`.
 
 | Platform | Runtime identifier | Format | Contents |
 | --- | --- | --- | --- |
 | Windows x64 | `win-x64` | `.zip` | Single-file self-contained `VirtualPathCore.Desktop.exe`, `Resources/Shaders`, `LICENSE`, `THIRD-PARTY-NOTICES.md`, `README.md` |
 | Linux x64 | `linux-x64` | `.tar.gz` | Single-file self-contained `VirtualPathCore.Desktop`, `Resources/Shaders`, `virtual-path-core.desktop`, `virtual-path-core.png`, docs |
-| macOS Apple Silicon | `osx-arm64` | `.dmg` | `Virtual Path Core.app` (bundle with `Info.plist`, `AppIcon.icns`, all assemblies & native libs), Applications shortcut |
-| macOS Intel | `osx-x64` | `.dmg` | Same as above, cross-published on the Apple Silicon runner |
+| macOS Apple Silicon | `osx-arm64` | `.zip` | `Virtual Path Core.app` bundle (`Info.plist`, `AppIcon.icns`, all assemblies & native dylibs) — unzip and drag to Applications |
+| macOS Intel | `osx-x64` | `.zip` | Same `.app` bundle built for Intel Macs |
 
 ## Triggering a release build
 
@@ -38,7 +38,8 @@ Keep the `Resources/Shaders` folder next to the executable (or in `Contents/MacO
 the `.app`) — the PBR, grid, gizmo and canvas shaders are loaded from `AppContext.BaseDirectory`.
 
 macOS assets: `packaging/macos/Info.plist` is the bundle manifest (`__VERSION__` is substituted at package
-time); the `.icns` is generated from `VirtualPathCore/Assets/AppIcon.png` with `sips` + `iconutil`.
+time); `packaging/macos/make_icns.py` builds `AppIcon.icns` from `VirtualPathCore/Assets/AppIcon.png` using
+Pillow so the bundle can be assembled on Linux.
 Linux launcher: `packaging/linux/virtual-path-core.desktop`.
 
 > CameraBridge is Windows-only (`System.Drawing.Common` + GLFW native host) and is intentionally not part
