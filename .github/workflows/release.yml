@@ -38,11 +38,13 @@ jobs:
             rid: linux-x64
             platform: linux
             arch: x64
-          - os: macos-14
+          # Both macOS packages are built on the supported Apple Silicon runner;
+          # osx-x64 is cross-published with the .NET x64 runtime pack.
+          - os: macos-latest
             rid: osx-x64
             platform: macos
             arch: x64
-          - os: macos-14
+          - os: macos-latest
             rid: osx-arm64
             platform: macos
             arch: arm64
@@ -52,8 +54,6 @@ jobs:
     steps:
       - name: Checkout
         uses: actions/checkout@v4
-        with:
-          ref: ${{ env.TAG }}
 
       - name: Setup .NET
         uses: actions/setup-dotnet@v4
