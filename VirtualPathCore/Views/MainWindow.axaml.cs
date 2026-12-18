@@ -24,6 +24,7 @@ namespace VirtualPathCore.Views
         {
             InitializeComponent();
             UpdateMaximizeButton();
+            UpdateTitleBarInsets();
 
             KeyDown += OnKeyDown;
             SizeChanged += MainWindow_SizeChanged;
@@ -40,7 +41,22 @@ namespace VirtualPathCore.Views
         {
             base.OnPropertyChanged(change);
             if (change.Property == WindowStateProperty)
+            {
                 UpdateMaximizeButton();
+                UpdateTitleBarInsets();
+            }
+        }
+
+        /// <summary>
+        /// A maximized borderless window extends a few pixels beyond the screen
+        /// edges (Windows adds an invisible resize border), so keep the title bar
+        /// content inset to stop the logo and buttons being clipped when maximized.
+        /// </summary>
+        private void UpdateTitleBarInsets()
+        {
+            if (TitleBarContent == null) return;
+            bool maximized = WindowState == WindowState.Maximized;
+            TitleBarContent.Margin = maximized ? new Thickness(8, 10, 8, 0) : new Thickness(0);
         }
 
         private void UpdateMaximizeButton()
