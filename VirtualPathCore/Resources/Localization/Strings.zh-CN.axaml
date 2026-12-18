@@ -163,7 +163,7 @@
     <x:String x:Key="IsExportVision">导出 Vision 数据包...</x:String>
     <x:String x:Key="IsExportHint">Vision 数据包会在所选目录写入 depth.png（16-bit 毫米）、rgb.png、intrinsics.json、instances.json（对象标注及变换）、manifest.json 和 pointcloud.ply（带颜色点云，毫米）。导出前可在场景树/属性面板中编辑生成的对象。</x:String>
     <x:String x:Key="IsTypesHeader">场景类型说明</x:String>
-    <x:String x:Key="IsTypesText">Inspection Line 检测产线 - 传送带、龙门架、工件及缺陷件&#x0a;Bin Picking 无序抓取 - 料框内随机散落的轴类、块类、球类零件&#x0a;Palletizing 码垛 - 托盘及堆叠纸箱，可选倾斜异常箱&#x0a;Assembly 装配 - 夹具底板、定位销、支架及可选错位垫块&#x0a;Measurement 测量 - 花岗岩平台、台阶量块、销、凸台及异常凸起&#x0a;Surface Defect 表面缺陷 - 金属检测平板上的划痕、凹坑和污渍</x:String>
+    <x:String x:Key="IsTypesText">Inspection Line 检测产线 - 带驱动、视觉龙门架、机械臂、料箱与工件的输送线&#x0a;Bin Picking 无序抓取 - 加强筋钢制料框上方机械臂，散落轴类、块类、球类、螺母与衬套&#x0a;Palletizing 码垛 - 机械臂、堆叠托盘、进料滚筒线及贴带纸箱&#x0a;Assembly 装配 - 铸造底座、工装板、定位销、压紧的阳极氧化板、支架及可选错位垫块&#x0a;Measurement 测量 - 支架上的花岗岩平台，配台阶量块、V 型块、百分表、销与标准球&#x0a;Surface Defect 表面缺陷 - 光源条下被压紧的钢制检测板，含划痕、凹坑与污渍</x:String>
     <x:String x:Key="IsClose">关闭</x:String>
     <x:String x:Key="IsTypeInspection">检测产线（传送带 + 工件）</x:String>
     <x:String x:Key="IsTypeBinPicking">无序抓取（料框散乱零件）</x:String>

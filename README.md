@@ -219,11 +219,33 @@ The desktop editor exposes the same capture data without running the headless se
   window: choose scene type, random seed, workpiece count and whether to include anomalies, then
   click **Generate into editor**. Generated objects are regular editor objects (scene tree,
   transform/material properties, undo of edits, save `.vpproj`, import/export glTF).
-- Scene types: **Inspection Line** (conveyor + workpieces + defect box), **Bin Picking** (open bin
-  with scattered shafts/blocks/balls), **Palletizing** (pallet + stacked cartons), **Assembly**
-  (fixture plate, pins, bracket, optional misplaced spacer), **Measurement** (granite plate,
-  stepped gauge blocks, pin, boss, optional bump) and **Surface Defect** (scratches, pit, stain on
-  a test plate). Each scene has its own framed camera preset.
+- Scene types are built from detailed procedural meshes (`Helpers/MeshBuilder.cs`: chamfered boxes,
+  revolved profiles, tubes along paths, torus rings, hex prisms) instead of plain primitives, with a
+  shared cast of industrial props (articulated robot arm, vision gantry with ring light, control
+  cabinet with HMI/e-stop/lamps, stack lights, safety fencing, factory wall with columns and windows,
+  extruded conveyor with rollers, drive motor and guide rails, ribbed totes, slatted pallets,
+  taped/labelled cartons, machined shafts/nuts/bushings, granite stand, V-block, dial indicator,
+  inspection light bar and clamps):
+  - **Inspection Line** — conveyor line with belt, rollers, drive unit and yellow guides, a vision
+    gantry with camera and ring light, safety light-curtain posts, control cabinet, stack light,
+    e-stop, safety fences, OK/NG totes, a robot arm and workpieces (red control box, green valve body,
+    blue steel drum, taped carton, defect box with marker).
+  - **Bin Picking** — ribbed steel bin with reinforced rim, robot arm reaching in from the side and
+    scattered machined parts (stepped steel shafts, brass blocks with bores, anodized blue balls,
+    hex nuts, copper bushings, optional missing-hole defect block).
+  - **Palletizing** — slatted wood pallet with taped, labelled cartons (brown/blue/white), an
+    optional tilted damaged carton, a robot arm, infeed roller conveyor with waiting cartons,
+    hazard-striped floor zone, spare pallet stack, control cabinet, stack light and safety fence.
+  - **Assembly** — cast machine base, aluminum tooling plate with mounting-hole grid, four precision
+    locator pins, blue anodized workpiece plate with milled pocket/bores, L-bracket with gussets and
+    bolts, brass flanged bushing, toggle clamps, spare-parts tray and an optional misplaced red
+    spacer under a lifted plate corner.
+  - **Measurement** — granite surface plate on a steel stand with threaded inserts, stepped gauge
+    blocks, precision pin, reference sphere, slotted block, V-block, and a dial indicator on a stand
+    with its probe touching the first step; optional red bump defect.
+  - **Surface Defect** — heavy machine table, clamped brushed-steel test plate with mounting holes,
+    overhead gantry with a lit inspection bar, and scratches, pit and stain defects.
+  Each scene has its own framed camera preset.
 - **File → Export Vision Package...** writes a `virtual-path-vision`-ready folder:
   `depth.png` (16-bit mm), `rgb.png`, `intrinsics.json`, `instances.json` (labels, transforms,
   material colour), `manifest.json` (scene type, seed, options, point count, instances) and
