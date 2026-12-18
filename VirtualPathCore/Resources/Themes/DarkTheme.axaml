@@ -1,53 +1,56 @@
 <ResourceDictionary xmlns="https://github.com/avaloniaui"
                     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
 
-    <!-- ===== Virtual Path Studio — deep graphite palette ===== -->
-    <Color x:Key="WindowBg">#0C0F15</Color>
-    <Color x:Key="SidebarBg">#11151D</Color>
-    <Color x:Key="PanelBg">#12161F</Color>
-    <Color x:Key="TitleBarBg">#0E1219</Color>
-    <Color x:Key="ToolbarBg">#0E1219</Color>
-    <Color x:Key="CardBg">#161B26</Color>
-    <Color x:Key="CardHover">#1C2331</Color>
-    <Color x:Key="CardAltBg">#1A2030</Color>
-    <Color x:Key="ElevatedBg">#1C2332</Color>
-    <Color x:Key="HoverBg">#222B3C</Color>
-    <Color x:Key="SelectedBg">#213252</Color>
-    <Color x:Key="PressedBg">#2A3A55</Color>
-    <Color x:Key="InputBg">#0F131C</Color>
-    <Color x:Key="BorderColor">#232C3D</Color>
-    <Color x:Key="BorderStrong">#33415B</Color>
-    <Color x:Key="DividerColor">#1B2332</Color>
-    <Color x:Key="TextPrimary">#EDF1F8</Color>
-    <Color x:Key="TextSecondary">#A8B4C9</Color>
-    <Color x:Key="TextTertiary">#76839C</Color>
-    <Color x:Key="TextDisabled">#4D596F</Color>
-    <Color x:Key="AccentBlue">#4D8DFF</Color>
-    <Color x:Key="AccentBlueHover">#6AA0FF</Color>
-    <Color x:Key="AccentBluePressed">#3C79EA</Color>
-    <Color x:Key="AccentBlueDark">#2E5FBF</Color>
-    <Color x:Key="AccentSoft">#1B2E4D</Color>
-    <Color x:Key="AccentGreen">#3ED598</Color>
-    <Color x:Key="AccentOrange">#FFB054</Color>
-    <Color x:Key="AccentRed">#FF5F62</Color>
-    <Color x:Key="AccentPurple">#A78BFA</Color>
-    <Color x:Key="AccentYellow">#FFD166</Color>
-    <Color x:Key="AccentCyan">#4CD7E8</Color>
-    <Color x:Key="SelectionHighlight">#2B3B5A</Color>
-    <Color x:Key="OverlayBg">#C2080B10</Color>
-    <Color x:Key="ViewportBg">#07090D</Color>
-    <Color x:Key="SuccessSoft">#123A2C</Color>
-    <Color x:Key="DangerSoft">#3A1C22</Color>
-    <Color x:Key="WarningSoft">#3A2E16</Color>
+    <!-- ===== Apple macOS Dark-inspired neutral palette ===== -->
+    <Color x:Key="WindowBg">#1E1E1E</Color>
+    <Color x:Key="SidebarBg">#232325</Color>
+    <Color x:Key="PanelBg">#252527</Color>
+    <Color x:Key="TitleBarBg">#252527</Color>
+    <Color x:Key="ToolbarBg">#1F1F21</Color>
+    <Color x:Key="CardBg">#2C2C2E</Color>
+    <Color x:Key="CardHover">#323234</Color>
+    <Color x:Key="CardAltBg">#3A3A3C</Color>
+    <Color x:Key="ElevatedBg">#2C2C2E</Color>
+    <Color x:Key="InputBg">#1E1E20</Color>
+    <Color x:Key="ControlBg">#3A3A3C</Color>
+    <Color x:Key="ControlHover">#474749</Color>
+    <Color x:Key="ControlPressed">#2F2F31</Color>
+    <Color x:Key="HoverBg">#1FFFFFFF</Color>
+    <Color x:Key="SelectedBg">#3D3D41</Color>
+    <Color x:Key="PressedBg">#29FFFFFF</Color>
+    <Color x:Key="BorderColor">#3A3A3C</Color>
+    <Color x:Key="BorderStrong">#48484A</Color>
+    <Color x:Key="DividerColor">#313133</Color>
+    <Color x:Key="TextPrimary">#F5F5F7</Color>
+    <Color x:Key="TextSecondary">#A1A1A6</Color>
+    <Color x:Key="TextTertiary">#7C7C82</Color>
+    <Color x:Key="TextDisabled">#4E4E52</Color>
+    <Color x:Key="AccentBlue">#0A84FF</Color>
+    <Color x:Key="AccentBlueHover">#409CFF</Color>
+    <Color x:Key="AccentBluePressed">#0071E3</Color>
+    <Color x:Key="AccentBlueDark">#0060DF</Color>
+    <Color x:Key="AccentSoft">#260A84FF</Color>
+    <Color x:Key="AccentGreen">#30D158</Color>
+    <Color x:Key="AccentOrange">#FF9F0A</Color>
+    <Color x:Key="AccentRed">#FF453A</Color>
+    <Color x:Key="AccentPurple">#BF5AF2</Color>
+    <Color x:Key="AccentYellow">#FFD60A</Color>
+    <Color x:Key="AccentCyan">#64D2FF</Color>
+    <Color x:Key="SelectionHighlight">#3D3D41</Color>
+    <Color x:Key="OverlayBg">#B3000000</Color>
+    <Color x:Key="ViewportBg">#161618</Color>
+    <Color x:Key="SuccessSoft">#1E3A2A</Color>
+    <Color x:Key="DangerSoft">#3A2324</Color>
+    <Color x:Key="WarningSoft">#3A2F1B</Color>
 
-    <!-- Fluent theme accent overrides (sliders, checkboxes, focus rings) -->
-    <Color x:Key="SystemAccentColor">#4D8DFF</Color>
-    <Color x:Key="SystemAccentColorDark1">#3C79EA</Color>
-    <Color x:Key="SystemAccentColorDark2">#2E5FBF</Color>
-    <Color x:Key="SystemAccentColorDark3">#234B98</Color>
-    <Color x:Key="SystemAccentColorLight1">#6AA0FF</Color>
-    <Color x:Key="SystemAccentColorLight2">#8BB6FF</Color>
-    <Color x:Key="SystemAccentColorLight3">#AECBFF</Color>
+    <!-- Fluent theme accent overrides -->
+    <Color x:Key="SystemAccentColor">#0A84FF</Color>
+    <Color x:Key="SystemAccentColorDark1">#0071E3</Color>
+    <Color x:Key="SystemAccentColorDark2">#0060DF</Color>
+    <Color x:Key="SystemAccentColorDark3">#004FB3</Color>
+    <Color x:Key="SystemAccentColorLight1">#409CFF</Color>
+    <Color x:Key="SystemAccentColorLight2">#74B9FF</Color>
+    <Color x:Key="SystemAccentColorLight3">#A3D0FF</Color>
 
     <!-- ===== Brushes ===== -->
     <SolidColorBrush x:Key="WindowBgBrush" Color="{StaticResource WindowBg}"/>
@@ -59,10 +62,13 @@
     <SolidColorBrush x:Key="CardHoverBrush" Color="{StaticResource CardHover}"/>
     <SolidColorBrush x:Key="CardAltBgBrush" Color="{StaticResource CardAltBg}"/>
     <SolidColorBrush x:Key="ElevatedBgBrush" Color="{StaticResource ElevatedBg}"/>
+    <SolidColorBrush x:Key="InputBgBrush" Color="{StaticResource InputBg}"/>
+    <SolidColorBrush x:Key="ControlBgBrush" Color="{StaticResource ControlBg}"/>
+    <SolidColorBrush x:Key="ControlHoverBrush" Color="{StaticResource ControlHover}"/>
+    <SolidColorBrush x:Key="ControlPressedBrush" Color="{StaticResource ControlPressed}"/>
     <SolidColorBrush x:Key="HoverBgBrush" Color="{StaticResource HoverBg}"/>
     <SolidColorBrush x:Key="SelectedBgBrush" Color="{StaticResource SelectedBg}"/>
     <SolidColorBrush x:Key="PressedBgBrush" Color="{StaticResource PressedBg}"/>
-    <SolidColorBrush x:Key="InputBgBrush" Color="{StaticResource InputBg}"/>
     <SolidColorBrush x:Key="BorderBrush" Color="{StaticResource BorderColor}"/>
     <SolidColorBrush x:Key="BorderStrongBrush" Color="{StaticResource BorderStrong}"/>
     <SolidColorBrush x:Key="DividerBrush" Color="{StaticResource DividerColor}"/>
@@ -88,27 +94,28 @@
     <SolidColorBrush x:Key="DangerSoftBrush" Color="{StaticResource DangerSoft}"/>
     <SolidColorBrush x:Key="WarningSoftBrush" Color="{StaticResource WarningSoft}"/>
 
-    <!-- ===== Gradients ===== -->
-    <LinearGradientBrush x:Key="AccentGradientBrush" StartPoint="0%,0%" EndPoint="100%,100%">
-        <GradientStop Offset="0" Color="#5E99FF"/>
-        <GradientStop Offset="1" Color="#3B78F0"/>
+    <!-- Hairline materials (translucent white, macOS style) -->
+    <SolidColorBrush x:Key="HairlineBrush" Color="#1FFFFFFF"/>
+    <SolidColorBrush x:Key="HairlineStrongBrush" Color="#33FFFFFF"/>
+    <SolidColorBrush x:Key="FillSubtleBrush" Color="#0FFFFFFF"/>
+    <SolidColorBrush x:Key="FillRegularBrush" Color="#1FFFFFFF"/>
+    <SolidColorBrush x:Key="GlassBgBrush" Color="#CC1C1C1E"/>
+
+    <!-- ===== Restrained accents (flat, no neon gradients) ===== -->
+    <SolidColorBrush x:Key="AccentGradientBrush" Color="{StaticResource AccentBlue}"/>
+    <LinearGradientBrush x:Key="LogoBadgeBrush" StartPoint="0%,0%" EndPoint="0%,100%">
+        <GradientStop Offset="0" Color="#3E3E42"/>
+        <GradientStop Offset="1" Color="#2C2C2E"/>
     </LinearGradientBrush>
-    <LinearGradientBrush x:Key="LogoBadgeBrush" StartPoint="0%,0%" EndPoint="100%,100%">
-        <GradientStop Offset="0" Color="#27406B"/>
-        <GradientStop Offset="1" Color="#15213A"/>
-    </LinearGradientBrush>
-    <LinearGradientBrush x:Key="ToolbarGroupBrush" StartPoint="0%,0%" EndPoint="0%,100%">
-        <GradientStop Offset="0" Color="#171D29"/>
-        <GradientStop Offset="1" Color="#121722"/>
-    </LinearGradientBrush>
+    <SolidColorBrush x:Key="ToolbarGroupBrush" Color="#272729"/>
     <LinearGradientBrush x:Key="TitleBarGradientBrush" StartPoint="0%,0%" EndPoint="0%,100%">
-        <GradientStop Offset="0" Color="#131925"/>
-        <GradientStop Offset="1" Color="#0E121A"/>
+        <GradientStop Offset="0" Color="#2A2A2C"/>
+        <GradientStop Offset="1" Color="#252527"/>
     </LinearGradientBrush>
-    <LinearGradientBrush x:Key="SplashGradientBrush" StartPoint="0%,0%" EndPoint="100%,100%">
-        <GradientStop Offset="0" Color="#151D2C"/>
-        <GradientStop Offset="0.55" Color="#0E1219"/>
-        <GradientStop Offset="1" Color="#0B0E14"/>
+    <LinearGradientBrush x:Key="SplashGradientBrush" StartPoint="0%,0%" EndPoint="0%,100%">
+        <GradientStop Offset="0" Color="#2A2A2C"/>
+        <GradientStop Offset="0.5" Color="#1E1E1E"/>
+        <GradientStop Offset="1" Color="#141415"/>
     </LinearGradientBrush>
 
 </ResourceDictionary>

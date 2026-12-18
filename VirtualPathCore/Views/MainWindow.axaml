@@ -26,39 +26,35 @@
         <Border Grid.Row="0" Grid.ColumnSpan="3" Background="{StaticResource TitleBarGradientBrush}"
                 BorderThickness="0,0,0,1" BorderBrush="{StaticResource DividerBrush}"
                 PointerPressed="TitleBar_PointerPressed">
-            <Grid ColumnDefinitions="Auto,Auto,*,Auto" Height="46">
-                <StackPanel Grid.Column="0" Orientation="Horizontal" Spacing="10" Margin="12,0,14,0" VerticalAlignment="Center">
-                    <Border Classes="logo-badge" Width="30" Height="30">
-                        <Image Source="avares://VirtualPathCore/Assets/Logo.png" Width="20" Height="20" Stretch="Uniform"/>
-                    </Border>
-                    <TextBlock Text="{DynamicResource AppTitle}" FontSize="13.5" FontWeight="SemiBold"
-                               Foreground="{StaticResource TextPrimaryBrush}" VerticalAlignment="Center"/>
-                </StackPanel>
+            <Grid ColumnDefinitions="Auto,Auto,Auto,*,Auto,Auto" Height="46">
+                <Border Grid.Column="0" Classes="logo-badge" Width="26" Height="26" VerticalAlignment="Center" Margin="14,0,0,0">
+                    <Image Source="avares://VirtualPathCore/Assets/Logo.png" Width="17" Height="17" Stretch="Uniform"/>
+                </Border>
+                <TextBlock Grid.Column="1" Text="{DynamicResource AppTitle}" FontSize="13.5" FontWeight="SemiBold"
+                           Foreground="{StaticResource TextPrimaryBrush}" VerticalAlignment="Center" Margin="10,0,10,0"/>
 
-                <components:AppMenu Grid.Column="1" VerticalAlignment="Center"
+                <components:AppMenu Grid.Column="2" VerticalAlignment="Center"
                                     ToggleSidebarClicked="ToggleSidebar"
                                     ToggleDockClicked="ToggleDock"
                                     VirtualCameraClicked="OpenVirtualCamera"
                                     IndustrialSceneClicked="OpenIndustrialScene"
                                     SettingsClicked="OpenSettings"/>
 
-                <Border x:Name="TitleBarTagline" Grid.Column="2" Classes="pill" HorizontalAlignment="Right"
-                        VerticalAlignment="Center" Margin="0,0,12,0" Padding="10,4">
-                    <StackPanel Orientation="Horizontal" Spacing="7">
-                        <Ellipse Width="6" Height="6" Fill="{StaticResource AccentCyanBrush}" VerticalAlignment="Center"/>
-                        <TextBlock Text="{DynamicResource Tagline}" FontSize="11" Foreground="{StaticResource TextSecondaryBrush}"
-                                   VerticalAlignment="Center"/>
-                    </StackPanel>
-                </Border>
+                <TextBlock x:Name="TitleBarTagline" Grid.Column="4" Text="{DynamicResource Tagline}"
+                           FontSize="11.5" Foreground="{StaticResource TextTertiaryBrush}"
+                           VerticalAlignment="Center" HorizontalAlignment="Right" Margin="0,0,14,0"/>
 
-                <StackPanel Grid.Column="3" Orientation="Horizontal" VerticalAlignment="Stretch">
-                    <Button x:Name="MinimizeButton" Classes="titlebar-btn" Click="MinimizeButton_Click" AutomationProperties.Name="{DynamicResource WindowMinimize}" ToolTip.Tip="{DynamicResource WindowMinimize}">
+                <StackPanel Grid.Column="5" Orientation="Horizontal" Spacing="2" VerticalAlignment="Center" Margin="0,0,10,0">
+                    <Button x:Name="MinimizeButton" Classes="winbtn" Click="MinimizeButton_Click"
+                            AutomationProperties.Name="{DynamicResource WindowMinimize}" ToolTip.Tip="{DynamicResource WindowMinimize}">
                         <PathIcon Data="{StaticResource IconMinimize}" Width="12" Height="12"/>
                     </Button>
-                    <Button x:Name="MaximizeButton" Classes="titlebar-btn" Click="MaximizeButton_Click" AutomationProperties.Name="{DynamicResource WindowMaximize}" ToolTip.Tip="{DynamicResource WindowMaximize}">
+                    <Button x:Name="MaximizeButton" Classes="winbtn" Click="MaximizeButton_Click"
+                            AutomationProperties.Name="{DynamicResource WindowMaximize}" ToolTip.Tip="{DynamicResource WindowMaximize}">
                         <PathIcon x:Name="MaximizeIcon" Data="{StaticResource IconMaximize}" Width="12" Height="12"/>
                     </Button>
-                    <Button x:Name="CloseButton" Classes="titlebar-btn close" Click="CloseButton_Click" AutomationProperties.Name="{DynamicResource WindowClose}" ToolTip.Tip="{DynamicResource WindowClose}">
+                    <Button x:Name="CloseButton" Classes="winbtn close" Click="CloseButton_Click"
+                            AutomationProperties.Name="{DynamicResource WindowClose}" ToolTip.Tip="{DynamicResource WindowClose}">
                         <PathIcon Data="{StaticResource IconClose}" Width="12" Height="12"/>
                     </Button>
                 </StackPanel>
@@ -257,11 +253,10 @@
             <Grid RowDefinitions="Auto,Auto,*,Auto">
                 <Border Grid.Row="0" Padding="14,12,12,8">
                     <Grid ColumnDefinitions="*,Auto">
-                        <StackPanel Grid.Column="0" Orientation="Horizontal" Spacing="8">
-                            <Border Width="3" Height="13" CornerRadius="2" Background="{StaticResource AccentBlueBrush}" VerticalAlignment="Center"/>
+                        <StackPanel Grid.Column="0" Orientation="Horizontal" Spacing="7">
                             <TextBlock Text="{DynamicResource SceneHeader}" Classes="micro-header" VerticalAlignment="Center"/>
-                            <Border Background="{StaticResource CardAltBgBrush}" BorderBrush="{StaticResource BorderBrush}" BorderThickness="1" CornerRadius="9" Padding="8,1" VerticalAlignment="Center">
-                                <TextBlock Text="{Binding SceneObjects.Count}" FontSize="10.5" FontWeight="SemiBold" Foreground="{StaticResource TextSecondaryBrush}"/>
+                            <Border Background="{StaticResource FillSubtleBrush}" CornerRadius="8" Padding="7,1" VerticalAlignment="Center">
+                                <TextBlock Text="{Binding SceneObjects.Count}" FontSize="10.5" FontWeight="Medium" Foreground="{StaticResource TextTertiaryBrush}"/>
                             </Border>
                         </StackPanel>
                         <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="2">
@@ -302,19 +297,13 @@
                     </TreeView.Styles>
                     <TreeView.ItemTemplate>
                         <TreeDataTemplate x:DataType="vm:SceneObjectViewModel" ItemsSource="{Binding Children}">
-                            <Grid ColumnDefinitions="Auto,*,Auto" Margin="2,0" Height="30">
-                                <Border Grid.Column="0" Width="22" Height="22" CornerRadius="6" Background="{StaticResource AccentSoftBrush}"
-                                        Margin="0,0,7,0" VerticalAlignment="Center"
-                                        IsVisible="{Binding IsLight, Converter={x:Static helpers:BoolConverters.Not}}">
-                                    <PathIcon Data="{StaticResource IconCube}" Width="12" Height="12" Foreground="{StaticResource AccentBlueBrush}"
-                                              HorizontalAlignment="Center" VerticalAlignment="Center"/>
-                                </Border>
-                                <Border Grid.Column="0" Width="22" Height="22" CornerRadius="6" Background="{StaticResource WarningSoftBrush}"
-                                        Margin="0,0,7,0" VerticalAlignment="Center"
-                                        IsVisible="{Binding IsLight}">
-                                    <PathIcon Data="{StaticResource IconLight}" Width="12" Height="12" Foreground="{StaticResource AccentYellowBrush}"
-                                              HorizontalAlignment="Center" VerticalAlignment="Center"/>
-                                </Border>
+                            <Grid ColumnDefinitions="Auto,*,Auto" Margin="2,0" Height="28">
+                                <PathIcon Grid.Column="0" Data="{StaticResource IconCube}" Width="13" Height="13" Foreground="{StaticResource TextTertiaryBrush}"
+                                          Margin="1,0,8,0" VerticalAlignment="Center"
+                                          IsVisible="{Binding IsLight, Converter={x:Static helpers:BoolConverters.Not}}"/>
+                                <PathIcon Grid.Column="0" Data="{StaticResource IconLight}" Width="13" Height="13" Foreground="{StaticResource AccentYellowBrush}"
+                                          Margin="1,0,8,0" VerticalAlignment="Center"
+                                          IsVisible="{Binding IsLight}"/>
                                 <TextBox Grid.Column="1" Classes="borderless" Text="{Binding Name}"
                                          Foreground="{StaticResource TextPrimaryBrush}"
                                          VerticalAlignment="Center" FontSize="12"
@@ -370,10 +359,7 @@
             <Grid RowDefinitions="Auto,Auto,*,Auto">
                 <Border Grid.Row="0" Padding="14,12,14,10" BorderThickness="0,0,0,1" BorderBrush="{StaticResource DividerBrush}">
                     <Grid ColumnDefinitions="*,Auto">
-                        <StackPanel Grid.Column="0" Orientation="Horizontal" Spacing="8">
-                            <Border Width="3" Height="13" CornerRadius="2" Background="{StaticResource AccentCyanBrush}" VerticalAlignment="Center"/>
-                            <TextBlock Grid.Column="0" Text="{DynamicResource InspectorHeader}" Classes="micro-header" VerticalAlignment="Center"/>
-                        </StackPanel>
+                        <TextBlock Grid.Column="0" Text="{DynamicResource InspectorHeader}" Classes="micro-header" VerticalAlignment="Center"/>
                         <Border Grid.Column="1" Classes="pill" IsVisible="{Binding HasSelectedObject}" Padding="8,2">
                             <TextBlock Text="{Binding SelectedObject.Name}" FontSize="10.5" Foreground="{StaticResource TextSecondaryBrush}" MaxWidth="170" TextTrimming="CharacterEllipsis"/>
                         </Border>
@@ -423,10 +409,7 @@
                                 <!-- Transform -->
                                 <Border Classes="inspector-card">
                                     <StackPanel Spacing="9">
-                                        <StackPanel Orientation="Horizontal" Spacing="7">
-                                            <PathIcon Data="{StaticResource IconMove}" Width="12" Height="12" Foreground="{StaticResource AccentBlueBrush}"/>
-                                            <TextBlock Text="{DynamicResource GroupTransform}" Classes="micro-header"/>
-                                        </StackPanel>
+                                        <TextBlock Text="{DynamicResource GroupTransform}" Classes="micro-header"/>
                                         <Grid ColumnDefinitions="16,*,52" RowDefinitions="Auto,Auto,Auto" ColumnSpacing="8" RowSpacing="5">
                                             <TextBlock Grid.Row="0" Grid.Column="0" Text="X" Foreground="{StaticResource AccentRedBrush}" VerticalAlignment="Center" FontSize="11" FontWeight="Bold"/>
                                             <Slider Grid.Row="0" Grid.Column="1" Minimum="-10" Maximum="10" Value="{Binding PositionX}"/>
@@ -444,10 +427,7 @@
                                 <!-- Rotation -->
                                 <Border Classes="inspector-card">
                                     <StackPanel Spacing="9">
-                                        <StackPanel Orientation="Horizontal" Spacing="7">
-                                            <PathIcon Data="{StaticResource IconRotate}" Width="12" Height="12" Foreground="{StaticResource AccentCyanBrush}"/>
-                                            <TextBlock Text="{DynamicResource GroupRotation}" Classes="micro-header"/>
-                                        </StackPanel>
+                                        <TextBlock Text="{DynamicResource GroupRotation}" Classes="micro-header"/>
                                         <Grid ColumnDefinitions="16,*,52" RowDefinitions="Auto,Auto,Auto" ColumnSpacing="8" RowSpacing="5">
                                             <TextBlock Grid.Row="0" Grid.Column="0" Text="X" Foreground="{StaticResource AccentRedBrush}" VerticalAlignment="Center" FontSize="11" FontWeight="Bold"/>
                                             <Slider Grid.Row="0" Grid.Column="1" Minimum="-180" Maximum="180" Value="{Binding RotationX}"/>
@@ -465,10 +445,7 @@
                                 <!-- Scale -->
                                 <Border Classes="inspector-card">
                                     <StackPanel Spacing="9">
-                                        <StackPanel Orientation="Horizontal" Spacing="7">
-                                            <PathIcon Data="{StaticResource IconScale}" Width="12" Height="12" Foreground="{StaticResource AccentPurpleBrush}"/>
-                                            <TextBlock Text="{DynamicResource GroupScale}" Classes="micro-header"/>
-                                        </StackPanel>
+                                        <TextBlock Text="{DynamicResource GroupScale}" Classes="micro-header"/>
                                         <Grid ColumnDefinitions="16,*,52" RowDefinitions="Auto,Auto,Auto" ColumnSpacing="8" RowSpacing="5">
                                             <TextBlock Grid.Row="0" Grid.Column="0" Text="X" Foreground="{StaticResource AccentRedBrush}" VerticalAlignment="Center" FontSize="11" FontWeight="Bold"/>
                                             <Slider Grid.Row="0" Grid.Column="1" Minimum="0.01" Maximum="100" Value="{Binding ScaleX}"/>
@@ -486,10 +463,7 @@
                                 <!-- Material -->
                                 <Border Classes="inspector-card">
                                     <StackPanel Spacing="9">
-                                        <StackPanel Orientation="Horizontal" Spacing="7">
-                                            <PathIcon Data="{StaticResource IconPalette}" Width="12" Height="12" Foreground="{StaticResource AccentOrangeBrush}"/>
-                                            <TextBlock Text="{DynamicResource GroupMaterial}" Classes="micro-header"/>
-                                        </StackPanel>
+                                        <TextBlock Text="{DynamicResource GroupMaterial}" Classes="micro-header"/>
                                         <Grid ColumnDefinitions="70,*,52" RowDefinitions="Auto,Auto" ColumnSpacing="8" RowSpacing="5">
                                             <TextBlock Grid.Row="0" Grid.Column="0" Text="{DynamicResource LabelMetallic}" Foreground="{StaticResource TextSecondaryBrush}" VerticalAlignment="Center" FontSize="11.5"/>
                                             <Slider Grid.Row="0" Grid.Column="1" Minimum="0" Maximum="1" Value="{Binding Metallic}"/>
@@ -518,10 +492,7 @@
                                 <!-- Albedo -->
                                 <Border Classes="inspector-card">
                                     <StackPanel Spacing="9">
-                                        <StackPanel Orientation="Horizontal" Spacing="7">
-                                            <PathIcon Data="{StaticResource IconSun}" Width="12" Height="12" Foreground="{StaticResource AccentYellowBrush}"/>
-                                            <TextBlock Text="{DynamicResource GroupAlbedo}" Classes="micro-header"/>
-                                        </StackPanel>
+                                        <TextBlock Text="{DynamicResource GroupAlbedo}" Classes="micro-header"/>
                                         <Grid ColumnDefinitions="16,*,52" RowDefinitions="Auto,Auto,Auto" ColumnSpacing="8" RowSpacing="5">
                                             <TextBlock Grid.Row="0" Grid.Column="0" Text="R" Foreground="{StaticResource AccentRedBrush}" VerticalAlignment="Center" FontSize="11" FontWeight="Bold"/>
                                             <Slider Grid.Row="0" Grid.Column="1" Minimum="0" Maximum="1" Value="{Binding AlbedoR}"/>
@@ -539,10 +510,7 @@
                                 <!-- Light -->
                                 <Border Classes="inspector-card" IsVisible="{Binding IsLight}">
                                     <StackPanel Spacing="9">
-                                        <StackPanel Orientation="Horizontal" Spacing="7">
-                                            <PathIcon Data="{StaticResource IconLight}" Width="12" Height="12" Foreground="{StaticResource AccentYellowBrush}"/>
-                                            <TextBlock Text="{DynamicResource GroupLight}" Classes="micro-header"/>
-                                        </StackPanel>
+                                        <TextBlock Text="{DynamicResource GroupLight}" Classes="micro-header"/>
                                         <Grid ColumnDefinitions="70,*,52" RowDefinitions="Auto,Auto,Auto,Auto" ColumnSpacing="8" RowSpacing="5">
                                             <TextBlock Grid.Row="0" Grid.Column="0" Text="{DynamicResource LabelIntensity}" Foreground="{StaticResource TextSecondaryBrush}" VerticalAlignment="Center" FontSize="11.5"/>
                                             <Slider Grid.Row="0" Grid.Column="1" Minimum="0" Maximum="10" Value="{Binding $parent[Window].DataContext.LightIntensity}"/>
@@ -565,11 +533,8 @@
                         <!-- Empty state -->
                         <Border IsVisible="{Binding HasNoSelectedObject}" Margin="0,6,0,0" Padding="18,20" Classes="inspector-card">
                             <StackPanel VerticalAlignment="Center" HorizontalAlignment="Stretch" Spacing="10">
-                                <Border Width="52" Height="52" CornerRadius="26" Background="{StaticResource AccentSoftBrush}"
-                                        BorderBrush="#334F86" BorderThickness="1" HorizontalAlignment="Center">
-                                    <PathIcon Data="{StaticResource IconCube}" Width="24" Height="24" Foreground="{StaticResource AccentBlueBrush}"
-                                              HorizontalAlignment="Center" VerticalAlignment="Center"/>
-                                </Border>
+                                <PathIcon Data="{StaticResource IconCube}" Width="40" Height="40" Foreground="{StaticResource TextTertiaryBrush}"
+                                          HorizontalAlignment="Center" Margin="0,2,0,2" Opacity="0.9"/>
                                 <TextBlock Text="{DynamicResource EmptyNothingSelected}" Foreground="{StaticResource TextPrimaryBrush}" FontSize="14" FontWeight="SemiBold" HorizontalAlignment="Center" Margin="0,2,0,0"/>
                                 <TextBlock Text="{DynamicResource EmptyHint}" Foreground="{StaticResource TextTertiaryBrush}" FontSize="11.5" HorizontalAlignment="Center" TextAlignment="Center" TextWrapping="Wrap" LineHeight="17"/>
                                 <Border Height="1" Background="{StaticResource DividerBrush}" Margin="8,4"/>

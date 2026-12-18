@@ -16,60 +16,62 @@
     <Application.Styles>
         <FluentTheme />
 
-        <!-- ============ Base typography & containers ============ -->
+        <!-- ============ Base typography & materials ============ -->
         <Style Selector="Window">
             <Setter Property="Background" Value="{StaticResource WindowBgBrush}"/>
+            <Setter Property="FontFamily" Value="Segoe UI Variable Text, Segoe UI, Inter"/>
         </Style>
         <Style Selector="TextBlock">
             <Setter Property="Foreground" Value="{StaticResource TextPrimaryBrush}"/>
         </Style>
         <Style Selector="TextBlock.micro-header">
-            <Setter Property="FontSize" Value="10.5"/>
-            <Setter Property="FontWeight" Value="Bold"/>
+            <Setter Property="FontSize" Value="11"/>
+            <Setter Property="FontWeight" Value="SemiBold"/>
             <Setter Property="Foreground" Value="{StaticResource TextTertiaryBrush}"/>
-            <Setter Property="LetterSpacing" Value="1.1"/>
+            <Setter Property="LetterSpacing" Value="0.6"/>
         </Style>
         <Style Selector="TextBlock.muted">
             <Setter Property="Foreground" Value="{StaticResource TextSecondaryBrush}"/>
-            <Setter Property="FontSize" Value="12"/>
+            <Setter Property="FontSize" Value="12.5"/>
         </Style>
         <Style Selector="TextBlock.hint">
             <Setter Property="Foreground" Value="{StaticResource TextTertiaryBrush}"/>
             <Setter Property="FontSize" Value="11.5"/>
         </Style>
+
         <Style Selector="Border.card">
             <Setter Property="Background" Value="{StaticResource CardBgBrush}"/>
-            <Setter Property="BorderBrush" Value="{StaticResource BorderBrush}"/>
+            <Setter Property="BorderBrush" Value="{StaticResource HairlineBrush}"/>
             <Setter Property="BorderThickness" Value="1"/>
-            <Setter Property="CornerRadius" Value="12"/>
+            <Setter Property="CornerRadius" Value="10"/>
             <Setter Property="Padding" Value="16"/>
-            <Setter Property="BoxShadow" Value="0 2 10 0 #22000000"/>
+            <Setter Property="BoxShadow" Value="0 1 2 0 #26000000"/>
         </Style>
         <Style Selector="Border.inspector-card">
             <Setter Property="Background" Value="{StaticResource CardBgBrush}"/>
-            <Setter Property="BorderBrush" Value="{StaticResource BorderBrush}"/>
+            <Setter Property="BorderBrush" Value="{StaticResource HairlineBrush}"/>
             <Setter Property="BorderThickness" Value="1"/>
-            <Setter Property="CornerRadius" Value="11"/>
+            <Setter Property="CornerRadius" Value="10"/>
             <Setter Property="Padding" Value="12"/>
-            <Setter Property="BoxShadow" Value="0 1 4 0 #14000000"/>
+            <Setter Property="BoxShadow" Value="0 1 2 0 #1F000000"/>
         </Style>
         <Style Selector="Border.inset">
             <Setter Property="Background" Value="{StaticResource InputBgBrush}"/>
             <Setter Property="BorderBrush" Value="{StaticResource BorderBrush}"/>
             <Setter Property="BorderThickness" Value="1"/>
-            <Setter Property="CornerRadius" Value="8"/>
+            <Setter Property="CornerRadius" Value="7"/>
             <Setter Property="Padding" Value="10"/>
         </Style>
         <Style Selector="Border.pill">
-            <Setter Property="Background" Value="{StaticResource CardAltBgBrush}"/>
-            <Setter Property="BorderBrush" Value="{StaticResource BorderBrush}"/>
+            <Setter Property="Background" Value="{StaticResource FillSubtleBrush}"/>
+            <Setter Property="BorderBrush" Value="Transparent"/>
             <Setter Property="BorderThickness" Value="1"/>
-            <Setter Property="CornerRadius" Value="10"/>
+            <Setter Property="CornerRadius" Value="9"/>
             <Setter Property="Padding" Value="8,2"/>
         </Style>
         <Style Selector="Border.value-chip">
             <Setter Property="Background" Value="{StaticResource InputBgBrush}"/>
-            <Setter Property="BorderBrush" Value="{StaticResource BorderBrush}"/>
+            <Setter Property="BorderBrush" Value="#2E2E30"/>
             <Setter Property="BorderThickness" Value="1"/>
             <Setter Property="CornerRadius" Value="5"/>
             <Setter Property="Padding" Value="5,2"/>
@@ -85,26 +87,30 @@
         </Style>
         <Style Selector="Border.toolgroup">
             <Setter Property="Background" Value="{StaticResource ToolbarGroupBrush}"/>
-            <Setter Property="BorderBrush" Value="{StaticResource BorderBrush}"/>
+            <Setter Property="BorderBrush" Value="{StaticResource HairlineBrush}"/>
             <Setter Property="BorderThickness" Value="1"/>
-            <Setter Property="CornerRadius" Value="11"/>
+            <Setter Property="CornerRadius" Value="10"/>
             <Setter Property="Padding" Value="3"/>
-            <Setter Property="BoxShadow" Value="0 1 3 0 #26000000"/>
+            <Setter Property="BoxShadow" Value="0 1 1 0 #14000000"/>
         </Style>
         <Style Selector="Border.tool-divider">
             <Setter Property="Width" Value="1"/>
-            <Setter Property="Height" Value="18"/>
-            <Setter Property="Background" Value="{StaticResource BorderBrush}"/>
-            <Setter Property="Margin" Value="4,0"/>
+            <Setter Property="Height" Value="16"/>
+            <Setter Property="Background" Value="{StaticResource HairlineBrush}"/>
+            <Setter Property="Margin" Value="3,0"/>
             <Setter Property="VerticalAlignment" Value="Center"/>
         </Style>
         <Style Selector="Border.logo-badge">
             <Setter Property="Background" Value="{StaticResource LogoBadgeBrush}"/>
-            <Setter Property="BorderBrush" Value="#334F7F"/>
+            <Setter Property="BorderBrush" Value="{StaticResource HairlineStrongBrush}"/>
             <Setter Property="BorderThickness" Value="1"/>
-            <Setter Property="CornerRadius" Value="8"/>
+            <Setter Property="CornerRadius" Value="7"/>
             <Setter Property="Padding" Value="4"/>
-            <Setter Property="BoxShadow" Value="0 2 8 0 #303B78F0"/>
+            <Setter Property="BoxShadow" Value="0 1 3 0 #33000000"/>
+        </Style>
+        <Style Selector="Border.hairline">
+            <Setter Property="Height" Value="1"/>
+            <Setter Property="Background" Value="{StaticResource HairlineBrush}"/>
         </Style>
 
         <!-- ============ TextBox ============ -->
@@ -113,10 +119,10 @@
             <Setter Property="Foreground" Value="{StaticResource TextPrimaryBrush}"/>
             <Setter Property="BorderBrush" Value="{StaticResource BorderBrush}"/>
             <Setter Property="BorderThickness" Value="1"/>
-            <Setter Property="CornerRadius" Value="8"/>
-            <Setter Property="Padding" Value="10,6"/>
-            <Setter Property="FontSize" Value="12.5"/>
-            <Setter Property="MinHeight" Value="34"/>
+            <Setter Property="CornerRadius" Value="7"/>
+            <Setter Property="Padding" Value="9,6"/>
+            <Setter Property="FontSize" Value="13"/>
+            <Setter Property="MinHeight" Value="32"/>
             <Setter Property="SelectionBrush" Value="{StaticResource AccentBlueBrush}"/>
             <Setter Property="CaretBrush" Value="{StaticResource TextPrimaryBrush}"/>
         </Style>
@@ -133,7 +139,7 @@
             <Setter Property="MinHeight" Value="0"/>
             <Setter Property="Padding" Value="4,2"/>
             <Setter Property="CornerRadius" Value="5"/>
-            <Setter Property="FontSize" Value="12"/>
+            <Setter Property="FontSize" Value="12.5"/>
         </Style>
         <Style Selector="TextBox.borderless:pointerover">
             <Setter Property="Background" Value="{StaticResource HoverBgBrush}"/>
@@ -147,68 +153,64 @@
 
         <!-- ============ Button ============ -->
         <Style Selector="Button">
-            <Setter Property="Background" Value="{StaticResource CardBgBrush}"/>
+            <Setter Property="Background" Value="{StaticResource ControlBgBrush}"/>
             <Setter Property="Foreground" Value="{StaticResource TextPrimaryBrush}"/>
-            <Setter Property="BorderBrush" Value="{StaticResource BorderBrush}"/>
-            <Setter Property="BorderThickness" Value="1"/>
-            <Setter Property="CornerRadius" Value="8"/>
+            <Setter Property="BorderBrush" Value="Transparent"/>
+            <Setter Property="BorderThickness" Value="0"/>
+            <Setter Property="CornerRadius" Value="7"/>
             <Setter Property="Padding" Value="12,6"/>
-            <Setter Property="FontSize" Value="12.5"/>
-            <Setter Property="FontWeight" Value="Medium"/>
-            <Setter Property="MinHeight" Value="34"/>
+            <Setter Property="FontSize" Value="13"/>
+            <Setter Property="FontWeight" Value="Normal"/>
+            <Setter Property="MinHeight" Value="32"/>
             <Setter Property="Cursor" Value="Hand"/>
             <Setter Property="HorizontalContentAlignment" Value="Center"/>
             <Setter Property="VerticalContentAlignment" Value="Center"/>
             <Setter Property="Transitions">
                 <Transitions>
-                    <BrushTransition Property="Background" Duration="0:0:0.12"/>
-                    <BrushTransition Property="BorderBrush" Duration="0:0:0.12"/>
-                    <BrushTransition Property="Foreground" Duration="0:0:0.12"/>
+                    <BrushTransition Property="Background" Duration="0:0:0.1"/>
+                    <BrushTransition Property="BorderBrush" Duration="0:0:0.1"/>
+                    <BrushTransition Property="Foreground" Duration="0:0:0.1"/>
                 </Transitions>
             </Setter>
         </Style>
         <Style Selector="Button:pointerover">
-            <Setter Property="Background" Value="{StaticResource HoverBgBrush}"/>
-            <Setter Property="BorderBrush" Value="{StaticResource BorderStrongBrush}"/>
+            <Setter Property="Background" Value="{StaticResource ControlHoverBrush}"/>
         </Style>
         <Style Selector="Button:pressed">
-            <Setter Property="Background" Value="{StaticResource PressedBgBrush}"/>
+            <Setter Property="Background" Value="{StaticResource ControlPressedBrush}"/>
         </Style>
         <Style Selector="Button:disabled">
-            <Setter Property="Opacity" Value="0.38"/>
+            <Setter Property="Opacity" Value="0.4"/>
         </Style>
 
-        <!-- Toolbar / compact ghost buttons -->
+        <!-- Toolbar ghost buttons -->
         <Style Selector="Button.tool">
-            <Setter Property="Height" Value="32"/>
-            <Setter Property="MinHeight" Value="32"/>
-            <Setter Property="FontSize" Value="12"/>
+            <Setter Property="Height" Value="30"/>
+            <Setter Property="MinHeight" Value="30"/>
+            <Setter Property="FontSize" Value="12.5"/>
             <Setter Property="FontWeight" Value="Normal"/>
             <Setter Property="Padding" Value="8,0"/>
-            <Setter Property="CornerRadius" Value="7"/>
+            <Setter Property="CornerRadius" Value="6"/>
             <Setter Property="Background" Value="Transparent"/>
             <Setter Property="BorderBrush" Value="Transparent"/>
-            <Setter Property="BorderThickness" Value="1"/>
+            <Setter Property="BorderThickness" Value="0"/>
             <Setter Property="Foreground" Value="{StaticResource TextSecondaryBrush}"/>
         </Style>
         <Style Selector="Button.tool:pointerover">
             <Setter Property="Background" Value="{StaticResource HoverBgBrush}"/>
-            <Setter Property="BorderBrush" Value="Transparent"/>
             <Setter Property="Foreground" Value="{StaticResource TextPrimaryBrush}"/>
         </Style>
         <Style Selector="Button.tool:pressed">
             <Setter Property="Background" Value="{StaticResource PressedBgBrush}"/>
         </Style>
         <Style Selector="Button.tool.accent">
-            <Setter Property="Background" Value="{StaticResource AccentGradientBrush}"/>
+            <Setter Property="Background" Value="{StaticResource AccentBlueBrush}"/>
             <Setter Property="Foreground" Value="White"/>
             <Setter Property="FontWeight" Value="SemiBold"/>
-            <Setter Property="BorderBrush" Value="Transparent"/>
         </Style>
         <Style Selector="Button.tool.accent:pointerover">
             <Setter Property="Background" Value="{StaticResource AccentBlueHoverBrush}"/>
             <Setter Property="Foreground" Value="White"/>
-            <Setter Property="BorderBrush" Value="Transparent"/>
         </Style>
         <Style Selector="Button.tool.accent:pressed">
             <Setter Property="Background" Value="{StaticResource AccentBluePressedBrush}"/>
@@ -218,38 +220,37 @@
             <Setter Property="Opacity" Value="0.35"/>
         </Style>
 
-        <!-- Primary / secondary / ghost / danger buttons -->
+        <!-- Prominent / secondary / ghost / destructive actions -->
         <Style Selector="Button.primary">
-            <Setter Property="Background" Value="{StaticResource AccentGradientBrush}"/>
+            <Setter Property="Background" Value="{StaticResource AccentBlueBrush}"/>
             <Setter Property="Foreground" Value="White"/>
             <Setter Property="FontWeight" Value="SemiBold"/>
-            <Setter Property="BorderThickness" Value="0"/>
-            <Setter Property="Padding" Value="18,0"/>
-            <Setter Property="Height" Value="34"/>
-            <Setter Property="MinHeight" Value="34"/>
+            <Setter Property="Padding" Value="16,0"/>
+            <Setter Property="Height" Value="32"/>
+            <Setter Property="MinHeight" Value="32"/>
         </Style>
         <Style Selector="Button.primary:pointerover">
             <Setter Property="Background" Value="{StaticResource AccentBlueHoverBrush}"/>
-            <Setter Property="BorderBrush" Value="Transparent"/>
+            <Setter Property="Foreground" Value="White"/>
         </Style>
         <Style Selector="Button.primary:pressed">
             <Setter Property="Background" Value="{StaticResource AccentBluePressedBrush}"/>
         </Style>
         <Style Selector="Button.secondary">
-            <Setter Property="Background" Value="{StaticResource CardAltBgBrush}"/>
-            <Setter Property="BorderBrush" Value="{StaticResource BorderStrongBrush}"/>
+            <Setter Property="Background" Value="{StaticResource ControlBgBrush}"/>
             <Setter Property="Foreground" Value="{StaticResource TextPrimaryBrush}"/>
-            <Setter Property="Padding" Value="16,0"/>
-            <Setter Property="Height" Value="34"/>
-            <Setter Property="MinHeight" Value="34"/>
+            <Setter Property="Padding" Value="14,0"/>
+            <Setter Property="Height" Value="32"/>
+            <Setter Property="MinHeight" Value="32"/>
         </Style>
         <Style Selector="Button.secondary:pointerover">
-            <Setter Property="Background" Value="{StaticResource HoverBgBrush}"/>
-            <Setter Property="BorderBrush" Value="{StaticResource BorderStrongBrush}"/>
+            <Setter Property="Background" Value="{StaticResource ControlHoverBrush}"/>
+        </Style>
+        <Style Selector="Button.secondary:pressed">
+            <Setter Property="Background" Value="{StaticResource ControlPressedBrush}"/>
         </Style>
         <Style Selector="Button.ghost">
             <Setter Property="Background" Value="Transparent"/>
-            <Setter Property="BorderBrush" Value="Transparent"/>
             <Setter Property="Foreground" Value="{StaticResource TextSecondaryBrush}"/>
             <Setter Property="FontWeight" Value="Normal"/>
             <Setter Property="Padding" Value="12,0"/>
@@ -258,7 +259,6 @@
         </Style>
         <Style Selector="Button.ghost:pointerover">
             <Setter Property="Background" Value="{StaticResource HoverBgBrush}"/>
-            <Setter Property="BorderBrush" Value="Transparent"/>
             <Setter Property="Foreground" Value="{StaticResource TextPrimaryBrush}"/>
         </Style>
         <Style Selector="Button.ghost:pressed">
@@ -266,30 +266,26 @@
         </Style>
         <Style Selector="Button.danger">
             <Setter Property="Background" Value="Transparent"/>
-            <Setter Property="BorderBrush" Value="Transparent"/>
-            <Setter Property="BorderThickness" Value="1"/>
             <Setter Property="Foreground" Value="{StaticResource AccentRedBrush}"/>
             <Setter Property="FontWeight" Value="Normal"/>
-            <Setter Property="Padding" Value="12,0"/>
-            <Setter Property="Height" Value="32"/>
-            <Setter Property="MinHeight" Value="32"/>
+            <Setter Property="Padding" Value="10,0"/>
+            <Setter Property="Height" Value="30"/>
+            <Setter Property="MinHeight" Value="30"/>
         </Style>
         <Style Selector="Button.danger:pointerover">
             <Setter Property="Background" Value="{StaticResource DangerSoftBrush}"/>
-            <Setter Property="BorderBrush" Value="#55FF5F62"/>
             <Setter Property="Foreground" Value="{StaticResource AccentRedBrush}"/>
         </Style>
         <Style Selector="Button.danger:pressed">
             <Setter Property="Background" Value="{StaticResource DangerSoftBrush}"/>
         </Style>
         <Style Selector="Button.icon">
-            <Setter Property="Width" Value="28"/>
-            <Setter Property="Height" Value="28"/>
-            <Setter Property="MinHeight" Value="28"/>
+            <Setter Property="Width" Value="26"/>
+            <Setter Property="Height" Value="26"/>
+            <Setter Property="MinHeight" Value="26"/>
             <Setter Property="Padding" Value="0"/>
-            <Setter Property="CornerRadius" Value="7"/>
+            <Setter Property="CornerRadius" Value="6"/>
             <Setter Property="Background" Value="Transparent"/>
-            <Setter Property="BorderThickness" Value="0"/>
             <Setter Property="Foreground" Value="{StaticResource TextSecondaryBrush}"/>
         </Style>
         <Style Selector="Button.icon:pointerover">
@@ -300,71 +296,104 @@
             <Setter Property="Background" Value="{StaticResource PressedBgBrush}"/>
         </Style>
 
+        <!-- ============ Window controls (right side) ============ -->
+        <Style Selector="Button.winbtn">
+            <Setter Property="Width" Value="30"/>
+            <Setter Property="Height" Value="28"/>
+            <Setter Property="MinHeight" Value="0"/>
+            <Setter Property="MinWidth" Value="0"/>
+            <Setter Property="Padding" Value="0"/>
+            <Setter Property="CornerRadius" Value="6"/>
+            <Setter Property="Background" Value="Transparent"/>
+            <Setter Property="BorderBrush" Value="Transparent"/>
+            <Setter Property="BorderThickness" Value="0"/>
+            <Setter Property="Foreground" Value="{StaticResource TextSecondaryBrush}"/>
+            <Setter Property="HorizontalContentAlignment" Value="Center"/>
+            <Setter Property="VerticalContentAlignment" Value="Center"/>
+            <Setter Property="Transitions">
+                <Transitions>
+                    <BrushTransition Property="Background" Duration="0:0:0.1"/>
+                    <BrushTransition Property="Foreground" Duration="0:0:0.1"/>
+                </Transitions>
+            </Setter>
+        </Style>
+        <Style Selector="Button.winbtn:pointerover">
+            <Setter Property="Background" Value="{StaticResource FillSubtleBrush}"/>
+            <Setter Property="Foreground" Value="{StaticResource TextPrimaryBrush}"/>
+        </Style>
+        <Style Selector="Button.winbtn:pressed">
+            <Setter Property="Background" Value="{StaticResource FillRegularBrush}"/>
+        </Style>
+        <Style Selector="Button.winbtn.close:pointerover">
+            <Setter Property="Background" Value="{StaticResource DangerSoftBrush}"/>
+            <Setter Property="Foreground" Value="{StaticResource AccentRedBrush}"/>
+        </Style>
+        <Style Selector="Button.winbtn.close:pressed">
+            <Setter Property="Background" Value="{StaticResource DangerSoftBrush}"/>
+            <Setter Property="Foreground" Value="{StaticResource AccentRedBrush}"/>
+        </Style>
+        <Style Selector="Button.winbtn PathIcon">
+            <Setter Property="Foreground" Value="{Binding $parent[ContentControl].Foreground}"/>
+        </Style>
+
         <!-- ============ ToggleButton ============ -->
         <Style Selector="ToggleButton">
-            <Setter Property="Background" Value="{StaticResource CardBgBrush}"/>
+            <Setter Property="Background" Value="{StaticResource ControlBgBrush}"/>
             <Setter Property="Foreground" Value="{StaticResource TextPrimaryBrush}"/>
-            <Setter Property="BorderBrush" Value="{StaticResource BorderBrush}"/>
-            <Setter Property="BorderThickness" Value="1"/>
-            <Setter Property="CornerRadius" Value="8"/>
+            <Setter Property="BorderBrush" Value="Transparent"/>
+            <Setter Property="BorderThickness" Value="0"/>
+            <Setter Property="CornerRadius" Value="7"/>
             <Setter Property="Padding" Value="12,6"/>
-            <Setter Property="FontSize" Value="12.5"/>
-            <Setter Property="FontWeight" Value="Medium"/>
-            <Setter Property="MinHeight" Value="34"/>
+            <Setter Property="FontSize" Value="13"/>
+            <Setter Property="FontWeight" Value="Normal"/>
+            <Setter Property="MinHeight" Value="32"/>
             <Setter Property="Cursor" Value="Hand"/>
             <Setter Property="HorizontalContentAlignment" Value="Center"/>
             <Setter Property="VerticalContentAlignment" Value="Center"/>
             <Setter Property="Transitions">
                 <Transitions>
-                    <BrushTransition Property="Background" Duration="0:0:0.12"/>
-                    <BrushTransition Property="BorderBrush" Duration="0:0:0.12"/>
-                    <BrushTransition Property="Foreground" Duration="0:0:0.12"/>
+                    <BrushTransition Property="Background" Duration="0:0:0.1"/>
+                    <BrushTransition Property="Foreground" Duration="0:0:0.1"/>
                 </Transitions>
             </Setter>
         </Style>
         <Style Selector="ToggleButton:pointerover">
-            <Setter Property="Background" Value="{StaticResource HoverBgBrush}"/>
-            <Setter Property="BorderBrush" Value="{StaticResource BorderStrongBrush}"/>
+            <Setter Property="Background" Value="{StaticResource ControlHoverBrush}"/>
         </Style>
         <Style Selector="ToggleButton:pressed">
-            <Setter Property="Background" Value="{StaticResource PressedBgBrush}"/>
+            <Setter Property="Background" Value="{StaticResource ControlPressedBrush}"/>
         </Style>
         <Style Selector="ToggleButton:checked">
-            <Setter Property="Background" Value="{StaticResource AccentSoftBrush}"/>
-            <Setter Property="Foreground" Value="#E3EEFF"/>
-            <Setter Property="BorderBrush" Value="{StaticResource AccentBlueBrush}"/>
+            <Setter Property="Background" Value="{StaticResource FillRegularBrush}"/>
+            <Setter Property="Foreground" Value="{StaticResource TextPrimaryBrush}"/>
         </Style>
         <Style Selector="ToggleButton:checked:pointerover">
-            <Setter Property="Background" Value="#22395F"/>
+            <Setter Property="Background" Value="{StaticResource PressedBgBrush}"/>
             <Setter Property="Foreground" Value="White"/>
-            <Setter Property="BorderBrush" Value="{StaticResource AccentBlueHoverBrush}"/>
         </Style>
         <Style Selector="ToggleButton.tool">
-            <Setter Property="Height" Value="32"/>
-            <Setter Property="MinHeight" Value="32"/>
-            <Setter Property="FontSize" Value="12"/>
+            <Setter Property="Height" Value="30"/>
+            <Setter Property="MinHeight" Value="30"/>
+            <Setter Property="FontSize" Value="12.5"/>
             <Setter Property="FontWeight" Value="Normal"/>
             <Setter Property="Padding" Value="8,0"/>
-            <Setter Property="CornerRadius" Value="7"/>
+            <Setter Property="CornerRadius" Value="6"/>
             <Setter Property="Background" Value="Transparent"/>
             <Setter Property="BorderBrush" Value="Transparent"/>
-            <Setter Property="BorderThickness" Value="1"/>
+            <Setter Property="BorderThickness" Value="0"/>
             <Setter Property="Foreground" Value="{StaticResource TextSecondaryBrush}"/>
         </Style>
         <Style Selector="ToggleButton.tool:pointerover">
             <Setter Property="Background" Value="{StaticResource HoverBgBrush}"/>
-            <Setter Property="BorderBrush" Value="Transparent"/>
             <Setter Property="Foreground" Value="{StaticResource TextPrimaryBrush}"/>
         </Style>
         <Style Selector="ToggleButton.tool:checked">
-            <Setter Property="Background" Value="{StaticResource AccentSoftBrush}"/>
-            <Setter Property="Foreground" Value="#E3EEFF"/>
-            <Setter Property="BorderBrush" Value="#4C7EE0"/>
+            <Setter Property="Background" Value="{StaticResource FillRegularBrush}"/>
+            <Setter Property="Foreground" Value="{StaticResource TextPrimaryBrush}"/>
         </Style>
         <Style Selector="ToggleButton.tool:checked:pointerover">
-            <Setter Property="Background" Value="#22395F"/>
+            <Setter Property="Background" Value="{StaticResource PressedBgBrush}"/>
             <Setter Property="Foreground" Value="White"/>
-            <Setter Property="BorderBrush" Value="{StaticResource AccentBlueHoverBrush}"/>
         </Style>
         <Style Selector="ToggleButton.tool /template/ ContentPresenter#PART_ContentPresenter">
             <Setter Property="Background" Value="Transparent"/>
@@ -372,20 +401,16 @@
             <Setter Property="BorderThickness" Value="0"/>
         </Style>
         <Style Selector="ToggleButton.tool:pointerover /template/ ContentPresenter#PART_ContentPresenter">
-            <Setter Property="Background" Value="{StaticResource HoverBgBrush}"/>
-            <Setter Property="BorderBrush" Value="Transparent"/>
-        </Style>
-        <Style Selector="ToggleButton.tool:pressed /template/ ContentPresenter#PART_ContentPresenter">
-            <Setter Property="Background" Value="{StaticResource PressedBgBrush}"/>
+            <Setter Property="Background" Value="Transparent"/>
         </Style>
         <Style Selector="ToggleButton.tool:checked /template/ ContentPresenter#PART_ContentPresenter">
-            <Setter Property="Background" Value="{StaticResource AccentSoftBrush}"/>
-            <Setter Property="BorderBrush" Value="#4C7EE0"/>
-            <Setter Property="BorderThickness" Value="1"/>
+            <Setter Property="Background" Value="{StaticResource FillRegularBrush}"/>
+            <Setter Property="BorderBrush" Value="Transparent"/>
+            <Setter Property="BorderThickness" Value="0"/>
         </Style>
         <Style Selector="ToggleButton.tool:checked:pointerover /template/ ContentPresenter#PART_ContentPresenter">
-            <Setter Property="Background" Value="#22395F"/>
-            <Setter Property="BorderBrush" Value="{StaticResource AccentBlueHoverBrush}"/>
+            <Setter Property="Background" Value="{StaticResource PressedBgBrush}"/>
+            <Setter Property="BorderBrush" Value="Transparent"/>
         </Style>
         <Style Selector="ToggleButton.eye">
             <Setter Property="Width" Value="26"/>
@@ -418,41 +443,7 @@
             <Setter Property="BorderBrush" Value="Transparent"/>
         </Style>
         <Style Selector="ToggleButton.eye:pointerover /template/ ContentPresenter#PART_ContentPresenter">
-            <Setter Property="Background" Value="{StaticResource HoverBgBrush}"/>
-            <Setter Property="BorderBrush" Value="Transparent"/>
-        </Style>
-
-        <!-- ============ Title bar buttons ============ -->
-        <Style Selector="Button.titlebar-btn">
-            <Setter Property="Width" Value="46"/>
-            <Setter Property="Height" Value="46"/>
-            <Setter Property="MinHeight" Value="0"/>
-            <Setter Property="Padding" Value="0"/>
-            <Setter Property="CornerRadius" Value="0"/>
             <Setter Property="Background" Value="Transparent"/>
-            <Setter Property="BorderThickness" Value="0"/>
-            <Setter Property="Foreground" Value="{StaticResource TextSecondaryBrush}"/>
-            <Setter Property="HorizontalContentAlignment" Value="Center"/>
-            <Setter Property="VerticalContentAlignment" Value="Center"/>
-        </Style>
-        <Style Selector="Button.titlebar-btn:pointerover">
-            <Setter Property="Background" Value="{StaticResource HoverBgBrush}"/>
-            <Setter Property="Foreground" Value="{StaticResource TextPrimaryBrush}"/>
-        </Style>
-        <Style Selector="Button.titlebar-btn:pressed">
-            <Setter Property="Background" Value="{StaticResource PressedBgBrush}"/>
-        </Style>
-        <Style Selector="Button.titlebar-btn.close:pointerover">
-            <Setter Property="Background" Value="{StaticResource AccentRedBrush}"/>
-            <Setter Property="Foreground" Value="White"/>
-        </Style>
-        <Style Selector="Button.titlebar-btn.close:pressed">
-            <Setter Property="Background" Value="#E5484D"/>
-            <Setter Property="Foreground" Value="White"/>
-        </Style>
-        <Style Selector="Button.titlebar-btn.close">
-            <Setter Property="Width" Value="44"/>
-            <Setter Property="Height" Value="42"/>
         </Style>
 
         <!-- ============ ComboBox ============ -->
@@ -461,10 +452,10 @@
             <Setter Property="Foreground" Value="{StaticResource TextPrimaryBrush}"/>
             <Setter Property="BorderBrush" Value="{StaticResource BorderBrush}"/>
             <Setter Property="BorderThickness" Value="1"/>
-            <Setter Property="CornerRadius" Value="8"/>
-            <Setter Property="Padding" Value="10,5"/>
-            <Setter Property="FontSize" Value="12.5"/>
-            <Setter Property="MinHeight" Value="34"/>
+            <Setter Property="CornerRadius" Value="7"/>
+            <Setter Property="Padding" Value="9,4"/>
+            <Setter Property="FontSize" Value="13"/>
+            <Setter Property="MinHeight" Value="32"/>
         </Style>
         <Style Selector="ComboBox:pointerover">
             <Setter Property="BorderBrush" Value="{StaticResource BorderStrongBrush}"/>
@@ -473,17 +464,17 @@
             <Setter Property="BorderBrush" Value="{StaticResource AccentBlueBrush}"/>
         </Style>
         <Style Selector="ComboBoxItem">
-            <Setter Property="CornerRadius" Value="6"/>
-            <Setter Property="Padding" Value="8,6"/>
+            <Setter Property="CornerRadius" Value="5"/>
+            <Setter Property="Padding" Value="8,5"/>
             <Setter Property="Margin" Value="2,1"/>
-            <Setter Property="FontSize" Value="12.5"/>
+            <Setter Property="FontSize" Value="13"/>
         </Style>
 
         <!-- ============ CheckBox ============ -->
         <Style Selector="CheckBox">
             <Setter Property="Foreground" Value="{StaticResource TextSecondaryBrush}"/>
-            <Setter Property="FontSize" Value="12"/>
-            <Setter Property="MinHeight" Value="26"/>
+            <Setter Property="FontSize" Value="12.5"/>
+            <Setter Property="MinHeight" Value="24"/>
             <Setter Property="Cursor" Value="Hand"/>
         </Style>
 
@@ -517,57 +508,60 @@
             <Setter Property="BorderThickness" Value="0"/>
         </Style>
         <Style Selector="TreeViewItem">
-            <Setter Property="MinHeight" Value="30"/>
+            <Setter Property="MinHeight" Value="28"/>
             <Setter Property="Padding" Value="0,1"/>
-            <Setter Property="CornerRadius" Value="7"/>
+            <Setter Property="CornerRadius" Value="6"/>
             <Setter Property="HorizontalAlignment" Value="Stretch"/>
+        </Style>
+        <Style Selector="TreeViewItem:selected /template/ Border#PART_LayoutRoot">
+            <Setter Property="Background" Value="{StaticResource SelectedBgBrush}"/>
         </Style>
 
         <!-- ============ Menus ============ -->
         <Style Selector="Menu">
             <Setter Property="Background" Value="Transparent"/>
             <Setter Property="BorderThickness" Value="0"/>
-            <Setter Property="FontSize" Value="12.5"/>
+            <Setter Property="FontSize" Value="13"/>
         </Style>
         <Style Selector="MenuItem">
             <Setter Property="Background" Value="Transparent"/>
             <Setter Property="Foreground" Value="{StaticResource TextPrimaryBrush}"/>
-            <Setter Property="FontSize" Value="12.5"/>
-            <Setter Property="CornerRadius" Value="6"/>
-            <Setter Property="Padding" Value="10,6"/>
+            <Setter Property="FontSize" Value="13"/>
+            <Setter Property="CornerRadius" Value="5"/>
+            <Setter Property="Padding" Value="10,5"/>
         </Style>
         <Style Selector="MenuItem:pointerover">
             <Setter Property="Background" Value="{StaticResource HoverBgBrush}"/>
         </Style>
         <Style Selector="MenuFlyoutPresenter">
             <Setter Property="Background" Value="{StaticResource ElevatedBgBrush}"/>
-            <Setter Property="BorderBrush" Value="{StaticResource BorderStrongBrush}"/>
+            <Setter Property="BorderBrush" Value="{StaticResource HairlineStrongBrush}"/>
             <Setter Property="BorderThickness" Value="1"/>
-            <Setter Property="CornerRadius" Value="10"/>
+            <Setter Property="CornerRadius" Value="8"/>
             <Setter Property="Padding" Value="5"/>
-            <Setter Property="MinWidth" Value="180"/>
+            <Setter Property="MinWidth" Value="176"/>
         </Style>
         <Style Selector="ToolTip">
-            <Setter Property="Background" Value="{StaticResource ElevatedBgBrush}"/>
-            <Setter Property="Foreground" Value="{StaticResource TextPrimaryBrush}"/>
-            <Setter Property="BorderBrush" Value="{StaticResource BorderStrongBrush}"/>
-            <Setter Property="BorderThickness" Value="1"/>
-            <Setter Property="CornerRadius" Value="6"/>
-            <Setter Property="Padding" Value="8,5"/>
+            <Setter Property="Background" Value="#F2F2F4"/>
+            <Setter Property="Foreground" Value="#1C1C1E"/>
+            <Setter Property="BorderBrush" Value="Transparent"/>
+            <Setter Property="BorderThickness" Value="0"/>
+            <Setter Property="CornerRadius" Value="5"/>
+            <Setter Property="Padding" Value="7,4"/>
             <Setter Property="FontSize" Value="11"/>
         </Style>
 
-        <!-- ============ Progress & misc ============ -->
+        <!-- ============ Progress & icons ============ -->
         <Style Selector="ProgressBar">
-            <Setter Property="Foreground" Value="{StaticResource AccentGradientBrush}"/>
-            <Setter Property="Background" Value="{StaticResource InputBgBrush}"/>
+            <Setter Property="Foreground" Value="{StaticResource AccentBlueBrush}"/>
+            <Setter Property="Background" Value="{StaticResource FillSubtleBrush}"/>
             <Setter Property="BorderThickness" Value="0"/>
             <Setter Property="CornerRadius" Value="4"/>
             <Setter Property="MinHeight" Value="6"/>
         </Style>
         <Style Selector="PathIcon">
-            <Setter Property="Width" Value="15"/>
-            <Setter Property="Height" Value="15"/>
+            <Setter Property="Width" Value="14"/>
+            <Setter Property="Height" Value="14"/>
             <Setter Property="Foreground" Value="{StaticResource TextSecondaryBrush}"/>
         </Style>
         <Style Selector="Button.tool PathIcon, ToggleButton.tool PathIcon">
@@ -583,9 +577,6 @@
             <Setter Property="Foreground" Value="{StaticResource AccentRedBrush}"/>
         </Style>
         <Style Selector="Button.icon PathIcon">
-            <Setter Property="Foreground" Value="{Binding $parent[ContentControl].Foreground}"/>
-        </Style>
-        <Style Selector="Button.titlebar-btn PathIcon">
             <Setter Property="Foreground" Value="{Binding $parent[ContentControl].Foreground}"/>
         </Style>
         <Style Selector="ToggleButton.eye PathIcon">

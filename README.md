@@ -263,12 +263,14 @@ The desktop editor exposes the same capture data without running the headless se
 ## Editor UI
 
 The desktop editor uses a responsive three-pane layout (scene hierarchy · 3D viewport · inspector)
-styled with a deep-graphite design system (`Resources/Themes/DarkTheme.axaml`, `Icons.axaml` and
-global styles in `App.axaml`): the Fluent accent is overridden to the brand blue, every toolbar,
-dialog and title-bar control uses vector icons (`PathIcon` + `StreamGeometry`), toolbar groups are
-elevated cards with ghost buttons, cards/inputs/combos share rounded corners and subtle transitions,
-the scene tree uses type-icon badges, borderless rename fields and eye visibility toggles, and the
-inspector uses monospaced value chips next to every slider.
+styled with an Apple-inspired neutral graphite design system (`Resources/Themes/DarkTheme.axaml`,
+`Icons.axaml` and global styles in `App.axaml`): macOS system gray surfaces, flat system-blue accent
+used sparingly for prominent actions, hairline separators instead of heavy borders, SF-like
+`Segoe UI Variable` typography, vector icons (`PathIcon` + `StreamGeometry`) throughout, grouped
+toolbar segments with ghost buttons, neutral highlighted toggles, monochrome scene-tree glyphs with
+borderless rename fields and eye visibility toggles, grouped settings-style dialog cards, light
+macOS-style tooltips, and monospaced value chips next to every inspector slider. Window controls are
+drawn by the app in the top-right corner.
 
 - **Wide windows (≥ 1080 px):** all three panes are visible; the toolbar wraps into grouped tool clusters
   (history/gizmo, camera views, add primitive/light, animation, industrial scene/virtual camera/export,
