@@ -1,0 +1,83 @@
+name: Bug report
+description: Report a crash, rendering/UI bug or incorrect behaviour
+title: "[Bug] "
+labels: ["bug", "triage"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thanks for taking the time to report a problem! Please **do not** report security vulnerabilities here — see [SECURITY.md](https://github.com/Virtual-Path/virtual-path-core/blob/master/SECURITY.md).
+  - type: textarea
+    id: what-happened
+    attributes:
+      label: What happened?
+      description: Describe the problem and what you expected to happen instead.
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps to reproduce
+      placeholder: |
+        1. Open the editor
+        2. Generate an Industrial Scene (Inspection Line, seed 42)
+        3. ...
+    validations:
+      required: true
+  - type: dropdown
+    id: component
+    attributes:
+      label: Component
+      options:
+        - 3D viewport / rendering
+        - Editor UI / inspector / timeline
+        - Industrial scene generator
+        - Virtual Camera window
+        - CameraBridge (headless server)
+        - Vision / depth / intrinsics export
+        - glTF import/export or .vpproj project files
+        - Settings / themes / localization
+        - Installer / packaging
+        - Other
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: Version
+      description: See Help → About in the app.
+      placeholder: "0.2.0"
+    validations:
+      required: true
+  - type: input
+    id: environment
+    attributes:
+      label: Environment
+      placeholder: "Windows 11 24H2 · .NET 8.0.x · NVIDIA RTX / integrated GPU"
+    validations:
+      required: true
+  - type: dropdown
+    id: theme-lang
+    attributes:
+      label: Appearance / language
+      options:
+        - Dark · English
+        - Dark · 简体中文
+        - Light · English
+        - Light · 简体中文
+        - Follow System · English
+        - Follow System · 简体中文
+  - type: textarea
+    id: extra
+    attributes:
+      label: Screenshots, logs or sample files
+      description: Drag screenshots in here, or attach a sample `.vpproj` / dataset folder. Never attach secrets.
+    validations:
+      required: false
+  - type: checkboxes
+    id: checks
+    attributes:
+      label: Checks
+      options:
+        - label: I searched existing issues and this has not been reported yet.
+          required: true

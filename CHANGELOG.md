@@ -1,0 +1,55 @@
+# Changelog
+
+All notable changes to **Virtual Path Core** are documented in this file.
+
+The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
+and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
+
+## [Unreleased]
+
+_Nothing yet — see open issues for planned work._
+
+## [0.2.0] - 2026-12-18
+
+First public release of the Apple-inspired editor, procedural industrial scenes and virtual camera toolkit.
+
+### Added
+
+- **3D viewport interaction** — CPU ray-triangle picking (`PickingService`), hover outline, blue selection bounding box, double-click to frame and interactive Move / Rotate / Scale gizmo dragging (`1` / `2` / `3` mode shortcuts).
+- **Procedural industrial scene generator** — six detailed scene types (Inspection Line, Bin Picking, Palletizing, Assembly, Measurement, Surface Defect) built with chamfered boxes, revolved profiles, tubes, tori and prisms via `MeshBuilder`; includes articulated robot arms, vision gantries with ring lights, control cabinets, stack lights, safety fences, ribbed steel bins, slatted pallets with taped cartons, machined parts, granite surface plate, V-block and dial indicator.
+- **Virtual camera** — in-app *Virtual Camera* window and headless `VirtualPathCore.CameraBridge` serving `/cam1` (MJPEG), `/cam1/depth` (16-bit PNG, mm), `/cam1/rgb` (JPEG) and `/cam1/intrinsics` (JSON), plus `--scene`, `--seed`, `--workpieces`, `--no-defects` and batch `--export-vision --variants N`.
+- **Vision dataset export** — `depth.png`, `rgb.png`, `intrinsics.json`, `instances.json`, `manifest.json` and coloured `pointcloud.ply` for `virtual-path-vision`.
+- **Bilingual UI** — runtime **English (default) / 简体中文** switching backed by merged Avalonia resource dictionaries (`Strings.en.axaml`, `Strings.zh-CN.axaml`).
+- **Apple-inspired design system** — neutral graphite **Dark / Light / Follow System** themes switched at runtime (`ThemeService`), SF Symbols-style stroked vector icons (`LineIcon` + `Icons.axaml`), grouped toolbar segments, custom app-drawn title bars, dialogs, alert sheets and a redesigned splash screen.
+- **Settings window** — appearance, language, default MSAA, grid-on-startup, auto-save interval, reset defaults, and window-layout memory with **Window → Reset Window Layout**.
+- **Inspector editing** — editable numeric fields beside every slider, per-section reset buttons, RGB swatch + hex readout, material presets and texture clear buttons.
+- **Scene tree** — multi-select (Ctrl+click), right-click context menu (rename, focus, duplicate, show/hide, move to root, delete), drag-and-drop reparenting, search clear / no-results state and eye visibility toggles.
+- **Timeline dock** — scrubbable ruler, playhead, keyframe markers, per-object keyframe list (jump / delete) and live playback sync with `AnimationService.Seek` / keyframe removal.
+- **Recent projects, auto-save & drag-and-drop** — recent project list in the empty inspector, auto-save to `%APPDATA%\VirtualPathCore\autosave.vpproj`, drop `.vpproj` / `.gltf` / `.glb` onto the window.
+- **About window** — logo, assembly version, feature chips, GitHub / documentation links; splash version now reads the assembly version.
+- **Project documentation** — bilingual `README.md` / `README.zh-CN.md`, brand guide and screenshots under `docs/`, plus `CONTRIBUTING.md`, `CODE_OF_CONDUCT.md`, `SECURITY.md`, `CHANGELOG.md`, `THIRD-PARTY-NOTICES.md`, issue/PR templates and Dependabot.
+
+### Changed
+
+- Rebuilt the editor layout as a responsive three-pane workspace with a wrapping grouped toolbar and compact-window behaviour.
+- Virtual camera and industrial scene dialogs now share the centered-title dialog frame, grouped cards and primary/secondary footer actions.
+- Generating or clearing a scene is recorded as a single undoable `ReplaceSceneCommand`.
+- Replaced the default message box with custom app-drawn alert sheets and fade-in dialog motion.
+
+### Fixed
+
+- Title bar logo and window controls are inset when maximized so they are no longer clipped by the invisible Windows resize border.
+- Scene-tree clicks on the name field now select the row; selection survives timeline-dock layout changes.
+- Virtual camera intrinsics and industrial scene camera presets are honoured by headless and desktop renderers alike.
+- Upgraded `Tmds.DBus.Protocol` to 0.92.0 (known vulnerability fix); removed the unused `MessageBox.Avalonia` dependency.
+
+## [0.1.0] - 2025-12-18
+
+### Added
+
+- Initial editor foundation: PBR OpenGL ES renderer, multi-viewport (Perspective + Top / Front / Right), primitive library, transform/material/light inspectors, glTF 2.0 import/export, `.vpproj` project persistence, animation keyframes and undo/redo.
+- Headless `CameraBridge` MJPEG server with depth / RGB / intrinsics endpoints.
+- Brand identity: terrain-triangle logo, wordmark, app icon and brand guide (`docs/brand/`).
+
+[Unreleased]: https://github.com/Virtual-Path/virtual-path-core/compare/v0.2.0...HEAD
+[0.2.0]: https://github.com/Virtual-Path/virtual-path-core/releases/tag/v0.2.0

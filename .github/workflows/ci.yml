@@ -1,12 +1,26 @@
-name: ci
+name: CI
 
 on:
   push:
+    branches: [ master, main ]
   pull_request:
+    branches: [ master, main ]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
 
 jobs:
   build-and-test:
+    name: Build & Test (.NET 8 / Windows)
+    # CameraBridge uses System.Drawing.Common and GLFW native assets; the
+    # desktop host is validated on Windows in CI.
     runs-on: windows-latest
+    timeout-minutes: 20
 
     steps:
       - uses: actions/checkout@v4
@@ -15,6 +29,13 @@ jobs:
         with:
           dotnet-version: 8.0.x
 
+      - name: Cache NuGet packages
+        uses: actions/cache@v4
+        with:
+          path: ~/.nuget/packages
+          key: nuget-${{ runner.os }}-${{ hashFiles('**/*.csproj', 'Directory.Build.props', 'global.json') }}
+          restore-keys: nuget-${{ runner.os }}-
+
       - name: Restore
         run: dotnet restore VirtualPathCore.sln
 
@@ -22,4 +43,4 @@ jobs:
         run: dotnet build VirtualPathCore.sln --no-restore -c Release
 
       - name: Test
-        run: dotnet test VirtualPathCore.Tests/VirtualPathCore.Tests.csproj --no-build -c Release
+        run: dotnet test VirtualPathCore.Tests/VirtualPathCore.Tests.csproj --no-build -c Release --logger "console;verbosity=normal"

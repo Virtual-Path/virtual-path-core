@@ -22,6 +22,7 @@
   <img src="https://img.shields.io/badge/Platform-Windows_·_Linux_·_macOS-0A84FF?style=for-the-badge" alt="Cross-platform"/>
   <img src="https://img.shields.io/badge/Languages-English_·_简体中文-30D158?style=for-the-badge" alt="English and Simplified Chinese"/>
   <img src="https://img.shields.io/badge/License-MIT-green?style=for-the-badge" alt="MIT License"/>
+  <img src="https://img.shields.io/badge/Release-v0.2.0-0A84FF?style=for-the-badge" alt="Release v0.2.0"/>
 </p>
 
 <p align="center">
@@ -337,12 +338,23 @@ The deterministic Sigilgen scenes, SVG sources, PNG exports and full rationale l
 
 ## Contributing
 
-Contributions are welcome! Open an [issue](https://github.com/Virtual-Path/virtual-path-core/issues) or submit a pull request:
+Contributions are welcome! Please read [CONTRIBUTING.md](CONTRIBUTING.md) first:
 
 1. Fork the repository and create a feature branch.
-2. Follow the existing MVVM, service and XAML styling conventions.
-3. Verify with `dotnet build` and `dotnet test` (58 tests).
-4. Open a pull request describing the change and screenshots for UI work.
+2. Follow the existing MVVM, service and XAML styling conventions; add new strings to both language dictionaries.
+3. Verify with `dotnet build VirtualPathCore.sln` and `dotnet test VirtualPathCore.sln` (58 tests).
+4. Open a pull request using the PR template, attaching before/after screenshots for UI work.
+
+By participating you agree to our [Code of Conduct](CODE_OF_CONDUCT.md). For security issues, please follow [SECURITY.md](SECURITY.md) and report privately — never in a public issue.
+
+| Project document | Description |
+| --- | --- |
+| [CHANGELOG.md](CHANGELOG.md) | Release history and notable changes (Keep a Changelog / SemVer) |
+| [CONTRIBUTING.md](CONTRIBUTING.md) | Development setup, coding guidelines and PR process |
+| [CODE_OF_CONDUCT.md](CODE_OF_CONDUCT.md) | Contributor Covenant 2.1 |
+| [SECURITY.md](SECURITY.md) | Supported versions and private vulnerability reporting |
+| [THIRD-PARTY-NOTICES.md](THIRD-PARTY-NOTICES.md) | Runtime and test dependencies with licenses |
+| [docs/brand/](docs/brand/README.md) | Logo, wordmark, icon and brand guide |
 
 ---
 

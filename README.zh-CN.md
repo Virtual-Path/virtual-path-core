@@ -22,6 +22,7 @@
   <img src="https://img.shields.io/badge/平台-Windows_·_Linux_·_macOS-0A84FF?style=for-the-badge" alt="跨平台"/>
   <img src="https://img.shields.io/badge/语言-English_·_简体中文-30D158?style=for-the-badge" alt="English / 简体中文"/>
   <img src="https://img.shields.io/badge/许可证-MIT-green?style=for-the-badge" alt="MIT License"/>
+  <img src="https://img.shields.io/badge/版本-v0.2.0-0A84FF?style=for-the-badge" alt="Release v0.2.0"/>
 </p>
 
 <p align="center">
@@ -336,12 +337,23 @@ Virtual Path 徽记由家族共用的地形三角体拉伸而成：等高线场�
 
 ## 参与贡献
 
-欢迎提交 [Issue](https://github.com/Virtual-Path/virtual-path-core/issues) 与 Pull Request：
+欢迎参与贡献！请先阅读 [CONTRIBUTING.md](CONTRIBUTING.md)：
 
 1. Fork 仓库并创建功能分支。
-2. 遵循现有的 MVVM、服务与 XAML 样式约定。
-3. 使用 `dotnet build` 与 `dotnet test` 验证（58 项测试）。
-4. 提交 PR 说明改动内容，UI 改动请附截图。
+2. 遵循现有的 MVVM、服务与 XAML 样式约定；新增界面文案需同时写入中英文语言字典。
+3. 使用 `dotnet build VirtualPathCore.sln` 与 `dotnet test VirtualPathCore.sln` 验证（58 项测试）。
+4. 按 PR 模板提交 Pull Request，UI 改动请附改动前后截图。
+
+参与即表示同意遵守我们的[行为准则](CODE_OF_CONDUCT.md)。如发现安全问题，请按 [SECURITY.md](SECURITY.md) 私下报告，不要公开提交 Issue。
+
+| 项目文档 | 说明 |
+| --- | --- |
+| [CHANGELOG.md](CHANGELOG.md) | 版本历史与重要变更（Keep a Changelog / SemVer） |
+| [CONTRIBUTING.md](CONTRIBUTING.md) | 开发环境、编码规范与 PR 流程 |
+| [CODE_OF_CONDUCT.md](CODE_OF_CONDUCT.md) | 贡献者公约 2.1（Contributor Covenant） |
+| [SECURITY.md](SECURITY.md) | 支持版本与私有漏洞报告流程 |
+| [THIRD-PARTY-NOTICES.md](THIRD-PARTY-NOTICES.md) | 运行时与测试依赖及其许可证 |
+| [docs/brand/](docs/brand/README.md) | Logo、字标、图标与品牌指南 |
 
 ---
 

@@ -1,0 +1,44 @@
+# Third-Party Notices
+
+Virtual Path Core is licensed under the [MIT License](LICENSE). It builds on the open-source
+projects listed below. Their licenses apply to those components; please refer to each upstream
+project for the full license text and copyright notices.
+
+## Runtime dependencies
+
+| Package | Version | License | Project |
+| --- | --- | --- | --- |
+| Avalonia | 11.3.2 | MIT | https://github.com/AvaloniaUI/Avalonia |
+| Avalonia.Desktop | 11.3.2 | MIT | https://github.com/AvaloniaUI/Avalonia |
+| Avalonia.Themes.Fluent | 11.3.2 | MIT | https://github.com/AvaloniaUI/Avalonia |
+| Avalonia.Fonts.Inter | 11.3.2 | MIT | https://github.com/AvaloniaUI/Avalonia |
+| Avalonia.Diagnostics (Debug builds only) | 11.3.2 | MIT | https://github.com/AvaloniaUI/Avalonia |
+| CommunityToolkit.Mvvm | 8.4.0 | MIT | https://github.com/CommunityToolkit/dotnet |
+| Silk.NET.OpenGLES | 2.22.0 | MIT | https://github.com/dotnet/Silk.NET |
+| Silk.NET.GLFW (CameraBridge) | 2.22.0 | MIT | https://github.com/dotnet/Silk.NET |
+| Silk.NET.Maths / Silk.NET.Core (transitive) | 2.22.0 | MIT | https://github.com/dotnet/Silk.NET |
+| Ultz.Native.GLFW (transitive via Silk.NET.GLFW) | 3.4.0 | MIT | https://github.com/Ultz/GLFW |
+| StbImageSharp | 2.30.15 | MIT | https://github.com/StbSharp/StbImageSharp |
+| System.Drawing.Common (CameraBridge) | 8.0.0 | MIT | https://github.com/dotnet/runtime |
+| System.Text.Json | 8.0.5 | MIT | https://github.com/dotnet/runtime |
+| Tmds.DBus.Protocol (transitive via Avalonia.FreeDesktop) | 0.92.0 | MIT | https://github.com/tmds/Tmds.DBus |
+| SkiaSharp / HarfBuzzSharp / ANGLE (transitive via Avalonia) | 2.88.9 / 8.3.1.1 / 2.1.25547 | MIT | https://github.com/mono/SkiaSharp |
+
+## Development & test dependencies
+
+| Package | Version | License | Project |
+| --- | --- | --- | --- |
+| Microsoft.NET.Test.Sdk | 17.12.0 | MIT | https://github.com/microsoft/vstest |
+| xunit | 2.9.2 | Apache-2.0 | https://github.com/xunit/xunit |
+| xunit.runner.visualstudio | 2.8.2 | Apache-2.0 | https://github.com/xunit/visualstudio.xunit |
+| coverlet.collector | 6.0.2 | MIT | https://github.com/coverlet-coverage/coverlet |
+
+## Fonts & brand assets
+
+- **Inter** font is distributed via the `Avalonia.Fonts.Inter` package (SIL Open Font License 1.1).
+- The Virtual Path Core logo, wordmark, icon and brand assets under `docs/brand/` and
+  `VirtualPathCore/Assets/` are original works generated with the project's Sigilgen tooling and are
+  released under the same MIT License as the rest of the repository (see `docs/brand/README.md`).
+
+If you believe a dependency or license notice is missing or inaccurate, please open an issue or
+submit a pull request.

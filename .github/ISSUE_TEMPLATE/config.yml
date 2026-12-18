@@ -1,0 +1,11 @@
+blank_issues_enabled: false
+contact_links:
+  - name: Security vulnerability
+    url: https://github.com/Virtual-Path/virtual-path-core/security/advisories/new
+    about: Please report security issues privately, never as public issues.
+  - name: Discussions & questions
+    url: https://github.com/Virtual-Path/virtual-path-core/issues
+    about: Ask questions or browse existing reports before opening a new issue.
+  - name: Documentation
+    url: https://github.com/Virtual-Path/virtual-path-core#readme
+    about: Read the English and 简体中文 documentation, controls and CameraBridge reference.

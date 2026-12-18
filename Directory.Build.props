@@ -1,5 +1,13 @@
 <Project>
   <PropertyGroup>
     <Nullable>enable</Nullable>
+    <Version>0.2.0</Version>
+    <Product>Virtual Path Core</Product>
+    <Company>Virtual Path Core contributors</Company>
+    <Authors>Virtual Path Core contributors</Authors>
+    <Copyright>Copyright (c) 2026 Virtual Path Core contributors</Copyright>
+    <RepositoryUrl>https://github.com/Virtual-Path/virtual-path-core</RepositoryUrl>
+    <RepositoryType>git</RepositoryType>
+    <PackageLicenseExpression>MIT</PackageLicenseExpression>
   </PropertyGroup>
 </Project>
