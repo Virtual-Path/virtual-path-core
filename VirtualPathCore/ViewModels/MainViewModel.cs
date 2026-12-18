@@ -115,8 +115,8 @@ public partial class MainViewModel : ViewModelBase
     }
 
     public string Title => string.IsNullOrEmpty(_projectFilePath)
-        ? $"Virtual Path 3D Engine - Untitled{(_isModified ? " *" : "")}"
-        : $"Virtual Path 3D Engine - {Path.GetFileName(_projectFilePath)}{(_isModified ? " *" : "")}";
+        ? $"Virtual Path Core - Untitled{(_isModified ? " *" : "")}"
+        : $"Virtual Path Core - {Path.GetFileName(_projectFilePath)}{(_isModified ? " *" : "")}";
 
     public MainViewModel(SceneService sceneService)
     {

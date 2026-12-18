@@ -1,7 +1,8 @@
 <Window xmlns="https://github.com/avaloniaui"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         x:Class="VirtualPathCore.StartupWindow"
-        Title="Virtual Path"
+        Title="Virtual Path Core"
+        Icon="/Assets/AppIcon.png"
         Width="440" Height="400"
         Background="{StaticResource WindowBgBrush}"
         CanResize="False"
@@ -11,18 +12,18 @@
     <Grid>
         <StackPanel VerticalAlignment="Center" HorizontalAlignment="Center" Spacing="20" Margin="40,0">
             <!-- Logo -->
-            <Border CornerRadius="14" Background="{StaticResource CardBgBrush}" Padding="16"
+            <Border CornerRadius="14" Background="{StaticResource CardBgBrush}" Padding="14"
                     BorderBrush="{StaticResource BorderBrush}" BorderThickness="1"
                     BoxShadow="0 6 24 0 #00000040">
                 <Image x:Name="LogoImage"
                        Source="avares://VirtualPathCore/Assets/Logo.png"
-                       Width="200" Height="130"
+                       Width="148" Height="148"
                        RenderTransformOrigin="0.5,0.5"/>
             </Border>
 
             <!-- Title -->
             <TextBlock x:Name="WelcomeText"
-                       Text="Virtual Path 3D Engine"
+                       Text="Virtual Path Core"
                        FontSize="20"
                        HorizontalAlignment="Center"
                        FontWeight="SemiBold"

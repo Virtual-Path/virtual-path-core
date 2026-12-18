@@ -12,6 +12,13 @@
   <img src="https://img.shields.io/badge/PRs-welcome-orange?style=flat-square" alt="PRs Welcome"/>
 </p>
 
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="docs/brand/logo-dark.png"/>
+    <img src="docs/brand/logo.png" alt="Virtual Path Core" width="300"/>
+  </picture>
+</p>
+
 <h1 align="center">VirtualPath Core</h1>
 
 <p align="center">
@@ -260,6 +267,21 @@ VirtualPath-Core/
 - [x] Export to GLTF
 - [x] Scene animation / keyframing
 - [ ] Linux & macOS packaging
+
+---
+
+## Brand
+
+The mark is the Virtual Path terrain triangle extruded into a solid: its contour field is carried
+across the top and side faces, one contour level is highlighted in path blue and continues through
+the extrusion, and a blue node marks the peak at the core. The expanded-black wordmark, Inter
+descriptor and ink/paper/blue palette are shared with Virtual Path Vision, so the two applications
+read as one family.
+
+The editable Sigilgen scenes, SVG and PNG exports and the full rationale live in
+[`docs/brand/`](docs/brand/README.md). Runtime copies sit in `VirtualPathCore/Assets/`: `Logo.png`
+for the startup splash, `AppIcon.png` for the window icon and `AppIcon.ico` for the Windows
+executable.
 
 ---
 

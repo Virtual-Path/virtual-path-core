@@ -6,8 +6,8 @@
         xmlns:helpers="clr-namespace:VirtualPathCore.Helpers"
         x:Class="VirtualPathCore.Views.MainWindow"
         x:DataType="vm:MainViewModel"
-        Icon="/Assets/Logo.png"
-        Title="Virtual Path 3D Engine"
+        Icon="/Assets/AppIcon.png"
+        Title="Virtual Path Core"
         Background="{StaticResource WindowBgBrush}"
         WindowState="Maximized">
 
