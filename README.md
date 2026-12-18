@@ -262,7 +262,13 @@ The desktop editor exposes the same capture data without running the headless se
 
 ## Editor UI
 
-The desktop editor uses a responsive three-pane layout (scene hierarchy · 3D viewport · inspector):
+The desktop editor uses a responsive three-pane layout (scene hierarchy · 3D viewport · inspector)
+styled with a deep-graphite design system (`Resources/Themes/DarkTheme.axaml`, `Icons.axaml` and
+global styles in `App.axaml`): the Fluent accent is overridden to the brand blue, every toolbar,
+dialog and title-bar control uses vector icons (`PathIcon` + `StreamGeometry`), toolbar groups are
+elevated cards with ghost buttons, cards/inputs/combos share rounded corners and subtle transitions,
+the scene tree uses type-icon badges, borderless rename fields and eye visibility toggles, and the
+inspector uses monospaced value chips next to every slider.
 
 - **Wide windows (≥ 1080 px):** all three panes are visible; the toolbar wraps into grouped tool clusters
   (history/gizmo, camera views, add primitive/light, animation, industrial scene/virtual camera/export,

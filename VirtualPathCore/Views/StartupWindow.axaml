@@ -3,55 +3,77 @@
         x:Class="VirtualPathCore.StartupWindow"
         Title="{DynamicResource AppTitle}"
         Icon="/Assets/AppIcon.png"
-        Width="440" Height="400"
-        Background="{StaticResource WindowBgBrush}"
+        Width="480" Height="440"
+        Background="{StaticResource SplashGradientBrush}"
         CanResize="False"
         WindowStartupLocation="CenterScreen"
         SystemDecorations="None">
 
     <Grid>
-        <StackPanel VerticalAlignment="Center" HorizontalAlignment="Center" Spacing="20" Margin="40,0">
+        <!-- subtle top accent line -->
+        <Border VerticalAlignment="Top" Height="2">
+            <Border.Background>
+                <LinearGradientBrush StartPoint="0%,0%" EndPoint="100%,0%">
+                    <GradientStop Offset="0" Color="#004D8DFF"/>
+                    <GradientStop Offset="0.5" Color="#CC5E99FF"/>
+                    <GradientStop Offset="1" Color="#004D8DFF"/>
+                </LinearGradientBrush>
+            </Border.Background>
+        </Border>
+
+        <StackPanel VerticalAlignment="Center" HorizontalAlignment="Center" Spacing="16" Margin="40,0,40,18">
             <!-- Logo -->
-            <Border CornerRadius="14" Background="{StaticResource CardBgBrush}" Padding="14"
-                    BorderBrush="{StaticResource BorderBrush}" BorderThickness="1"
-                    BoxShadow="0 6 24 0 #00000040">
+            <Border Width="156" Height="156" CornerRadius="30" Background="{StaticResource LogoBadgeBrush}" Padding="24"
+                    BorderBrush="#3A5A94" BorderThickness="1"
+                    BoxShadow="0 14 44 0 #553B78F0, 0 8 26 0 #70000000"
+                    HorizontalAlignment="Center">
                 <Image x:Name="LogoImage"
                        Source="avares://VirtualPathCore/Assets/Logo.png"
-                       Width="148" Height="148"
+                       Stretch="Uniform"
                        RenderTransformOrigin="0.5,0.5"/>
             </Border>
 
             <!-- Title -->
-            <TextBlock x:Name="WelcomeText"
-                       Text="{DynamicResource AppTitle}"
-                       FontSize="20"
-                       HorizontalAlignment="Center"
-                       FontWeight="SemiBold"
-                       Foreground="{StaticResource TextPrimaryBrush}" />
+            <StackPanel Spacing="5" HorizontalAlignment="Center" Margin="0,4,0,0">
+                <TextBlock x:Name="WelcomeText"
+                           Text="{DynamicResource AppTitle}"
+                           FontSize="22"
+                           HorizontalAlignment="Center"
+                           FontWeight="SemiBold"
+                           Foreground="{StaticResource TextPrimaryBrush}"/>
+                <TextBlock Text="{DynamicResource Tagline}"
+                           FontSize="12.5"
+                           Foreground="{StaticResource TextSecondaryBrush}"
+                           HorizontalAlignment="Center"/>
+            </StackPanel>
 
             <!-- Status -->
-            <TextBlock x:Name="StatusText"
-                       Text="{DynamicResource StartInitializing}"
-                       FontSize="13"
-                       Foreground="{StaticResource TextTertiaryBrush}"
-                       HorizontalAlignment="Center" />
+            <StackPanel Orientation="Horizontal" Spacing="8" HorizontalAlignment="Center" Margin="0,2,0,0">
+                <Ellipse Width="6" Height="6" Fill="{StaticResource AccentBlueBrush}" VerticalAlignment="Center"/>
+                <TextBlock x:Name="StatusText"
+                           Text="{DynamicResource StartInitializing}"
+                           FontSize="12"
+                           Foreground="{StaticResource TextTertiaryBrush}"
+                           VerticalAlignment="Center"/>
+            </StackPanel>
 
             <!-- Progress -->
-            <Border CornerRadius="5" Background="{StaticResource InputBgBrush}" Padding="1,0" Width="280"
-                    BorderBrush="{StaticResource BorderBrush}" BorderThickness="1">
+            <Border CornerRadius="4" Background="{StaticResource InputBgBrush}" Width="300"
+                    BorderBrush="{StaticResource BorderBrush}" BorderThickness="1" Padding="2" HorizontalAlignment="Center">
                 <ProgressBar x:Name="ProgressBar"
                              Minimum="0" Maximum="1"
                              Value="0"
-                             Height="5"
+                             Height="4"
+                             MinHeight="4"
                              BorderThickness="0"/>
             </Border>
         </StackPanel>
 
         <TextBlock Text="Version 0.1.0"
-                   FontSize="12"
+                   FontSize="11"
                    Foreground="{StaticResource TextDisabledBrush}"
                    HorizontalAlignment="Right"
                    VerticalAlignment="Bottom"
-                   Margin="0,0,20,16" />
+                   Margin="0,0,22,16" />
     </Grid>
 </Window>

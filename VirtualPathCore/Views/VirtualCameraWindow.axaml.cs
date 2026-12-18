@@ -35,7 +35,13 @@ public partial class VirtualCameraWindow : Window
 
     private void OnTitleBarPressed(object? sender, PointerPressedEventArgs e)
     {
-        if (e.Source is Button) return;
+        var current = e.Source as Control;
+        while (current != null)
+        {
+            if (current is Button) return;
+            if (current is Border && ReferenceEquals(current, sender)) break;
+            current = current.Parent as Control;
+        }
         if (e.ClickCount >= 2) return;
         if (e.GetCurrentPoint(this).Properties.IsLeftButtonPressed)
             BeginMoveDrag(e);

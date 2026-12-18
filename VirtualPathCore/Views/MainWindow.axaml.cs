@@ -1,8 +1,10 @@
 using System;
 using Avalonia;
 using Avalonia.Controls;
+using Avalonia.Controls.Primitives;
 using Avalonia.Input;
 using Avalonia.Interactivity;
+using Avalonia.Media;
 using VirtualPathCore.Services;
 using VirtualPathCore.ViewModels;
 
@@ -45,7 +47,12 @@ namespace VirtualPathCore.Views
         {
             if (MaximizeButton == null) return;
             bool maximized = WindowState == WindowState.Maximized;
-            MaximizeButton.Content = maximized ? "❐" : "□";
+            if (MaximizeIcon != null &&
+                Application.Current?.TryFindResource(maximized ? "IconRestore" : "IconMaximize", out var iconResource) == true &&
+                iconResource is Geometry geometry)
+            {
+                MaximizeIcon.Data = geometry;
+            }
             ToolTip.SetTip(MaximizeButton, LocalizationService.Instance[maximized ? "WindowRestore" : "WindowMaximize"]);
             ToolTip.SetTip(MinimizeButton, LocalizationService.Instance["WindowMinimize"]);
             ToolTip.SetTip(CloseButton, LocalizationService.Instance["WindowClose"]);
@@ -121,8 +128,8 @@ namespace VirtualPathCore.Views
 
             if (RootGrid != null)
             {
-                RootGrid.ColumnDefinitions[0].Width = new GridLength(_scenePaneOpen ? (compact ? 220 : 250) : 0);
-                RootGrid.ColumnDefinitions[2].Width = new GridLength(_inspectorPaneOpen ? (compact ? 280 : 310) : 0);
+                RootGrid.ColumnDefinitions[0].Width = new GridLength(_scenePaneOpen ? (compact ? 232 : 264) : 0);
+                RootGrid.ColumnDefinitions[2].Width = new GridLength(_inspectorPaneOpen ? (compact ? 300 : 328) : 0);
             }
             if (SidebarBorder != null) SidebarBorder.IsVisible = _scenePaneOpen;
             if (PropertiesBorder != null) PropertiesBorder.IsVisible = _inspectorPaneOpen;
@@ -149,12 +156,46 @@ namespace VirtualPathCore.Views
             LoadingOverlay.IsVisible = true;
         }
 
+        private static bool IsInteractiveSource(object? source)
+        {
+            var current = source as Control;
+            while (current != null)
+            {
+                if (current is TextBox or CheckBox or ToggleButton or Button)
+                    return true;
+                if (current is TreeViewItem)
+                    return false;
+                current = current.Parent as Control;
+            }
+            return false;
+        }
+
         private void SceneObjectTree_PointerPressed(object? sender, PointerPressedEventArgs e)
         {
-            if (e.Source is TextBox or CheckBox or Button)
+            SceneObjectViewModel? clicked = null;
+            if (e.Source is Control control)
+            {
+                Control? current = control;
+                while (current != null && clicked == null)
+                {
+                    if (current.DataContext is SceneObjectViewModel rowVm)
+                        clicked = rowVm;
+                    current = current.Parent as Control;
+                }
+            }
+
+            if (clicked != null)
+            {
+                if (SceneObjectTree.SelectedItem != clicked)
+                    SceneObjectTree.SelectedItem = clicked;
+                if (DataContext is MainViewModel mainVm && mainVm.SelectedObject != clicked)
+                    mainVm.SelectedObject = clicked;
+            }
+
+            if (IsInteractiveSource(e.Source))
                 return;
 
-            if (e.Source is Control control && control.DataContext is SceneObjectViewModel vm)
+            if (e.Source is Control source && source.DataContext is SceneObjectViewModel vm)
             {
                 var point = e.GetCurrentPoint(SceneObjectTree);
                 if (point.Properties.IsLeftButtonPressed)
