@@ -1,18 +1,42 @@
 <p align="center">
   <picture>
     <source media="(prefers-color-scheme: dark)" srcset="docs/brand/logo-dark.png"/>
-    <img src="docs/brand/logo.png" alt="Virtual Path Core" width="420"/>
+    <img src="docs/brand/logo.png" alt="Virtual Path Core" width="340"/>
   </picture>
 </p>
 
 <h1 align="center">Virtual Path Core · 虚拟路径核心引擎</h1>
 
 <p align="center">
-  <b>跨平台工业 3D 场景工作台、虚拟相机与视觉数据集工具 —— 基于 Avalonia UI 与 OpenGL 构建。</b>
+  <b>内置虚拟相机的工业 3D 场景工作台：程序化生成精细工厂场景，实时查看与编辑，并导出深度图、彩色图、相机内参与带标注的视觉数据集。</b>
 </p>
 
 <p align="center">
-  <a href="README.md">English</a> · <a href="README.zh-CN.md"><b>简体中文</b></a>
+  <a href="https://github.com/Virtual-Path/virtual-path-core/releases/latest"><img src="https://img.shields.io/badge/下载-Windows_·_Linux_·_macOS-0A84FF?style=for-the-badge&logo=github&logoColor=white" alt="下载 Windows、Linux、macOS 安装包"/></a>
+  <a href="https://github.com/Virtual-Path/virtual-path-core/releases/latest"><img src="https://img.shields.io/badge/版本-v0.2.0-30D158?style=for-the-badge" alt="最新版本 v0.2.0"/></a>
+  <a href="README.md"><img src="https://img.shields.io/badge/Language-English-5E5CE6?style=for-the-badge" alt="English"/></a>
+</p>
+
+<p align="center">
+  <a href="README.md">English</a> · <a href="README.zh-CN.md"><b>简体中文</b></a> ·
+  <a href="#界面预览">界面预览</a> ·
+  <a href="#核心特性">核心特性</a> ·
+  <a href="#下载安装">下载安装</a> ·
+  <a href="#虚拟相机与-camerabridge">虚拟相机</a> ·
+  <a href="#快速开始">快速开始</a> ·
+  <a href="#路线图">路线图</a>
+</p>
+
+---
+
+## 动态演示
+
+<p align="center">
+  <img src="docs/demo/demo.gif" alt="Virtual Path Core 动态演示：一键生成程序化工业场景、实时拖动环绕视口、选中对象、打开时间轴并在检查器中编辑数值属性" width="860"/>
+</p>
+
+<p align="center">
+  <sub>生成程序化工业场景 → 实时环绕视口 → 点选对象 → 打开时间轴 → 编辑数值属性</sub>
 </p>
 
 <p align="center">
@@ -20,39 +44,10 @@
   <img src="https://img.shields.io/badge/Avalonia-11.3-8B5CF6?style=for-the-badge&logo=avalonia&logoColor=white" alt="Avalonia 11.3"/>
   <img src="https://img.shields.io/badge/OpenGL_ES-3.00-5586A4?style=for-the-badge&logo=opengl&logoColor=white" alt="OpenGL ES 3.0"/>
   <img src="https://img.shields.io/badge/平台-Windows_·_Linux_·_macOS-0A84FF?style=for-the-badge" alt="跨平台"/>
-  <img src="https://img.shields.io/badge/语言-English_·_简体中文-30D158?style=for-the-badge" alt="English / 简体中文"/>
   <img src="https://img.shields.io/badge/许可证-MIT-green?style=for-the-badge" alt="MIT License"/>
-  <img src="https://img.shields.io/badge/版本-v0.2.0-0A84FF?style=for-the-badge" alt="Release v0.2.0"/>
-</p>
-
-<p align="center">
-  <a href="#界面预览">界面预览</a> ·
-  <a href="#核心特性">核心特性</a> ·
-  <a href="#虚拟相机与-camerabridge">虚拟相机</a> ·
-  <a href="#下载安装">下载安装</a> ·
-  <a href="#快速开始">快速开始</a> ·
-  <a href="#项目结构">项目结构</a> ·
-  <a href="#品牌">品牌</a>
 </p>
 
 ---
-
-## 下载安装
-
-每个桌面操作系统的预编译安装包都附在 [GitHub Releases](https://github.com/Virtual-Path/virtual-path-core/releases/latest)：
-
-| 平台 | 安装包 | 说明 |
-| --- | --- | --- |
-| **Windows x64** | `VirtualPathCore-<version>-win-x64.zip` | 免安装便携版，解压后运行 `VirtualPathCore.Desktop.exe` |
-| **Linux x64** | `VirtualPathCore-<version>-linux-x64.tar.gz` | 自包含单文件程序，附带 `.desktop` 启动器与图标 |
-| **macOS（Apple Silicon）** | `VirtualPathCore-<version>-macos-arm64.zip` | 解压后将 `Virtual Path Core.app` 拖入「应用程序」 |
-| **macOS（Intel）** | `VirtualPathCore-<version>-macos-x64.zip` | 解压后将 `Virtual Path Core.app` 拖入「应用程序」 |
-
-所有安装包均为自包含（内置 .NET 运行时），并附带 `LICENSE`、`THIRD-PARTY-NOTICES.md` 与 GLSL 着色器资源。每个 Release 同时提供 `SHA256SUMS.txt` 校验文件。
-
-> **macOS 首次打开：** 应用包未签名/未公证。若被 Gatekeeper 拦截，请右键应用 → **打开**，或执行 `xattr -dr com.apple.quarantine "/Applications/Virtual Path Core.app"`。
----
-
 ## 项目简介
 
 **Virtual Path Core（虚拟路径核心引擎）** 是面向工业机器视觉工作流的桌面 3D 工作台。它将实时 PBR 视口、程序化工业场景生成器和内置虚拟相机整合在一起，让视觉软件可以把 3D 工厂场景当作真实相机使用：**MJPEG 彩色视频流 + 16 位深度图 + 相机内参 + 带标注的真值数据集**。
@@ -352,6 +347,15 @@ Virtual Path 徽记由家族共用的地形三角体拉伸而成：等高线场�
 
 ---
 
+## 路线图与新手任务
+
+公开路线图固定在置顶 Issue 中：**[Virtual Path Core 路线图（v0.3.0 及之后）](https://github.com/Virtual-Path/virtual-path-core/issues/18)**（里程碑：[v0.3.0 - Editor & Platform](https://github.com/Virtual-Path/virtual-path-core/milestone/1)）。
+
+- 🧭 **路线图** —— 操纵器吸附、时间轴增强、绘制合批、跨平台 CameraBridge、无障碍改进、签名打包、教程文档。
+- 🌱 **Good First Issue（新手任务）** —— 范围、涉及文件和验收标准都写清楚，适合首次贡献：[查看全部 `good first issue`](https://github.com/Virtual-Path/virtual-path-core/issues?q=is%3Aissue+is%3Aopen+label%3A%22good+first+issue%22)（置顶路线图 Issue 中同样列出了清单）。
+- 💡 有新想法？欢迎提交 [Feature Request](https://github.com/Virtual-Path/virtual-path-core/issues/new?template=feature_request.yml)。
+
+---
 ## 参与贡献
 
 欢迎参与贡献！请先阅读 [CONTRIBUTING.md](CONTRIBUTING.md)：

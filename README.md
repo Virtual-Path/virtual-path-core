@@ -1,18 +1,42 @@
 <p align="center">
   <picture>
     <source media="(prefers-color-scheme: dark)" srcset="docs/brand/logo-dark.png"/>
-    <img src="docs/brand/logo.png" alt="Virtual Path Core" width="420"/>
+    <img src="docs/brand/logo.png" alt="Virtual Path Core" width="340"/>
   </picture>
 </p>
 
 <h1 align="center">Virtual Path Core</h1>
 
 <p align="center">
-  <b>A cross-platform 3D industrial scene studio, virtual camera and vision-dataset toolkit — built with Avalonia UI and OpenGL.</b>
+  <b>A 3D industrial scene studio with a built-in virtual camera: generate detailed factory scenes, inspect and edit them in real time, and export depth, RGB, camera intrinsics and labelled vision datasets.</b>
 </p>
 
 <p align="center">
-  <a href="README.md"><b>English</b></a> · <a href="README.zh-CN.md">简体中文</a>
+  <a href="https://github.com/Virtual-Path/virtual-path-core/releases/latest"><img src="https://img.shields.io/badge/Download-Windows_·_Linux_·_macOS-0A84FF?style=for-the-badge&logo=github&logoColor=white" alt="Download latest release for Windows, Linux and macOS"/></a>
+  <a href="https://github.com/Virtual-Path/virtual-path-core/releases/latest"><img src="https://img.shields.io/badge/Release-v0.2.0-30D158?style=for-the-badge" alt="Latest release v0.2.0"/></a>
+  <a href="README.zh-CN.md"><img src="https://img.shields.io/badge/语言-简体中文-5E5CE6?style=for-the-badge" alt="简体中文"/></a>
+</p>
+
+<p align="center">
+  <a href="README.md"><b>English</b></a> · <a href="README.zh-CN.md">简体中文</a> ·
+  <a href="#screenshots">Screenshots</a> ·
+  <a href="#core-features">Features</a> ·
+  <a href="#download">Download</a> ·
+  <a href="#virtual-camera--camerabridge">Virtual Camera</a> ·
+  <a href="#getting-started">Quick Start</a> ·
+  <a href="#roadmap">Roadmap</a>
+</p>
+
+---
+
+## Live Demo
+
+<p align="center">
+  <img src="docs/demo/demo.gif" alt="Virtual Path Core live demo: generate a procedural industrial scene, orbit the viewport, pick an object, open the timeline and edit its transform in the inspector" width="860"/>
+</p>
+
+<p align="center">
+  <sub>Generate a procedural industrial scene → orbit in real time → pick an object → open the timeline → edit numeric properties</sub>
 </p>
 
 <p align="center">
@@ -20,39 +44,10 @@
   <img src="https://img.shields.io/badge/Avalonia-11.3-8B5CF6?style=for-the-badge&logo=avalonia&logoColor=white" alt="Avalonia 11.3"/>
   <img src="https://img.shields.io/badge/OpenGL_ES-3.00-5586A4?style=for-the-badge&logo=opengl&logoColor=white" alt="OpenGL ES 3.0"/>
   <img src="https://img.shields.io/badge/Platform-Windows_·_Linux_·_macOS-0A84FF?style=for-the-badge" alt="Cross-platform"/>
-  <img src="https://img.shields.io/badge/Languages-English_·_简体中文-30D158?style=for-the-badge" alt="English and Simplified Chinese"/>
   <img src="https://img.shields.io/badge/License-MIT-green?style=for-the-badge" alt="MIT License"/>
-  <img src="https://img.shields.io/badge/Release-v0.2.0-0A84FF?style=for-the-badge" alt="Release v0.2.0"/>
-</p>
-
-<p align="center">
-  <a href="#screenshots">Screenshots</a> ·
-  <a href="#core-features">Features</a> ·
-  <a href="#virtual-camera--camerabridge">Virtual Camera</a> ·
-  <a href="#download">Download</a> ·
-  <a href="#getting-started">Quick Start</a> ·
-  <a href="#project-structure">Project Structure</a> ·
-  <a href="#brand">Brand</a>
 </p>
 
 ---
-
-## Download
-
-Prebuilt packages for every desktop platform are attached to [GitHub Releases](https://github.com/Virtual-Path/virtual-path-core/releases/latest):
-
-| Platform | Package | Notes |
-| --- | --- | --- |
-| **Windows x64** | `VirtualPathCore-<version>-win-x64.zip` | Portable app — unzip and run `VirtualPathCore.Desktop.exe` |
-| **Linux x64** | `VirtualPathCore-<version>-linux-x64.tar.gz` | Self-contained single-file app with `.desktop` launcher and icon |
-| **macOS (Apple Silicon)** | `VirtualPathCore-<version>-macos-arm64.zip` | Unzip and drag `Virtual Path Core.app` into Applications |
-| **macOS (Intel)** | `VirtualPathCore-<version>-macos-x64.zip` | Unzip and drag `Virtual Path Core.app` into Applications |
-
-All bundles are self-contained (.NET runtime included) and ship with `LICENSE`, `THIRD-PARTY-NOTICES.md` and the GLSL shader resources. Build checksums are published as `SHA256SUMS.txt` on each release.
-
-> **First launch on macOS:** the app bundle is unsigned/not notarized. If Gatekeeper blocks the first open, right-click the app → **Open**, or run `xattr -dr com.apple.quarantine "/Applications/Virtual Path Core.app"`.
----
-
 ## Overview
 
 **Virtual Path Core** is a desktop 3D workbench for industrial machine-vision workflows. It combines a real-time PBR viewport, a procedural industrial scene generator and a built-in virtual camera — so a vision application can treat a 3D factory scene exactly like a physical camera: **MJPEG RGB stream + 16-bit depth map + camera intrinsics + labelled ground-truth dataset**.
@@ -353,6 +348,15 @@ The deterministic Sigilgen scenes, SVG sources, PNG exports and full rationale l
 
 ---
 
+## Roadmap & Good First Issues
+
+The public roadmap lives in a pinned GitHub issue: **[Virtual Path Core — Roadmap (v0.3.0 and beyond)](https://github.com/Virtual-Path/virtual-path-core/issues/18)** (milestone: [v0.3.0 - Editor & Platform](https://github.com/Virtual-Path/virtual-path-core/milestone/1)).
+
+- 🧭 **Roadmap** — gizmo snapping, timeline depth, draw-call batching, cross-platform CameraBridge, accessibility pass, signed packaging, tutorials.
+- 🌱 **Good first issues** — newcomer-friendly tasks with clear scope, files and acceptance criteria: [browse `good first issue`](https://github.com/Virtual-Path/virtual-path-core/issues?q=is%3Aissue+is%3Aopen+label%3A%22good+first+issue%22) (each is also listed in the pinned roadmap issue).
+- 💡 Have an idea? Open a [feature request](https://github.com/Virtual-Path/virtual-path-core/issues/new?template=feature_request.yml).
+
+---
 ## Contributing
 
 Contributions are welcome! Please read [CONTRIBUTING.md](CONTRIBUTING.md) first:
