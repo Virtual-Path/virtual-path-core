@@ -209,7 +209,7 @@ flowchart TB
 | MVVM | CommunityToolkit.Mvvm 8.4 源生成器 |
 | 图像 | StbImageSharp、自研 PNG16 编码器与 JPEG 编码 |
 | 模型 I/O | 自研 glTF 2.0 / GLB 导入导出，`.vpproj` JSON 项目格式 |
-| 测试 | xUnit —— 几何、项目往返、拾取、动画、场景生成（58 项测试） |
+| 测试 | xUnit —— 几何、项目往返、拾取、动画、场景生成（67 项测试） |
 
 ---
 
@@ -309,7 +309,7 @@ Virtual-Path-Core/
     │   └── Views/                     # MainWindow、对话框、关于、StartupWindow
     ├── VirtualPathCore.Desktop/       # 桌面宿主可执行项目（Avalonia）
     ├── VirtualPathCore.CameraBridge/  # 无头 MJPEG 服务 + 批量数据集导出
-    ├── VirtualPathCore.Tests/         # xUnit 回归测试（58 项）
+    ├── VirtualPathCore.Tests/         # xUnit 回归测试（67 项）
     └── VirtualPathCore.sln
 ```
 
@@ -362,7 +362,7 @@ Virtual Path 徽记由家族共用的地形三角体拉伸而成：等高线场�
 
 1. Fork 仓库并创建功能分支。
 2. 遵循现有的 MVVM、服务与 XAML 样式约定；新增界面文案需同时写入中英文语言字典。
-3. 使用 `dotnet build VirtualPathCore.sln` 与 `dotnet test VirtualPathCore.sln` 验证（58 项测试）。
+3. 使用 `dotnet build VirtualPathCore.sln` 与 `dotnet test VirtualPathCore.sln` 验证（67 项测试）。
 4. 按 PR 模板提交 Pull Request，UI 改动请附改动前后截图。
 
 参与即表示同意遵守我们的[行为准则](CODE_OF_CONDUCT.md)。如发现安全问题，请按 [SECURITY.md](SECURITY.md) 私下报告，不要公开提交 Issue。
