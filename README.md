@@ -210,7 +210,7 @@ flowchart TB
 | MVVM | CommunityToolkit.Mvvm 8.4 source generators |
 | Imaging | StbImageSharp, ImageSharp-free PNG16 writer and JPEG encoder |
 | Model I/O | Custom glTF 2.0 / GLB importer and exporter, `.vpproj` JSON project format |
-| Tests | xUnit — geometry, project round-trips, picking, animation, scene generator (58 tests) |
+| Tests | xUnit — geometry, project round-trips, picking, animation, scene generator (67 tests) |
 
 ---
 
@@ -310,7 +310,7 @@ Virtual-Path-Core/
     │   └── Views/                     # MainWindow, dialogs, About, StartupWindow
     ├── VirtualPathCore.Desktop/       # Desktop host executable (Avalonia)
     ├── VirtualPathCore.CameraBridge/  # Headless MJPEG server + batch dataset export
-    ├── VirtualPathCore.Tests/         # xUnit regression tests (58 tests)
+    ├── VirtualPathCore.Tests/         # xUnit regression tests (67 tests)
     └── VirtualPathCore.sln
 ```
 
@@ -363,7 +363,7 @@ Contributions are welcome! Please read [CONTRIBUTING.md](CONTRIBUTING.md) first:
 
 1. Fork the repository and create a feature branch.
 2. Follow the existing MVVM, service and XAML styling conventions; add new strings to both language dictionaries.
-3. Verify with `dotnet build VirtualPathCore.sln` and `dotnet test VirtualPathCore.sln` (58 tests).
+3. Verify with `dotnet build VirtualPathCore.sln` and `dotnet test VirtualPathCore.sln` (67 tests).
 4. Open a pull request using the PR template, attaching before/after screenshots for UI work.
 
 By participating you agree to our [Code of Conduct](CODE_OF_CONDUCT.md). For security issues, please follow [SECURITY.md](SECURITY.md) and report privately — never in a public issue.
