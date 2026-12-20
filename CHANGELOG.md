@@ -16,7 +16,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
-- Dependency refresh from Dependabot: `CommunityToolkit.Mvvm` 8.4.2, `StbImageSharp` 2.30.16, `Silk.NET.GLFW` / `Silk.NET.OpenGLES` 2.23.0 (with `System.Text.Json` 9.0.9), test stack `xunit` 2.9.3, `xunit.runner.visualstudio` 4.0.2, `Microsoft.NET.Test.Sdk` 18.13.0 and `coverlet.collector` 10.1.1; CI actions `actions/checkout` v7, `actions/setup-dotnet` v6 and `actions/cache` v6. Avalonia stays on 11.3.2 until the Avalonia 12 migration (tracked in #20; major `Avalonia*` bumps are ignored by Dependabot for now).
+- Dependency refresh from Dependabot: `Avalonia` 11.3.24, `CommunityToolkit.Mvvm` 8.4.2, `StbImageSharp` 2.30.16, `Silk.NET.GLFW` / `Silk.NET.OpenGLES` 2.23.0, `System.Text.Json` 9.0.23, `System.Drawing.Common` 8.0.34, test stack `xunit` 2.9.3, `xunit.runner.visualstudio` 4.0.2, `Microsoft.NET.Test.Sdk` 18.13.0 and `coverlet.collector` 10.1.1; CI and release workflow actions `actions/checkout` v7, `actions/setup-dotnet` v6, `actions/cache` v6, `actions/upload-artifact` v7 and `actions/download-artifact` v8. Avalonia stays on the 11.3.x line until the Avalonia 12 migration (tracked in #20); Dependabot ignores semver-major `Avalonia*`, `System.Text.Json` and `System.Drawing.Common` bumps and keeps the `Tmds.DBus.Protocol` security pin at 0.92.0 for now.
 
 ### Fixed
 
