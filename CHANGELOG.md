@@ -14,6 +14,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - README hero rebuilt around a live demo GIF (`docs/demo/demo.gif`), a one-sentence pitch and Download buttons; pinned roadmap issue (#18), seven `good first issue` tasks, GitHub About homepage link and a 1280×640 social preview image (`docs/social/social-preview.png`).
 - Cross-platform release packaging (Release packages workflow): Windows x64 portable zip, Linux x64 tar.gz with .desktop launcher, macOS x64 / arm64 .app bundles packaged as DMG, plus SHA256SUMS.txt.
 
+### Changed
+
+- Dependency refresh from Dependabot: `CommunityToolkit.Mvvm` 8.4.2, `StbImageSharp` 2.30.16, `Silk.NET.GLFW` / `Silk.NET.OpenGLES` 2.23.0 (with `System.Text.Json` 9.0.9), test stack `xunit` 2.9.3, `xunit.runner.visualstudio` 4.0.2, `Microsoft.NET.Test.Sdk` 18.13.0 and `coverlet.collector` 10.1.1; CI actions `actions/checkout` v7, `actions/setup-dotnet` v6 and `actions/cache` v6. Avalonia stays on 11.3.2 until the Avalonia 12 migration (tracked in #20; major `Avalonia*` bumps are ignored by Dependabot for now).
+
 ### Fixed
 
 - Test isolation: xUnit test classes now run sequentially (`VirtualPathCore.Tests/AssemblyInfo.cs`). Editor, picking and procedural scene tests share `UndoRedoManager.Instance` and its `RecordingEnabled` switch, so parallel classes could record onto another test's undo stack and make `EditorRegressionTests.TransformAndMaterialChanges_ShouldBeUndoable` fail intermittently in Release CI.
