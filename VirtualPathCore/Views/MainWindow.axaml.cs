@@ -17,8 +17,14 @@ namespace VirtualPathCore.Views
 {
     public partial class MainWindow : Window
     {
+        // Application-private format used to identify scene-tree drags without
+        // touching platform formats or the OS clipboard.
+        private static readonly DataFormat<string> SceneObjectDragFormat =
+            DataFormat.CreateStringApplicationFormat("SceneObjectViewModel");
+
         private Action? _rendererReadyCallback;
         private SceneObjectViewModel? _dragCandidate;
+        private SceneObjectViewModel? _draggedObject;
         private Point _dragStart;
         private bool _dragging;
         private bool _scenePaneOpen = true;
@@ -463,34 +469,38 @@ namespace VirtualPathCore.Views
             _dragging = true;
             try
             {
-                var data = new DataObject();
-                data.Set("SceneObjectViewModel", vm);
-                await DragDrop.DoDragDrop(e, data, DragDropEffects.Move);
+                var transfer = new DataTransfer();
+                transfer.Add(DataTransferItem.Create(SceneObjectDragFormat, "SceneObjectViewModel"));
+                _draggedObject = vm;
+                await DragDrop.DoDragDropAsync(e, transfer, DragDropEffects.Move);
             }
             finally
             {
+                _draggedObject = null;
                 _dragging = false;
             }
         }
 
         private void SceneObjectTree_DragOver(object? sender, DragEventArgs e)
         {
-            e.DragEffects = e.Data.Contains("SceneObjectViewModel")
+            e.DragEffects = e.DataTransfer.Contains(SceneObjectDragFormat)
                 ? DragDropEffects.Move
-                : e.Data.Contains(DataFormats.Files) ? DragDropEffects.Copy : DragDropEffects.None;
+                : e.DataTransfer.Contains(DataFormat.File) ? DragDropEffects.Copy : DragDropEffects.None;
             e.Handled = true;
         }
 
         private async void SceneObjectTree_Drop(object? sender, DragEventArgs e)
         {
-            if (e.Data.Contains(DataFormats.Files))
+            if (e.DataTransfer.Contains(DataFormat.File))
             {
                 await HandleDroppedFilesAsync(e);
                 e.Handled = true;
                 return;
             }
 
-            var droppedVm = e.Data.Get("SceneObjectViewModel") as SceneObjectViewModel;
+            // The view model reference travels in a field for the duration of the
+            // drag; the data transfer only carries the private format marker.
+            var droppedVm = e.DataTransfer.Contains(SceneObjectDragFormat) ? _draggedObject : null;
             if (droppedVm == null || DataContext is not MainViewModel mainVm)
             {
                 e.Handled = true;
@@ -513,13 +523,13 @@ namespace VirtualPathCore.Views
 
         private void Window_DragOver(object? sender, DragEventArgs e)
         {
-            e.DragEffects = e.Data.Contains(DataFormats.Files) ? DragDropEffects.Copy : DragDropEffects.None;
+            e.DragEffects = e.DataTransfer.Contains(DataFormat.File) ? DragDropEffects.Copy : DragDropEffects.None;
             e.Handled = true;
         }
 
         private async void Window_Drop(object? sender, DragEventArgs e)
         {
-            if (!e.Data.Contains(DataFormats.Files)) return;
+            if (!e.DataTransfer.Contains(DataFormat.File)) return;
             await HandleDroppedFilesAsync(e);
             e.Handled = true;
         }
@@ -527,7 +537,7 @@ namespace VirtualPathCore.Views
         private async System.Threading.Tasks.Task HandleDroppedFilesAsync(DragEventArgs e)
         {
             if (DataContext is not MainViewModel vm) return;
-            var files = e.Data.GetFiles();
+            var files = e.DataTransfer.TryGetFiles();
             var path = files?.FirstOrDefault()?.TryGetLocalPath();
             if (!string.IsNullOrEmpty(path))
                 await vm.HandleDroppedFileAsync(path);
