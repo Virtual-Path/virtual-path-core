@@ -63,6 +63,13 @@
                         <TextBlock Text="{DynamicResource AboutDocs}" VerticalAlignment="Center"/>
                     </StackPanel>
                 </Button>
+                <Button Classes="secondary" Height="30" MinHeight="30" FontSize="11.5" Padding="12,0" Click="OnOpenContributors"
+                        AutomationProperties.Name="{DynamicResource AboutContributors}" ToolTip.Tip="{DynamicResource AboutContributors}">
+                    <StackPanel Orientation="Horizontal" Spacing="6">
+                        <helpers:LineIcon Data="{StaticResource IconUsers}" Width="12" Height="12"/>
+                        <TextBlock Text="{DynamicResource AboutContributors}" VerticalAlignment="Center"/>
+                    </StackPanel>
+                </Button>
             </StackPanel>
 
             <TextBlock Text="{DynamicResource AboutCopyright}" FontSize="10.5" Foreground="{DynamicResource TextTertiaryBrush}" HorizontalAlignment="Center" Margin="0,6,0,0"/>

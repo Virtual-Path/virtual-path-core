@@ -9,6 +9,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- **Unit tests for `MeshBuilder` primitives** — beveled-box winding and shared positions, lathe cylinder / hollow-tube cap and wall normals, tube-path walls with optional end caps, prism caps and deterministic builds (67 tests total), contributed by [@rajvveer](https://github.com/rajvveer) in #14 / #19.
+- `CONTRIBUTORS.md`, a README **Contributors** section and a **Contributors** link in the About window, crediting everyone whose contributions are merged.
 - README hero rebuilt around a live demo GIF (`docs/demo/demo.gif`), a one-sentence pitch and Download buttons; pinned roadmap issue (#18), seven `good first issue` tasks, GitHub About homepage link and a 1280×640 social preview image (`docs/social/social-preview.png`).
 - Cross-platform release packaging (Release packages workflow): Windows x64 portable zip, Linux x64 tar.gz with .desktop launcher, macOS x64 / arm64 .app bundles packaged as DMG, plus SHA256SUMS.txt.
 

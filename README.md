@@ -372,10 +372,27 @@ By participating you agree to our [Code of Conduct](CODE_OF_CONDUCT.md). For sec
 | --- | --- |
 | [CHANGELOG.md](CHANGELOG.md) | Release history and notable changes (Keep a Changelog / SemVer) |
 | [CONTRIBUTING.md](CONTRIBUTING.md) | Development setup, coding guidelines and PR process |
+| [CONTRIBUTORS.md](CONTRIBUTORS.md) | Maintainer and community contributors, and how to be listed |
 | [CODE_OF_CONDUCT.md](CODE_OF_CONDUCT.md) | Contributor Covenant 2.1 |
 | [SECURITY.md](SECURITY.md) | Supported versions and private vulnerability reporting |
 | [THIRD-PARTY-NOTICES.md](THIRD-PARTY-NOTICES.md) | Runtime and test dependencies with licenses |
 | [docs/brand/](docs/brand/README.md) | Logo, wordmark, icon and brand guide |
+
+---
+
+## Contributors
+
+<p align="center">
+  <a href="https://github.com/xianshi3" title="xianshi3 — creator &amp; maintainer"><img src="https://github.com/xianshi3.png" width="72" alt="@xianshi3"/></a>
+  <a href="https://github.com/rajvveer" title="Rajveer (Chiranjeev) Shekhawat — MeshBuilder unit tests"><img src="https://github.com/rajvveer.png" width="72" alt="@rajvveer"/></a>
+</p>
+
+Thank you to everyone who has contributed to Virtual Path Core!
+
+- [@xianshi3](https://github.com/xianshi3) — creator & maintainer
+- [@rajvveer](https://github.com/rajvveer) — unit tests for `MeshBuilder` primitives (#14, #19)
+
+See [CONTRIBUTORS.md](CONTRIBUTORS.md) for the full list and how to be added after your first merged contribution.
 
 ---
 

@@ -371,10 +371,27 @@ Virtual Path 徽记由家族共用的地形三角体拉伸而成：等高线场�
 | --- | --- |
 | [CHANGELOG.md](CHANGELOG.md) | 版本历史与重要变更（Keep a Changelog / SemVer） |
 | [CONTRIBUTING.md](CONTRIBUTING.md) | 开发环境、编码规范与 PR 流程 |
+| [CONTRIBUTORS.md](CONTRIBUTORS.md) | 维护者与社区贡献者名单，以及如何被收录 |
 | [CODE_OF_CONDUCT.md](CODE_OF_CONDUCT.md) | 贡献者公约 2.1（Contributor Covenant） |
 | [SECURITY.md](SECURITY.md) | 支持版本与私有漏洞报告流程 |
 | [THIRD-PARTY-NOTICES.md](THIRD-PARTY-NOTICES.md) | 运行时与测试依赖及其许可证 |
 | [docs/brand/](docs/brand/README.md) | Logo、字标、图标与品牌指南 |
+
+---
+
+## 贡献者
+
+<p align="center">
+  <a href="https://github.com/xianshi3" title="xianshi3 — 创建者与维护者"><img src="https://github.com/xianshi3.png" width="72" alt="@xianshi3"/></a>
+  <a href="https://github.com/rajvveer" title="Rajveer (Chiranjeev) Shekhawat — MeshBuilder 单元测试"><img src="https://github.com/rajvveer.png" width="72" alt="@rajvveer"/></a>
+</p>
+
+感谢每一位为 Virtual Path Core 做出贡献的人！
+
+- [@xianshi3](https://github.com/xianshi3) —— 创建者与维护者
+- [@rajvveer](https://github.com/rajvveer) —— `MeshBuilder` 图元单元测试（#14、#19）
+
+完整名单与贡献后如何收录见 [CONTRIBUTORS.md](CONTRIBUTORS.md)。
 
 ---
 
