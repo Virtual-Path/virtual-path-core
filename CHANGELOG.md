@@ -12,6 +12,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - README hero rebuilt around a live demo GIF (`docs/demo/demo.gif`), a one-sentence pitch and Download buttons; pinned roadmap issue (#18), seven `good first issue` tasks, GitHub About homepage link and a 1280×640 social preview image (`docs/social/social-preview.png`).
 - Cross-platform release packaging (Release packages workflow): Windows x64 portable zip, Linux x64 tar.gz with .desktop launcher, macOS x64 / arm64 .app bundles packaged as DMG, plus SHA256SUMS.txt.
 
+### Fixed
+
+- Test isolation: xUnit test classes now run sequentially (`VirtualPathCore.Tests/AssemblyInfo.cs`). Editor, picking and procedural scene tests share `UndoRedoManager.Instance` and its `RecordingEnabled` switch, so parallel classes could record onto another test's undo stack and make `EditorRegressionTests.TransformAndMaterialChanges_ShouldBeUndoable` fail intermittently in Release CI.
+
 ## [0.2.0] - 2026-12-18
 
 First public release of the Apple-inspired editor, procedural industrial scenes and virtual camera toolkit.
