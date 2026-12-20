@@ -20,7 +20,7 @@
     <!-- 唯一的外部依赖：提供无窗口的 GL 上下文（引擎此前完全依赖 Avalonia 供给上下文）。
          Silk.NET.GLFW 会传递引入 Ultz.Native.GLFW（提供 glfw3.dll）。 -->
     <PackageReference Include="Silk.NET.GLFW" Version="2.23.0" />
-    <PackageReference Include="System.Drawing.Common" Version="8.0.0" />
+    <PackageReference Include="System.Drawing.Common" Version="8.0.34" />
   </ItemGroup>
 
   <ItemGroup>
