@@ -1,18 +1,42 @@
 <p align="center">
   <picture>
     <source media="(prefers-color-scheme: dark)" srcset="docs/brand/logo-dark.png"/>
-    <img src="docs/brand/logo.png" alt="Virtual Path Core" width="420"/>
+    <img src="docs/brand/logo.png" alt="Virtual Path Core" width="340"/>
   </picture>
 </p>
 
 <h1 align="center">Virtual Path Core · 虚拟路径核心引擎</h1>
 
 <p align="center">
-  <b>跨平台工业 3D 场景工作台、虚拟相机与视觉数据集工具 —— 基于 Avalonia UI 与 OpenGL 构建。</b>
+  <b>内置虚拟相机的工业 3D 场景工作台：程序化生成精细工厂场景，实时查看与编辑，并导出深度图、彩色图、相机内参与带标注的视觉数据集。</b>
 </p>
 
 <p align="center">
-  <a href="README.md">English</a> · <a href="README.zh-CN.md"><b>简体中文</b></a>
+  <a href="https://github.com/Virtual-Path/virtual-path-core/releases/latest"><img src="https://img.shields.io/badge/下载-Windows_·_Linux_·_macOS-0A84FF?style=for-the-badge&logo=github&logoColor=white" alt="下载 Windows、Linux、macOS 安装包"/></a>
+  <a href="https://github.com/Virtual-Path/virtual-path-core/releases/latest"><img src="https://img.shields.io/badge/版本-v0.2.0-30D158?style=for-the-badge" alt="最新版本 v0.2.0"/></a>
+  <a href="README.md"><img src="https://img.shields.io/badge/Language-English-5E5CE6?style=for-the-badge" alt="English"/></a>
+</p>
+
+<p align="center">
+  <a href="README.md">English</a> · <a href="README.zh-CN.md"><b>简体中文</b></a> ·
+  <a href="#界面预览">界面预览</a> ·
+  <a href="#核心特性">核心特性</a> ·
+  <a href="#下载安装">下载安装</a> ·
+  <a href="#虚拟相机与-camerabridge">虚拟相机</a> ·
+  <a href="#快速开始">快速开始</a> ·
+  <a href="#路线图">路线图</a>
+</p>
+
+---
+
+## 动态演示
+
+<p align="center">
+  <img src="docs/demo/demo.gif" alt="Virtual Path Core 动态演示：一键生成程序化工业场景、实时拖动环绕视口、选中对象、打开时间轴并在检查器中编辑数值属性" width="860"/>
+</p>
+
+<p align="center">
+  <sub>生成程序化工业场景 → 实时环绕视口 → 点选对象 → 打开时间轴 → 编辑数值属性</sub>
 </p>
 
 <p align="center">
@@ -20,22 +44,10 @@
   <img src="https://img.shields.io/badge/Avalonia-11.3-8B5CF6?style=for-the-badge&logo=avalonia&logoColor=white" alt="Avalonia 11.3"/>
   <img src="https://img.shields.io/badge/OpenGL_ES-3.00-5586A4?style=for-the-badge&logo=opengl&logoColor=white" alt="OpenGL ES 3.0"/>
   <img src="https://img.shields.io/badge/平台-Windows_·_Linux_·_macOS-0A84FF?style=for-the-badge" alt="跨平台"/>
-  <img src="https://img.shields.io/badge/语言-English_·_简体中文-30D158?style=for-the-badge" alt="English / 简体中文"/>
   <img src="https://img.shields.io/badge/许可证-MIT-green?style=for-the-badge" alt="MIT License"/>
-  <img src="https://img.shields.io/badge/版本-v0.2.0-0A84FF?style=for-the-badge" alt="Release v0.2.0"/>
-</p>
-
-<p align="center">
-  <a href="#界面预览">界面预览</a> ·
-  <a href="#核心特性">核心特性</a> ·
-  <a href="#虚拟相机与-camerabridge">虚拟相机</a> ·
-  <a href="#快速开始">快速开始</a> ·
-  <a href="#项目结构">项目结构</a> ·
-  <a href="#品牌">品牌</a>
 </p>
 
 ---
-
 ## 项目简介
 
 **Virtual Path Core（虚拟路径核心引擎）** 是面向工业机器视觉工作流的桌面 3D 工作台。它将实时 PBR 视口、程序化工业场景生成器和内置虚拟相机整合在一起，让视觉软件可以把 3D 工厂场景当作真实相机使用：**MJPEG 彩色视频流 + 16 位深度图 + 相机内参 + 带标注的真值数据集**。
@@ -197,7 +209,7 @@ flowchart TB
 | MVVM | CommunityToolkit.Mvvm 8.4 源生成器 |
 | 图像 | StbImageSharp、自研 PNG16 编码器与 JPEG 编码 |
 | 模型 I/O | 自研 glTF 2.0 / GLB 导入导出，`.vpproj` JSON 项目格式 |
-| 测试 | xUnit —— 几何、项目往返、拾取、动画、场景生成（58 项测试） |
+| 测试 | xUnit —— 几何、项目往返、拾取、动画、场景生成（67 项测试） |
 
 ---
 
@@ -297,7 +309,7 @@ Virtual-Path-Core/
     │   └── Views/                     # MainWindow、对话框、关于、StartupWindow
     ├── VirtualPathCore.Desktop/       # 桌面宿主可执行项目（Avalonia）
     ├── VirtualPathCore.CameraBridge/  # 无头 MJPEG 服务 + 批量数据集导出
-    ├── VirtualPathCore.Tests/         # xUnit 回归测试（58 项）
+    ├── VirtualPathCore.Tests/         # xUnit 回归测试（67 项）
     └── VirtualPathCore.sln
 ```
 
@@ -335,13 +347,22 @@ Virtual Path 徽记由家族共用的地形三角体拉伸而成：等高线场�
 
 ---
 
+## 路线图与新手任务
+
+公开路线图固定在置顶 Issue 中：**[Virtual Path Core 路线图（v0.3.0 及之后）](https://github.com/Virtual-Path/virtual-path-core/issues/18)**（里程碑：[v0.3.0 - Editor & Platform](https://github.com/Virtual-Path/virtual-path-core/milestone/1)）。
+
+- 🧭 **路线图** —— 操纵器吸附、时间轴增强、绘制合批、跨平台 CameraBridge、无障碍改进、签名打包、教程文档。
+- 🌱 **Good First Issue（新手任务）** —— 范围、涉及文件和验收标准都写清楚，适合首次贡献：[查看全部 `good first issue`](https://github.com/Virtual-Path/virtual-path-core/issues?q=is%3Aissue+is%3Aopen+label%3A%22good+first+issue%22)（置顶路线图 Issue 中同样列出了清单）。
+- 💡 有新想法？欢迎提交 [Feature Request](https://github.com/Virtual-Path/virtual-path-core/issues/new?template=feature_request.yml)。
+
+---
 ## 参与贡献
 
 欢迎参与贡献！请先阅读 [CONTRIBUTING.md](CONTRIBUTING.md)：
 
 1. Fork 仓库并创建功能分支。
 2. 遵循现有的 MVVM、服务与 XAML 样式约定；新增界面文案需同时写入中英文语言字典。
-3. 使用 `dotnet build VirtualPathCore.sln` 与 `dotnet test VirtualPathCore.sln` 验证（58 项测试）。
+3. 使用 `dotnet build VirtualPathCore.sln` 与 `dotnet test VirtualPathCore.sln` 验证（67 项测试）。
 4. 按 PR 模板提交 Pull Request，UI 改动请附改动前后截图。
 
 参与即表示同意遵守我们的[行为准则](CODE_OF_CONDUCT.md)。如发现安全问题，请按 [SECURITY.md](SECURITY.md) 私下报告，不要公开提交 Issue。
@@ -350,10 +371,27 @@ Virtual Path 徽记由家族共用的地形三角体拉伸而成：等高线场�
 | --- | --- |
 | [CHANGELOG.md](CHANGELOG.md) | 版本历史与重要变更（Keep a Changelog / SemVer） |
 | [CONTRIBUTING.md](CONTRIBUTING.md) | 开发环境、编码规范与 PR 流程 |
+| [CONTRIBUTORS.md](CONTRIBUTORS.md) | 维护者与社区贡献者名单，以及如何被收录 |
 | [CODE_OF_CONDUCT.md](CODE_OF_CONDUCT.md) | 贡献者公约 2.1（Contributor Covenant） |
 | [SECURITY.md](SECURITY.md) | 支持版本与私有漏洞报告流程 |
 | [THIRD-PARTY-NOTICES.md](THIRD-PARTY-NOTICES.md) | 运行时与测试依赖及其许可证 |
 | [docs/brand/](docs/brand/README.md) | Logo、字标、图标与品牌指南 |
+
+---
+
+## 贡献者
+
+<p align="center">
+  <a href="https://github.com/xianshi3" title="xianshi3 — 创建者与维护者"><img src="https://github.com/xianshi3.png" width="72" alt="@xianshi3"/></a>
+  <a href="https://github.com/rajvveer" title="Rajveer (Chiranjeev) Shekhawat — MeshBuilder 单元测试"><img src="https://github.com/rajvveer.png" width="72" alt="@rajvveer"/></a>
+</p>
+
+感谢每一位为 Virtual Path Core 做出贡献的人！
+
+- [@xianshi3](https://github.com/xianshi3) —— 创建者与维护者
+- [@rajvveer](https://github.com/rajvveer) —— `MeshBuilder` 图元单元测试（#14、#19）
+
+完整名单与贡献后如何收录见 [CONTRIBUTORS.md](CONTRIBUTORS.md)。
 
 ---
 

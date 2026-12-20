@@ -1,18 +1,42 @@
 <p align="center">
   <picture>
     <source media="(prefers-color-scheme: dark)" srcset="docs/brand/logo-dark.png"/>
-    <img src="docs/brand/logo.png" alt="Virtual Path Core" width="420"/>
+    <img src="docs/brand/logo.png" alt="Virtual Path Core" width="340"/>
   </picture>
 </p>
 
 <h1 align="center">Virtual Path Core</h1>
 
 <p align="center">
-  <b>A cross-platform 3D industrial scene studio, virtual camera and vision-dataset toolkit — built with Avalonia UI and OpenGL.</b>
+  <b>A 3D industrial scene studio with a built-in virtual camera: generate detailed factory scenes, inspect and edit them in real time, and export depth, RGB, camera intrinsics and labelled vision datasets.</b>
 </p>
 
 <p align="center">
-  <a href="README.md"><b>English</b></a> · <a href="README.zh-CN.md">简体中文</a>
+  <a href="https://github.com/Virtual-Path/virtual-path-core/releases/latest"><img src="https://img.shields.io/badge/Download-Windows_·_Linux_·_macOS-0A84FF?style=for-the-badge&logo=github&logoColor=white" alt="Download latest release for Windows, Linux and macOS"/></a>
+  <a href="https://github.com/Virtual-Path/virtual-path-core/releases/latest"><img src="https://img.shields.io/badge/Release-v0.2.0-30D158?style=for-the-badge" alt="Latest release v0.2.0"/></a>
+  <a href="README.zh-CN.md"><img src="https://img.shields.io/badge/语言-简体中文-5E5CE6?style=for-the-badge" alt="简体中文"/></a>
+</p>
+
+<p align="center">
+  <a href="README.md"><b>English</b></a> · <a href="README.zh-CN.md">简体中文</a> ·
+  <a href="#screenshots">Screenshots</a> ·
+  <a href="#core-features">Features</a> ·
+  <a href="#download">Download</a> ·
+  <a href="#virtual-camera--camerabridge">Virtual Camera</a> ·
+  <a href="#getting-started">Quick Start</a> ·
+  <a href="#roadmap">Roadmap</a>
+</p>
+
+---
+
+## Live Demo
+
+<p align="center">
+  <img src="docs/demo/demo.gif" alt="Virtual Path Core live demo: generate a procedural industrial scene, orbit the viewport, pick an object, open the timeline and edit its transform in the inspector" width="860"/>
+</p>
+
+<p align="center">
+  <sub>Generate a procedural industrial scene → orbit in real time → pick an object → open the timeline → edit numeric properties</sub>
 </p>
 
 <p align="center">
@@ -20,22 +44,10 @@
   <img src="https://img.shields.io/badge/Avalonia-11.3-8B5CF6?style=for-the-badge&logo=avalonia&logoColor=white" alt="Avalonia 11.3"/>
   <img src="https://img.shields.io/badge/OpenGL_ES-3.00-5586A4?style=for-the-badge&logo=opengl&logoColor=white" alt="OpenGL ES 3.0"/>
   <img src="https://img.shields.io/badge/Platform-Windows_·_Linux_·_macOS-0A84FF?style=for-the-badge" alt="Cross-platform"/>
-  <img src="https://img.shields.io/badge/Languages-English_·_简体中文-30D158?style=for-the-badge" alt="English and Simplified Chinese"/>
   <img src="https://img.shields.io/badge/License-MIT-green?style=for-the-badge" alt="MIT License"/>
-  <img src="https://img.shields.io/badge/Release-v0.2.0-0A84FF?style=for-the-badge" alt="Release v0.2.0"/>
-</p>
-
-<p align="center">
-  <a href="#screenshots">Screenshots</a> ·
-  <a href="#core-features">Features</a> ·
-  <a href="#virtual-camera--camerabridge">Virtual Camera</a> ·
-  <a href="#getting-started">Quick Start</a> ·
-  <a href="#project-structure">Project Structure</a> ·
-  <a href="#brand">Brand</a>
 </p>
 
 ---
-
 ## Overview
 
 **Virtual Path Core** is a desktop 3D workbench for industrial machine-vision workflows. It combines a real-time PBR viewport, a procedural industrial scene generator and a built-in virtual camera — so a vision application can treat a 3D factory scene exactly like a physical camera: **MJPEG RGB stream + 16-bit depth map + camera intrinsics + labelled ground-truth dataset**.
@@ -198,7 +210,7 @@ flowchart TB
 | MVVM | CommunityToolkit.Mvvm 8.4 source generators |
 | Imaging | StbImageSharp, ImageSharp-free PNG16 writer and JPEG encoder |
 | Model I/O | Custom glTF 2.0 / GLB importer and exporter, `.vpproj` JSON project format |
-| Tests | xUnit — geometry, project round-trips, picking, animation, scene generator (58 tests) |
+| Tests | xUnit — geometry, project round-trips, picking, animation, scene generator (67 tests) |
 
 ---
 
@@ -298,7 +310,7 @@ Virtual-Path-Core/
     │   └── Views/                     # MainWindow, dialogs, About, StartupWindow
     ├── VirtualPathCore.Desktop/       # Desktop host executable (Avalonia)
     ├── VirtualPathCore.CameraBridge/  # Headless MJPEG server + batch dataset export
-    ├── VirtualPathCore.Tests/         # xUnit regression tests (58 tests)
+    ├── VirtualPathCore.Tests/         # xUnit regression tests (67 tests)
     └── VirtualPathCore.sln
 ```
 
@@ -336,13 +348,22 @@ The deterministic Sigilgen scenes, SVG sources, PNG exports and full rationale l
 
 ---
 
+## Roadmap & Good First Issues
+
+The public roadmap lives in a pinned GitHub issue: **[Virtual Path Core — Roadmap (v0.3.0 and beyond)](https://github.com/Virtual-Path/virtual-path-core/issues/18)** (milestone: [v0.3.0 - Editor & Platform](https://github.com/Virtual-Path/virtual-path-core/milestone/1)).
+
+- 🧭 **Roadmap** — gizmo snapping, timeline depth, draw-call batching, cross-platform CameraBridge, accessibility pass, signed packaging, tutorials.
+- 🌱 **Good first issues** — newcomer-friendly tasks with clear scope, files and acceptance criteria: [browse `good first issue`](https://github.com/Virtual-Path/virtual-path-core/issues?q=is%3Aissue+is%3Aopen+label%3A%22good+first+issue%22) (each is also listed in the pinned roadmap issue).
+- 💡 Have an idea? Open a [feature request](https://github.com/Virtual-Path/virtual-path-core/issues/new?template=feature_request.yml).
+
+---
 ## Contributing
 
 Contributions are welcome! Please read [CONTRIBUTING.md](CONTRIBUTING.md) first:
 
 1. Fork the repository and create a feature branch.
 2. Follow the existing MVVM, service and XAML styling conventions; add new strings to both language dictionaries.
-3. Verify with `dotnet build VirtualPathCore.sln` and `dotnet test VirtualPathCore.sln` (58 tests).
+3. Verify with `dotnet build VirtualPathCore.sln` and `dotnet test VirtualPathCore.sln` (67 tests).
 4. Open a pull request using the PR template, attaching before/after screenshots for UI work.
 
 By participating you agree to our [Code of Conduct](CODE_OF_CONDUCT.md). For security issues, please follow [SECURITY.md](SECURITY.md) and report privately — never in a public issue.
@@ -351,10 +372,27 @@ By participating you agree to our [Code of Conduct](CODE_OF_CONDUCT.md). For sec
 | --- | --- |
 | [CHANGELOG.md](CHANGELOG.md) | Release history and notable changes (Keep a Changelog / SemVer) |
 | [CONTRIBUTING.md](CONTRIBUTING.md) | Development setup, coding guidelines and PR process |
+| [CONTRIBUTORS.md](CONTRIBUTORS.md) | Maintainer and community contributors, and how to be listed |
 | [CODE_OF_CONDUCT.md](CODE_OF_CONDUCT.md) | Contributor Covenant 2.1 |
 | [SECURITY.md](SECURITY.md) | Supported versions and private vulnerability reporting |
 | [THIRD-PARTY-NOTICES.md](THIRD-PARTY-NOTICES.md) | Runtime and test dependencies with licenses |
 | [docs/brand/](docs/brand/README.md) | Logo, wordmark, icon and brand guide |
+
+---
+
+## Contributors
+
+<p align="center">
+  <a href="https://github.com/xianshi3" title="xianshi3 — creator &amp; maintainer"><img src="https://github.com/xianshi3.png" width="72" alt="@xianshi3"/></a>
+  <a href="https://github.com/rajvveer" title="Rajveer (Chiranjeev) Shekhawat — MeshBuilder unit tests"><img src="https://github.com/rajvveer.png" width="72" alt="@rajvveer"/></a>
+</p>
+
+Thank you to everyone who has contributed to Virtual Path Core!
+
+- [@xianshi3](https://github.com/xianshi3) — creator & maintainer
+- [@rajvveer](https://github.com/rajvveer) — unit tests for `MeshBuilder` primitives (#14, #19)
+
+See [CONTRIBUTORS.md](CONTRIBUTORS.md) for the full list and how to be added after your first merged contribution.
 
 ---
 
