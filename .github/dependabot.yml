@@ -17,6 +17,12 @@ updates:
           - "xunit*"
           - "Microsoft.NET.Test.Sdk"
           - "coverlet.collector"
+    ignore:
+      # Avalonia 12 needs a newer .NET SDK (Roslyn 4.14 generators) and API
+      # migrations; track the manual upgrade in issue #20.
+      - dependency-name: "Avalonia*"
+        update-types:
+          - "version-update:semver-major"
     labels:
       - "dependencies"
       - "dotnet"

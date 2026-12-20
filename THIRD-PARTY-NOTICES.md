@@ -13,14 +13,15 @@ project for the full license text and copyright notices.
 | Avalonia.Themes.Fluent | 11.3.2 | MIT | https://github.com/AvaloniaUI/Avalonia |
 | Avalonia.Fonts.Inter | 11.3.2 | MIT | https://github.com/AvaloniaUI/Avalonia |
 | Avalonia.Diagnostics (Debug builds only) | 11.3.2 | MIT | https://github.com/AvaloniaUI/Avalonia |
-| CommunityToolkit.Mvvm | 8.4.0 | MIT | https://github.com/CommunityToolkit/dotnet |
-| Silk.NET.OpenGLES | 2.22.0 | MIT | https://github.com/dotnet/Silk.NET |
-| Silk.NET.GLFW (CameraBridge) | 2.22.0 | MIT | https://github.com/dotnet/Silk.NET |
-| Silk.NET.Maths / Silk.NET.Core (transitive) | 2.22.0 | MIT | https://github.com/dotnet/Silk.NET |
+| CommunityToolkit.Mvvm | 8.4.2 | MIT | https://github.com/CommunityToolkit/dotnet |
+| Silk.NET.OpenGLES | 2.23.0 | MIT | https://github.com/dotnet/Silk.NET |
+| Silk.NET.GLFW (CameraBridge) | 2.23.0 | MIT | https://github.com/dotnet/Silk.NET |
+| Silk.NET.Maths / Silk.NET.Core (transitive) | 2.23.0 | MIT | https://github.com/dotnet/Silk.NET |
+| Microsoft.Extensions.DependencyModel (transitive via Silk.NET.Core) | 9.0.9 | MIT | https://github.com/dotnet/runtime |
 | Ultz.Native.GLFW (transitive via Silk.NET.GLFW) | 3.4.0 | MIT | https://github.com/Ultz/GLFW |
-| StbImageSharp | 2.30.15 | MIT | https://github.com/StbSharp/StbImageSharp |
+| StbImageSharp | 2.30.16 | MIT | https://github.com/StbSharp/StbImageSharp |
 | System.Drawing.Common (CameraBridge) | 8.0.0 | MIT | https://github.com/dotnet/runtime |
-| System.Text.Json | 8.0.5 | MIT | https://github.com/dotnet/runtime |
+| System.Text.Json | 9.0.9 | MIT | https://github.com/dotnet/runtime |
 | Tmds.DBus.Protocol (transitive via Avalonia.FreeDesktop) | 0.92.0 | MIT | https://github.com/tmds/Tmds.DBus |
 | SkiaSharp / HarfBuzzSharp / ANGLE (transitive via Avalonia) | 2.88.9 / 8.3.1.1 / 2.1.25547 | MIT | https://github.com/mono/SkiaSharp |
 
@@ -28,10 +29,10 @@ project for the full license text and copyright notices.
 
 | Package | Version | License | Project |
 | --- | --- | --- | --- |
-| Microsoft.NET.Test.Sdk | 17.12.0 | MIT | https://github.com/microsoft/vstest |
-| xunit | 2.9.2 | Apache-2.0 | https://github.com/xunit/xunit |
-| xunit.runner.visualstudio | 2.8.2 | Apache-2.0 | https://github.com/xunit/visualstudio.xunit |
-| coverlet.collector | 6.0.2 | MIT | https://github.com/coverlet-coverage/coverlet |
+| Microsoft.NET.Test.Sdk | 18.13.0 | MIT | https://github.com/microsoft/vstest |
+| xunit | 2.9.3 | Apache-2.0 | https://github.com/xunit/xunit |
+| xunit.runner.visualstudio | 4.0.2 | Apache-2.0 | https://github.com/xunit/visualstudio.xunit |
+| coverlet.collector | 10.1.1 | MIT | https://github.com/coverlet-coverage/coverlet |
 
 ## Fonts & brand assets
 
