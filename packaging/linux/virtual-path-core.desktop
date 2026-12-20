@@ -1,0 +1,12 @@
+[Desktop Entry]
+Type=Application
+Version=1.0
+Name=Virtual Path Core
+Name[zh_CN]=虚拟路径核心引擎
+Comment=3D industrial scene studio, virtual camera and vision dataset toolkit
+Comment[zh_CN]=工业 3D 场景工作台、虚拟相机与视觉数据集工具
+Exec=VirtualPathCore.Desktop %F
+Icon=virtual-path-core
+Terminal=false
+Categories=Graphics;3DGraphics;Development;
+StartupWMClass=VirtualPathCore.Desktop
