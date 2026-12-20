@@ -11,6 +11,7 @@ public partial class AboutWindow : Window
 {
     private const string RepositoryUrl = "https://github.com/Virtual-Path/virtual-path-core";
     private const string DocsUrl = "https://github.com/Virtual-Path/virtual-path-core#readme";
+    private const string ContributorsUrl = "https://github.com/Virtual-Path/virtual-path-core/blob/master/CONTRIBUTORS.md";
 
     public AboutWindow()
     {
@@ -54,6 +55,8 @@ public partial class AboutWindow : Window
     private void OnOpenGitHub(object? sender, RoutedEventArgs e) => OpenUrl(RepositoryUrl);
 
     private void OnOpenDocs(object? sender, RoutedEventArgs e) => OpenUrl(DocsUrl);
+
+    private void OnOpenContributors(object? sender, RoutedEventArgs e) => OpenUrl(ContributorsUrl);
 
     private void OnClose(object? sender, RoutedEventArgs e) => Close();
 }
