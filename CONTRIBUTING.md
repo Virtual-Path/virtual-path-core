@@ -23,7 +23,7 @@ cd virtual-path-core/VirtualPath-EngineClient
 
 dotnet restore VirtualPathCore.sln
 dotnet build VirtualPathCore.sln
-dotnet test  VirtualPathCore.sln            # 58 tests
+dotnet test  VirtualPathCore.sln            # 67 tests
 
 # Desktop editor
 dotnet run --project VirtualPathCore.Desktop
@@ -77,6 +77,10 @@ docs(readme): document the vision dataset layout
 ## Reporting good bugs
 
 Please include: OS and .NET version, app version (Help → About), reproduction steps, expected vs actual behaviour, screenshots or a sample `.vpproj` / log snippet when possible.
+
+## Recognition
+
+Merged contributions are credited in [CONTRIBUTORS.md](CONTRIBUTORS.md) (with your GitHub avatar and a short note on what you worked on) and in the [CHANGELOG.md](CHANGELOG.md) entry for the release that ships them.
 
 ## License
 
