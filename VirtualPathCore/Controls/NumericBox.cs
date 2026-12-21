@@ -33,6 +33,8 @@ public sealed class NumericBox : TextBox
     static NumericBox()
     {
         ValueProperty.Changed.AddClassHandler<NumericBox>((box, _) => box.UpdateText());
+        FormatProperty.Changed.AddClassHandler<NumericBox>((box, _) => box.UpdateText());
+        SuffixProperty.Changed.AddClassHandler<NumericBox>((box, _) => box.UpdateText());
     }
 
     protected override Type StyleKeyOverride => typeof(TextBox);

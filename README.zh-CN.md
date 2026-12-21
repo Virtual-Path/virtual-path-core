@@ -328,7 +328,7 @@ Virtual-Path-Core/
 └── VirtualPath-EngineClient/
     ├── VirtualPathCore/               # 引擎库（Avalonia + OpenGL ES）
     │   ├── Assets/                    # Logo.png、AppIcon.png / .ico
-    │   ├── Controls/                  # NumericBox、TimelineControl
+    │   ├── Controls/                  # NumericBox、SliderField、TimelineControl（可复用检查器控件）
     │   ├── Contracts/                 # 图形 / 绘制抽象
     │   ├── Graphics/
     │   │   ├── Core/                  # 场景图、Transform、Camera、Material、Light
@@ -336,14 +336,15 @@ Virtual-Path-Core/
     │   ├── Helpers/                   # MeshFactory、MeshBuilder、LineIcon、转换器
     │   ├── Resources/
     │   │   ├── Localization/          # Strings.en.axaml · Strings.zh-CN.axaml
-    │   │   ├── Shaders/               # PBR、Grid、Gizmo、Canvas（GLSL ES 3.0）
+    │   │   ├── Shaders/               # PBR、Grid、Gizmo（GLSL ES 3.0）
     │   │   └── Themes/                # DarkTheme、LightTheme、Icons
     │   ├── Services/                  # 场景、生成器、拾取、设置、主题、本地化、导出
     │   ├── ViewModels/                # MainViewModel、SceneObjectViewModel
     │   └── Views/                     # MainWindow、对话框、关于、StartupWindow
+    │       └── Components/            # AppMenu、DialogTitleBar、MainView 视口宿主
     ├── VirtualPathCore.Desktop/       # 桌面宿主可执行项目（Avalonia）
     ├── VirtualPathCore.CameraBridge/  # 无头 MJPEG 服务 + 批量数据集导出
-    ├── VirtualPathCore.Tests/         # xUnit 回归测试（148 项）
+    ├── VirtualPathCore.Tests/         # xUnit 回归测试（192 项）
     └── VirtualPathCore.sln
 ```
 

@@ -1,7 +1,6 @@
 using System;
 using System.Text.Json;
 using Avalonia.Controls;
-using Avalonia.Input;
 using Avalonia.Input.Platform;
 using Avalonia.Interactivity;
 using VirtualPathCore.Services;
@@ -33,20 +32,6 @@ public partial class VirtualCameraWindow : Window
     {
         UpdateEndpoints();
         RefreshCapture();
-    }
-
-    private void OnTitleBarPressed(object? sender, PointerPressedEventArgs e)
-    {
-        var current = e.Source as Control;
-        while (current != null)
-        {
-            if (current is Button) return;
-            if (current is Border && ReferenceEquals(current, sender)) break;
-            current = current.Parent as Control;
-        }
-        if (e.ClickCount >= 2) return;
-        if (e.GetCurrentPoint(this).Properties.IsLeftButtonPressed)
-            BeginMoveDrag(e);
     }
 
     private void OnBaseUrlChanged(object? sender, TextChangedEventArgs e) => UpdateEndpoints();

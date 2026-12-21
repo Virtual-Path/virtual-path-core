@@ -1,6 +1,7 @@
 <Window xmlns="https://github.com/avaloniaui"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         xmlns:helpers="clr-namespace:VirtualPathCore.Helpers"
+        xmlns:components="clr-namespace:VirtualPathCore.Views.Components"
         x:Class="VirtualPathCore.Views.VirtualCameraWindow"
         Title="{DynamicResource VcTitle}"
         Width="680" Height="660"
@@ -11,20 +12,7 @@
         ExtendClientAreaTitleBarHeightHint="-1"
         Opened="OnWindowOpened">
     <Grid RowDefinitions="Auto,*,Auto">
-        <!-- Title bar -->
-        <Border Grid.Row="0" Background="{DynamicResource TitleBarGradientBrush}" BorderThickness="0,0,0,1" BorderBrush="{DynamicResource HairlineBrush}"
-                PointerPressed="OnTitleBarPressed">
-            <Grid Height="42">
-                    <Border Classes="logo-badge" Width="30" Height="30" HorizontalAlignment="Left" VerticalAlignment="Center" Margin="12,0,0,0">
-                        <Image Source="avares://VirtualPathCore/Assets/Logo.png" Width="20" Height="20" Stretch="Uniform"/>
-                    </Border>
-                    <TextBlock Text="{DynamicResource VcTitle}" FontSize="13" FontWeight="SemiBold" Foreground="{DynamicResource TextPrimaryBrush}"
-                           HorizontalAlignment="Center" VerticalAlignment="Center"/>
-                    <Button HorizontalAlignment="Right" VerticalAlignment="Center" Classes="winbtn close" Click="OnClose" Width="30" Height="28" Margin="0,0,12,0" AutomationProperties.Name="{DynamicResource WindowClose}" ToolTip.Tip="{DynamicResource WindowClose}">
-                        <helpers:LineIcon Data="{StaticResource IconClose}" Width="11" Height="11"/>
-                    </Button>
-                </Grid>
-        </Border>
+        <components:DialogTitleBar Grid.Row="0" Title="{DynamicResource VcTitle}"/>
 
         <ScrollViewer Grid.Row="1" HorizontalScrollBarVisibility="Disabled">
             <Border Padding="20,18,20,14">

@@ -1,6 +1,5 @@
 using System;
 using Avalonia.Controls;
-using Avalonia.Input;
 using Avalonia.Interactivity;
 using VirtualPathCore.Services;
 using VirtualPathCore.ViewModels;
@@ -39,20 +38,6 @@ public partial class IndustrialSceneWindow : Window
     }
 
     private MainViewModel? ViewModel => DataContext as MainViewModel;
-
-    private void OnTitleBarPressed(object? sender, PointerPressedEventArgs e)
-    {
-        var current = e.Source as Control;
-        while (current != null)
-        {
-            if (current is Button) return;
-            if (current is Border && ReferenceEquals(current, sender)) break;
-            current = current.Parent as Control;
-        }
-        if (e.ClickCount >= 2) return;
-        if (e.GetCurrentPoint(this).Properties.IsLeftButtonPressed)
-            BeginMoveDrag(e);
-    }
 
     private void OnGenerate(object? sender, RoutedEventArgs e)
     {
