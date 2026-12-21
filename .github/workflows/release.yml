@@ -95,6 +95,17 @@ jobs:
           Get-ChildItem -Path $stage -Filter *.pdb -Recurse | Remove-Item -Force -ErrorAction SilentlyContinue
           Copy-Item -Path LICENSE, THIRD-PARTY-NOTICES.md, README.md -Destination $stage -Force
           Compress-Archive -Path $stage -DestinationPath "dist/VirtualPathCore-$v-win-x64.zip" -CompressionLevel Optimal -Force
+
+          # Optional Windows installer built with Inno Setup (preinstalled via Chocolatey on the runner).
+          choco install innosetup -y --no-progress
+          $iss = "packaging/windows/VirtualPathCore.iss"
+          $gen = "packaging/windows/_generated.iss"
+          (Get-Content $iss -Raw) -replace '__VERSION__', $v | Set-Content $gen -Encoding ASCII
+          $iscc = "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe"
+          if (-not (Test-Path $iscc)) { $iscc = "C:\Program Files (x86)\Inno Setup 6\ISCC.exe" }
+          & $iscc $gen
+          if ($LASTEXITCODE -ne 0) { throw "ISCC failed with exit code $LASTEXITCODE" }
+          Remove-Item $gen -Force
           Get-ChildItem dist | Format-Table Name, Length
 
       # ---------------- Linux (tar.gz + .desktop launcher) ----------------
@@ -113,6 +124,31 @@ jobs:
           cp packaging/linux/virtual-path-core.desktop "$stage/virtual-path-core.desktop"
           chmod +x "$stage/VirtualPathCore.Desktop"
           tar -C dist -czf "dist/VirtualPathCore-$v-linux-x64.tar.gz" "VirtualPathCore-$v-linux-x64"
+
+          # AppImage: assemble an AppDir and package it with appimagetool.
+          # --appimage-extract-and-run avoids needing FUSE inside the runner.
+          appdir="dist/VirtualPathCore.AppDir"
+          rm -rf "$appdir"
+          mkdir -p "$appdir/usr/bin" "$appdir/usr/share/applications" "$appdir/usr/share/icons/hicolor/256x256/apps"
+          cp -R "publish/linux-x64/." "$appdir/usr/bin/"
+          find "$appdir/usr/bin" -name '*.pdb' -delete
+          chmod +x "$appdir/usr/bin/VirtualPathCore.Desktop"
+          cp VirtualPathCore/Assets/AppIcon.png "$appdir/virtual-path-core.png"
+          cp VirtualPathCore/Assets/AppIcon.png "$appdir/usr/share/icons/hicolor/256x256/apps/virtual-path-core.png"
+          cp packaging/linux/virtual-path-core.desktop "$appdir/virtual-path-core.desktop"
+          cp packaging/linux/virtual-path-core.desktop "$appdir/usr/share/applications/virtual-path-core.desktop"
+          cp LICENSE THIRD-PARTY-NOTICES.md README.md "$appdir/"
+          cat > "$appdir/AppRun" <<'APPRUN'
+          #!/bin/sh
+          HERE="$(dirname "$(readlink -f "$0")")"
+          exec "$HERE/usr/bin/VirtualPathCore.Desktop" "$@"
+          APPRUN
+          chmod +x "$appdir/AppRun"
+          curl -fsSL -o /tmp/appimagetool \
+            "https://github.com/AppImage/appimagetool/releases/download/continuous/appimagetool-x86_64.AppImage"
+          chmod +x /tmp/appimagetool
+          ARCH=x86_64 /tmp/appimagetool --appimage-extract-and-run "$appdir" "dist/VirtualPathCore-$v-linux-x64.AppImage"
+          rm -rf "$appdir"
           ls -lh dist
 
       # ---------------- macOS (.app bundle zipped, cross-built) ----------------
@@ -151,6 +187,8 @@ jobs:
           path: |
             dist/*.zip
             dist/*.tar.gz
+            dist/*.AppImage
+            dist/*.exe
           if-no-files-found: error
           retention-days: 7
 
@@ -171,7 +209,7 @@ jobs:
       - name: Generate SHA-256 checksums
         run: |
           cd dist
-          sha256sum *.zip *.tar.gz > SHA256SUMS.txt
+          find . -maxdepth 1 -type f ! -name 'SHA256SUMS.txt' -printf '%f\n' | sort | xargs sha256sum > SHA256SUMS.txt
           cat SHA256SUMS.txt
 
       - name: Upload assets to GitHub Release

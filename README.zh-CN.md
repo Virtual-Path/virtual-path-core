@@ -102,6 +102,21 @@
 
 ---
 
+## 下载安装
+
+前往 **[GitHub Releases](https://github.com/Virtual-Path/virtual-path-core/releases/latest)** 下载最新的自包含安装包 —— 无需单独安装 .NET：
+
+| 平台 | 安装包 | 说明 |
+| --- | --- | --- |
+| Windows x64 | `VirtualPathCore-<version>-win-x64-setup.exe` | 可选安装程序：开始菜单快捷方式与卸载程序 |
+| Windows x64 | `VirtualPathCore-<version>-win-x64.zip` | 绿色版单文件可执行程序 |
+| Linux x64 | `VirtualPathCore-<version>-linux-x64.AppImage` | 单文件便携 AppImage —— `chmod +x` 后直接运行 |
+| Linux x64 | `VirtualPathCore-<version>-linux-x64.tar.gz` | 便携目录，附 `.desktop` 启动器 |
+| macOS Apple Silicon / Intel | `VirtualPathCore-<version>-macos-arm64.zip` · `-macos-x64.zip` | 解压后将 `Virtual Path Core.app` 拖入「应用程序」（运行可选签名工作流后为已签名/公证版本） |
+| 校验和 | `SHA256SUMS.txt` | 所有发布资源的 SHA-256 校验值 |
+
+---
+
 ## 虚拟相机与 CameraBridge
 
 `VirtualPathCore.CameraBridge` **无需窗口**即可渲染场景，并像机器视觉相机一样对外提供画面：
@@ -349,8 +364,8 @@ Virtual Path 徽记由家族共用的地形三角体拉伸而成：等高线场�
 - [x] Apple 风格 UI、深色 / 浅色 / 跟随系统、矢量图标集
 - [x] 运行时本地化：English（默认）与 简体中文
 - [x] 视口拾取、交互式操纵器、时间轴、材质预设、最近项目
-- [ ] 带吸附的旋转 / 缩放操纵器增强
-- [ ] Linux 与 macOS 打包（AppImage / DMG）
+- [x] 带吸附的旋转 / 缩放操纵器增强、平面手柄与世界 / 局部坐标系
+- [x] Linux 与 macOS 打包（tar.gz + AppImage · macOS `.app` 包）及 Windows 安装程序
 
 ---
 

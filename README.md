@@ -102,6 +102,21 @@ The editor is designed with an Apple-inspired neutral graphite interface, suppor
 
 ---
 
+## Download
+
+Grab the latest self-contained package from **[GitHub Releases](https://github.com/Virtual-Path/virtual-path-core/releases/latest)** — no .NET installation is required:
+
+| Platform | Package | Notes |
+| --- | --- | --- |
+| Windows x64 | `VirtualPathCore-<version>-win-x64-setup.exe` | Optional installer with Start-menu shortcut and uninstaller |
+| Windows x64 | `VirtualPathCore-<version>-win-x64.zip` | Portable single-file executable |
+| Linux x64 | `VirtualPathCore-<version>-linux-x64.AppImage` | Single-file portable AppImage — `chmod +x` and run |
+| Linux x64 | `VirtualPathCore-<version>-linux-x64.tar.gz` | Portable folder with `.desktop` launcher |
+| macOS Apple Silicon / Intel | `VirtualPathCore-<version>-macos-arm64.zip` · `-macos-x64.zip` | Unzip and drag `Virtual Path Core.app` to Applications (signed/notarized when the optional signing workflow has been run) |
+| Checksums | `SHA256SUMS.txt` | SHA-256 of every release asset |
+
+---
+
 ## Virtual Camera & CameraBridge
 
 `VirtualPathCore.CameraBridge` renders the scene **without any window** and serves it like a machine-vision camera:
@@ -350,8 +365,8 @@ The deterministic Sigilgen scenes, SVG sources, PNG exports and full rationale l
 - [x] Apple-inspired UI, Dark / Light / System themes, vector icon set
 - [x] Runtime localisation: English (default) and 简体中文
 - [x] Viewport picking, interactive gizmo, timeline dock, material presets, recent projects
-- [ ] Rotation & scale viewport gizmos with snapping
-- [ ] Linux & macOS packaging (AppImage / DMG)
+- [x] Rotation & scale viewport gizmos with snapping, plane handles and World / Local orientation
+- [x] Linux & macOS packaging (tar.gz + AppImage · macOS `.app` bundles) and Windows installer
 
 ---
 

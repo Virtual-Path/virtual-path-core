@@ -1,0 +1,115 @@
+name: Sign & notarize macOS
+
+# Optional, opt-in pipeline that builds the macOS bundles natively on a macOS runner,
+# signs them with a Developer ID Application certificate (hardened runtime), notarizes
+# them with Apple's notary service and staples the ticket. Requires the repository
+# secrets documented in packaging/README.md; the default Release packages workflow
+# keeps producing unsigned macOS builds when these secrets are not configured.
+
+on:
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: 'Release tag to build and optionally attach signed bundles to (e.g. v0.2.0)'
+        required: true
+        default: 'v0.2.0'
+      upload_to_release:
+        description: 'Upload the signed zips to that GitHub release (clobbers the unsigned assets)'
+        type: boolean
+        required: false
+        default: true
+
+permissions:
+  contents: write
+
+concurrency:
+  group: sign-macos-${{ github.event.inputs.tag }}
+  cancel-in-progress: false
+
+env:
+  TAG: ${{ github.event.inputs.tag }}
+  DOTNET_NOLOGO: true
+  DOTNET_CLI_TELEMETRY_OPTOUT: true
+
+jobs:
+  sign:
+    name: Sign macOS ${{ matrix.arch }}
+    runs-on: macos-latest
+    timeout-minutes: 60
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - arch: x64
+            rid: osx-x64
+          - arch: arm64
+            rid: osx-arm64
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+
+      - name: Setup .NET
+        uses: actions/setup-dotnet@v6
+        with:
+          dotnet-version: |
+            11.0.x
+            8.0.x
+
+      - name: Resolve version
+        id: version
+        run: echo "version=${TAG#v}" >> "$GITHUB_OUTPUT"
+
+      - name: Install Pillow for the .icns generator
+        run: python3 -m pip install --quiet pillow || python3 -m pip install --quiet --break-system-packages pillow
+
+      - name: Publish, sign and notarize
+        env:
+          MACOS_CERTIFICATE_P12: ${{ secrets.MACOS_CERTIFICATE_P12 }}
+          MACOS_CERTIFICATE_PASSWORD: ${{ secrets.MACOS_CERTIFICATE_PASSWORD }}
+          MACOS_SIGN_IDENTITY: ${{ secrets.MACOS_SIGN_IDENTITY }}
+          APPLE_ID: ${{ secrets.APPLE_ID }}
+          APPLE_TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}
+          APPLE_APP_SPECIFIC_PASSWORD: ${{ secrets.APPLE_APP_SPECIFIC_PASSWORD }}
+        run: |
+          set -euo pipefail
+          v="${{ steps.version.outputs.version }}"
+          rid="${{ matrix.rid }}"
+          arch="${{ matrix.arch }}"
+          for name in MACOS_CERTIFICATE_P12 MACOS_CERTIFICATE_PASSWORD MACOS_SIGN_IDENTITY APPLE_ID APPLE_TEAM_ID APPLE_APP_SPECIFIC_PASSWORD; do
+            if [ -z "${!name:-}" ]; then
+              echo "::error::Missing secret $name — see packaging/README.md (macOS code signing)"
+              exit 1
+            fi
+          done
+
+          dotnet publish VirtualPathCore.Desktop/VirtualPathCore.Desktop.csproj \
+            -c Release -r "$rid" --self-contained true \
+            -p:PublishSingleFile=false -p:DebugType=none -p:DebugSymbols=false \
+            -o "publish/$rid"
+
+          APP="dist/Virtual Path Core.app"
+          rm -rf dist "$APP"
+          mkdir -p "$APP/Contents/MacOS" "$APP/Contents/Resources"
+          cp -R "publish/$rid/." "$APP/Contents/MacOS/"
+          find "$APP/Contents/MacOS" -name '*.pdb' -delete
+          chmod +x "$APP/Contents/MacOS/VirtualPathCore.Desktop"
+          cp LICENSE THIRD-PARTY-NOTICES.md "$APP/Contents/Resources/"
+          python3 packaging/macos/make_icns.py VirtualPathCore/Assets/AppIcon.png "$APP/Contents/Resources/AppIcon.icns"
+          sed "s/__VERSION__/$v/g" packaging/macos/Info.plist > "$APP/Contents/Info.plist"
+          chmod +x packaging/macos/sign-and-notarize.sh
+          packaging/macos/sign-and-notarize.sh "$APP" "dist/VirtualPathCore-$v-macos-$arch.zip"
+
+      - name: Upload signed artifact
+        uses: actions/upload-artifact@v7
+        with:
+          name: signed-macos-${{ matrix.arch }}
+          path: dist/*.zip
+          if-no-files-found: error
+
+      - name: Upload signed bundle to GitHub Release
+        if: ${{ github.event.inputs.upload_to_release == 'true' }}
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GH_REPO: ${{ github.repository }}
+        run: gh release upload "$TAG" "dist/VirtualPathCore-${{ steps.version.outputs.version }}-macos-${{ matrix.arch }}.zip" --clobber
