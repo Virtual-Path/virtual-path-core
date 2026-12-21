@@ -11,8 +11,7 @@
         Title="{Binding Title}"
         MinWidth="820" MinHeight="540"
         Background="{DynamicResource WindowBgBrush}"
-        ExtendClientAreaToDecorationsHint="True"
-        ExtendClientAreaChromeHints="NoChrome"
+        ExtendClientAreaToDecorationsHint="True" WindowDecorations="BorderOnly"
         ExtendClientAreaTitleBarHeightHint="-1"
         DragDrop.AllowDrop="True"
         DragDrop.DragOver="Window_DragOver"
@@ -296,7 +295,7 @@
                 </Border>
 
                 <Grid Grid.Row="1" Margin="12,0,12,10">
-                    <TextBox x:Name="SceneSearchBox" Text="{Binding SearchFilter}" Watermark="{DynamicResource SearchWatermark}"
+                    <TextBox x:Name="SceneSearchBox" Text="{Binding SearchFilter}" PlaceholderText="{DynamicResource SearchWatermark}"
                              FontSize="12" Padding="30,6,34,6" Height="34" KeyDown="OnSearchKeyDown"/>
                     <helpers:LineIcon Data="{StaticResource IconSearch}" Width="14" Height="14"
                               HorizontalAlignment="Left" VerticalAlignment="Center" Margin="10,0,0,0"
@@ -322,8 +321,8 @@
                           PointerMoved="SceneObjectTree_PointerMoved">
                     <TreeView.Styles>
                         <Style Selector="TreeViewItem">
-                            <Setter Property="IsExpanded" Value="{Binding IsExpanded, Mode=TwoWay}"/>
-                            <Setter Property="IsVisible" Value="{Binding IsVisibleInTree}"/>
+                            <Setter Property="IsExpanded" Value="{ReflectionBinding IsExpanded, Mode=TwoWay}"/>
+                            <Setter Property="IsVisible" Value="{ReflectionBinding IsVisibleInTree}"/>
                         </Style>
                     </TreeView.Styles>
                     <TreeView.ItemTemplate>
@@ -550,7 +549,7 @@
                                             </Button>
                                         </WrapPanel>
                                         <Grid ColumnDefinitions="*,Auto" ColumnSpacing="4">
-                                            <Button Grid.Column="0" Classes="secondary" Height="30" MinHeight="30" Padding="6,0" FontSize="11" Command="{Binding SelectAlbedoMapCommand}" ToolTip.Tip="{Binding AlbedoMapPath}">
+                                            <Button Grid.Column="0" Classes="secondary" Height="30" MinHeight="30" Padding="6,0" FontSize="11" Command="{Binding $parent[Window].DataContext.SelectAlbedoMapCommand}" ToolTip.Tip="{Binding AlbedoMapPath}">
                                                 <StackPanel Orientation="Horizontal" Spacing="5">
                                                     <helpers:LineIcon Data="{StaticResource IconFolder}" Width="12" Height="12"/>
                                                     <TextBlock Text="{DynamicResource BtnAlbedoMap}" VerticalAlignment="Center"/>
@@ -561,7 +560,7 @@
                                             </Button>
                                         </Grid>
                                         <Grid ColumnDefinitions="*,Auto" ColumnSpacing="4">
-                                            <Button Grid.Column="0" Classes="secondary" Height="30" MinHeight="30" Padding="6,0" FontSize="11" Command="{Binding SelectNormalMapCommand}" ToolTip.Tip="{Binding NormalMapPath}">
+                                            <Button Grid.Column="0" Classes="secondary" Height="30" MinHeight="30" Padding="6,0" FontSize="11" Command="{Binding $parent[Window].DataContext.SelectNormalMapCommand}" ToolTip.Tip="{Binding NormalMapPath}">
                                                 <StackPanel Orientation="Horizontal" Spacing="5">
                                                     <helpers:LineIcon Data="{StaticResource IconFolder}" Width="12" Height="12"/>
                                                     <TextBlock Text="{DynamicResource BtnNormalMap}" VerticalAlignment="Center"/>

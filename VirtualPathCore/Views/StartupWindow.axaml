@@ -7,7 +7,7 @@
         Background="{DynamicResource SplashGradientBrush}"
         CanResize="False"
         WindowStartupLocation="CenterScreen"
-        SystemDecorations="None">
+        WindowDecorations="None">
 
     <Grid>
         <StackPanel VerticalAlignment="Center" HorizontalAlignment="Center" Spacing="14" Margin="40,0,40,14">

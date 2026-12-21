@@ -41,7 +41,7 @@
 
 <p align="center">
   <img src="https://img.shields.io/badge/.NET-8.0-512BD4?style=for-the-badge&logo=dotnet&logoColor=white" alt=".NET 8"/>
-  <img src="https://img.shields.io/badge/Avalonia-11.3-8B5CF6?style=for-the-badge&logo=avalonia&logoColor=white" alt="Avalonia 11.3"/>
+  <img src="https://img.shields.io/badge/Avalonia-12.2-8B5CF6?style=for-the-badge&logo=avalonia&logoColor=white" alt="Avalonia 12.2"/>
   <img src="https://img.shields.io/badge/OpenGL_ES-3.00-5586A4?style=for-the-badge&logo=opengl&logoColor=white" alt="OpenGL ES 3.0"/>
   <img src="https://img.shields.io/badge/Platform-Windows_·_Linux_·_macOS-0A84FF?style=for-the-badge" alt="Cross-platform"/>
   <img src="https://img.shields.io/badge/License-MIT-green?style=for-the-badge" alt="MIT License"/>
@@ -204,9 +204,9 @@ flowchart TB
 
 | Layer | Technology |
 | --- | --- |
-| UI framework | Avalonia UI 11.3 (Fluent theme + custom neutral graphite design system) |
-| Language | C# 12 / .NET 8 with nullable reference types |
-| Graphics | OpenGL ES 3.0 via Silk.NET 2.22, custom PBR / Grid / Gizmo / Canvas shaders |
+| UI framework | Avalonia UI 12.2 (Fluent theme + custom neutral graphite design system) |
+| Language | C# 12 / .NET 8 with nullable reference types (built with the .NET 11 SDK pinned in `global.json`) |
+| Graphics | OpenGL ES 3.0 via Silk.NET 2.23, custom PBR / Grid / Gizmo / Canvas shaders |
 | MVVM | CommunityToolkit.Mvvm 8.4 source generators |
 | Imaging | StbImageSharp, ImageSharp-free PNG16 writer and JPEG encoder |
 | Model I/O | Custom glTF 2.0 / GLB importer and exporter, `.vpproj` JSON project format |
@@ -218,7 +218,7 @@ flowchart TB
 
 ### Prerequisites
 
-- [.NET 8.0 SDK](https://dotnet.microsoft.com/download/dotnet/8.0) or later
+- [.NET 11 SDK](https://dotnet.microsoft.com/download/dotnet/11.0) (pinned in `global.json`; Avalonia 12 requires its Roslyn 4.14+ compiler) plus the [.NET 8 runtime](https://dotnet.microsoft.com/download/dotnet/8.0) because the projects target `net8.0`
 - A GPU with OpenGL ES 3.0 support (integrated or discrete)
 
 ### Build, test and run

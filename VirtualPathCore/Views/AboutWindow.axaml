@@ -8,8 +8,7 @@
         CanResize="False" ShowInTaskbar="False"
         Background="{DynamicResource WindowBgBrush}"
         WindowStartupLocation="CenterOwner"
-        ExtendClientAreaToDecorationsHint="True"
-        ExtendClientAreaChromeHints="NoChrome"
+        ExtendClientAreaToDecorationsHint="True" WindowDecorations="BorderOnly"
         ExtendClientAreaTitleBarHeightHint="-1">
     <Grid RowDefinitions="Auto,Auto">
         <Border Grid.Row="0" Background="{DynamicResource TitleBarGradientBrush}" BorderThickness="0,0,0,1" BorderBrush="{DynamicResource HairlineBrush}"

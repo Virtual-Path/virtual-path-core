@@ -25,6 +25,7 @@ namespace VirtualPathCore.Views
         private Action? _rendererReadyCallback;
         private SceneObjectViewModel? _dragCandidate;
         private SceneObjectViewModel? _draggedObject;
+        private PointerPressedEventArgs? _dragPressArgs;
         private Point _dragStart;
         private bool _dragging;
         private bool _scenePaneOpen = true;
@@ -399,6 +400,7 @@ namespace VirtualPathCore.Views
             if (clicked != null && point.Properties.IsLeftButtonPressed)
             {
                 _dragCandidate = clicked;
+                _dragPressArgs = e;
                 _dragStart = e.GetPosition(SceneObjectTree);
                 _dragging = false;
             }
@@ -466,13 +468,18 @@ namespace VirtualPathCore.Views
 
             var vm = _dragCandidate;
             _dragCandidate = null;
+            var pressArgs = _dragPressArgs;
+            _dragPressArgs = null;
+            if (pressArgs == null)
+                return;
             _dragging = true;
             try
             {
                 var transfer = new DataTransfer();
                 transfer.Add(DataTransferItem.Create(SceneObjectDragFormat, "SceneObjectViewModel"));
                 _draggedObject = vm;
-                await DragDrop.DoDragDropAsync(e, transfer, DragDropEffects.Move);
+                // Avalonia 12 requires the originating PointerPressedEventArgs for drag start.
+                await DragDrop.DoDragDropAsync(pressArgs, transfer, DragDropEffects.Move);
             }
             finally
             {

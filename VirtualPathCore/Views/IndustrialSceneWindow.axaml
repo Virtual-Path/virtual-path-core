@@ -7,8 +7,7 @@
         MinWidth="500" MinHeight="480"
         Background="{DynamicResource WindowBgBrush}"
         WindowStartupLocation="CenterOwner"
-        ExtendClientAreaToDecorationsHint="True"
-        ExtendClientAreaChromeHints="NoChrome"
+        ExtendClientAreaToDecorationsHint="True" WindowDecorations="BorderOnly"
         ExtendClientAreaTitleBarHeightHint="-1">
     <Grid RowDefinitions="Auto,*,Auto">
         <!-- Title bar -->

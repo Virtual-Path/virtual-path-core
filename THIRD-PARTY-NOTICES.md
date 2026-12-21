@@ -8,11 +8,11 @@ project for the full license text and copyright notices.
 
 | Package | Version | License | Project |
 | --- | --- | --- | --- |
-| Avalonia | 11.3.24 | MIT | https://github.com/AvaloniaUI/Avalonia |
-| Avalonia.Desktop | 11.3.24 | MIT | https://github.com/AvaloniaUI/Avalonia |
-| Avalonia.Themes.Fluent | 11.3.24 | MIT | https://github.com/AvaloniaUI/Avalonia |
-| Avalonia.Fonts.Inter | 11.3.24 | MIT | https://github.com/AvaloniaUI/Avalonia |
-| Avalonia.Diagnostics (Debug builds only) | 11.3.24 | MIT | https://github.com/AvaloniaUI/Avalonia |
+| Avalonia | 12.2.2 | MIT | https://github.com/AvaloniaUI/Avalonia |
+| Avalonia.Desktop | 12.2.2 | MIT | https://github.com/AvaloniaUI/Avalonia |
+| Avalonia.Themes.Fluent | 12.2.2 | MIT | https://github.com/AvaloniaUI/Avalonia |
+| Avalonia.Fonts.Inter | 12.2.2 | MIT | https://github.com/AvaloniaUI/Avalonia |
+| Avalonia.FreeDesktop.AtSpi (transitive via Avalonia.Desktop) | 12.2.2 | MIT | https://github.com/AvaloniaUI/Avalonia |
 | CommunityToolkit.Mvvm | 8.4.2 | MIT | https://github.com/CommunityToolkit/dotnet |
 | Silk.NET.OpenGLES | 2.23.0 | MIT | https://github.com/dotnet/Silk.NET |
 | Silk.NET.GLFW (CameraBridge) | 2.23.0 | MIT | https://github.com/dotnet/Silk.NET |
@@ -22,8 +22,8 @@ project for the full license text and copyright notices.
 | StbImageSharp | 2.30.16 | MIT | https://github.com/StbSharp/StbImageSharp |
 | System.Drawing.Common (CameraBridge) | 8.0.34 | MIT | https://github.com/dotnet/runtime |
 | System.Text.Json | 9.0.23 | MIT | https://github.com/dotnet/runtime |
-| Tmds.DBus.Protocol (transitive via Avalonia.FreeDesktop) | 0.92.0 | MIT | https://github.com/tmds/Tmds.DBus |
-| SkiaSharp / HarfBuzzSharp / ANGLE (transitive via Avalonia) | 2.88.9 / 8.3.1.1 / 2.1.25547 | MIT | https://github.com/mono/SkiaSharp |
+| Tmds.DBus.Protocol (transitive via Avalonia.FreeDesktop) | 0.94.1 | MIT | https://github.com/tmds/Tmds.DBus |
+| SkiaSharp / HarfBuzzSharp / ANGLE (transitive via Avalonia) | 3.119.4 / 8.3.1.3 / 2.1.27548.20260419 | MIT | https://github.com/mono/SkiaSharp |
 
 ## Development & test dependencies
 

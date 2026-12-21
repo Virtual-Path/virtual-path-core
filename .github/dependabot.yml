@@ -18,11 +18,6 @@ updates:
           - "Microsoft.NET.Test.Sdk"
           - "coverlet.collector"
     ignore:
-      # Avalonia 12 needs a newer .NET SDK (Roslyn 4.14 generators) and API
-      # migrations; track the manual upgrade in issue #20.
-      - dependency-name: "Avalonia*"
-        update-types:
-          - "version-update:semver-major"
       # The app targets net8.0; stay on the net8.0-servicing lines (8.0.x / 9.0.x)
       # instead of major versions that only ship netstandard2.0 assets for this TFM.
       - dependency-name: "System.Drawing.Common"
@@ -31,13 +26,6 @@ updates:
       - dependency-name: "System.Text.Json"
         update-types:
           - "version-update:semver-major"
-      # Security override for Avalonia.FreeDesktop 11.3.x (built against 0.21.x).
-      # 0.94/0.95 contain breaking API changes and Linux/DBus is not smoke-tested
-      # in CI; revisit the pin together with the Avalonia 12 migration (#20).
-      - dependency-name: "Tmds.DBus.Protocol"
-        update-types:
-          - "version-update:semver-minor"
-          - "version-update:semver-patch"
     labels:
       - "dependencies"
       - "dotnet"
