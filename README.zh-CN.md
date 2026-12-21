@@ -258,9 +258,9 @@ dotnet publish VirtualPath-EngineClient/VirtualPathCore.Desktop -c Release -r wi
 | **拖拽操纵器手柄** | 移动 / 旋转 / 缩放选中对象 |
 | **`1` / `2` / `3`** | 切换操纵器模式：移动 / 旋转 / 缩放 |
 | **`F`** | 聚焦选中对象 |
-| **`Esc` / 点击空白** | 取消选择 |
+| **`Esc` / 点击空白** | 取消选择；搜索框聚焦时清空场景树搜索 |
 | **`Delete`** | 删除选中对象 |
-| **`Ctrl+Z` / `Ctrl+Y`** | 撤销 / 重做 |
+| **`Ctrl+Z` / `Ctrl+Y` / `Ctrl+Shift+Z`** | 撤销 / 重做 |
 | **`Ctrl+N` / `Ctrl+O` / `Ctrl+S`** | 新建 / 打开 / 保存项目 |
 | **`Ctrl+Shift+S`** | 项目另存为 |
 | **`Ctrl+,`** | 打开设置 |
@@ -277,6 +277,7 @@ dotnet publish VirtualPath-EngineClient/VirtualPathCore.Desktop -c Release -r wi
 | 界面语言 | English（默认）、简体中文 | 运行时切换，无需重启 |
 | 外观 | 跟随系统、深色、浅色 | 运行时切换并持久化 |
 | 默认 MSAA | 1×、2×、4×、8×、16× | 立即生效 |
+| 默认相机 FOV | 20°–90°（默认 45°） | 立即生效，并用于创建视口相机；工业场景预设可覆盖 |
 | 启动时显示网格 | 开 / 关 | 下次启动恢复 |
 | 自动保存 | 关闭、30 秒、1 分钟、5 分钟 | 写入 `%APPDATA%\VirtualPathCore\autosave.vpproj` |
 | 窗口布局 | 位置、大小、最大化、侧栏 | 启动时恢复；**窗口 → 重置窗口布局** 可还原 |

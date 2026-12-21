@@ -116,6 +116,9 @@ public partial class MainView : UserControl
         if (e.PropertyName == nameof(MainViewModel.MsaaSamples) && _viewModel != null)
             glRenderer1.MsaaSamples = _viewModel.MsaaSamples;
 
+        if (e.PropertyName == nameof(MainViewModel.DefaultFov) && _viewModel != null)
+            DrawingService?.SetCameraFov(SettingsService.ClampFov(_viewModel.DefaultFov));
+
         if (e.PropertyName is nameof(MainViewModel.ShowTopView)
             or nameof(MainViewModel.ShowFrontView)
             or nameof(MainViewModel.ShowRightView))
@@ -478,6 +481,9 @@ public partial class MainView : UserControl
             return;
 
         _drawingService1.Load(new object[] { glRenderer1, _sceneService });
+        // Apply the saved default FOV preference when the viewport camera is created.
+        (_drawingService1 as SimpleDrawingService)?.SetCameraFov(
+            SettingsService.ClampFov(_viewModel?.DefaultFov ?? SettingsService.DefaultFovValue));
         _drawingServiceLoaded = true;
         IsRendererReady = true;
         RendererReady?.Invoke();

@@ -64,7 +64,8 @@
     <x:String x:Key="ToolInspector">Inspector</x:String>
     <x:String x:Key="ToolSettings">Settings</x:String>
     <x:String x:Key="TipUndo">Undo (Ctrl+Z)</x:String>
-    <x:String x:Key="TipRedo">Redo (Ctrl+Y)</x:String>
+    <x:String x:Key="TipRedo">Redo (Ctrl+Y / Ctrl+Shift+Z)</x:String>
+    <x:String x:Key="TipToggleVisibility">Show / hide object</x:String>
     <x:String x:Key="TipMove">Translate gizmo (1)</x:String>
     <x:String x:Key="TipRotate">Rotate gizmo (2)</x:String>
     <x:String x:Key="TipScale">Scale gizmo (3)</x:String>
@@ -182,6 +183,7 @@
     <x:String x:Key="StLanguage">Language</x:String>
     <x:String x:Key="StMsaa">Default MSAA</x:String>
     <x:String x:Key="StShowGrid">Show grid on startup</x:String>
+    <x:String x:Key="StDefaultFov">Default camera FOV</x:String>
     <x:String x:Key="StStorageHeader">STORAGE</x:String>
     <x:String x:Key="StSettingsPath">Settings file</x:String>
     <x:String x:Key="StSave">Save</x:String>
@@ -266,6 +268,7 @@
     <x:String x:Key="CtxToggleVisible">Show / Hide</x:String>
     <x:String x:Key="CtxDetach">Move to Root</x:String>
     <x:String x:Key="TipClearSearch">Clear search</x:String>
+    <x:String x:Key="TipCloseView">Close view</x:String>
     <x:String x:Key="SearchNoResults">No matching objects</x:String>
 
     <!-- Timeline -->

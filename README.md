@@ -259,9 +259,9 @@ dotnet publish VirtualPath-EngineClient/VirtualPathCore.Desktop -c Release -r wi
 | **Drag gizmo handles** | Move / Rotate / Scale selected object |
 | **`1` / `2` / `3`** | Switch gizmo mode: Move / Rotate / Scale |
 | **`F`** | Frame selected object |
-| **`Esc` / click empty space** | Clear selection |
+| **`Esc` / click empty space** | Clear selection; clears the scene-tree search when the search box is focused |
 | **`Delete`** | Delete selected object(s) |
-| **`Ctrl+Z` / `Ctrl+Y`** | Undo / Redo |
+| **`Ctrl+Z` / `Ctrl+Y` / `Ctrl+Shift+Z`** | Undo / Redo |
 | **`Ctrl+N` / `Ctrl+O` / `Ctrl+S`** | New / Open / Save project |
 | **`Ctrl+Shift+S`** | Save project as |
 | **`Ctrl+,`** | Open Settings |
@@ -278,6 +278,7 @@ All preferences are stored in `%APPDATA%\VirtualPathCore\settings.json`:
 | Language | English (default), 简体中文 | Runtime switch, no restart required |
 | Appearance | Follow System, Dark, Light | Runtime switch, persisted |
 | Default MSAA | 1×, 2×, 4×, 8×, 16× | Applied immediately |
+| Default camera FOV | 20°–90° (default 45°) | Applied immediately and used when the viewport camera is created; scene presets can override it |
 | Show grid on startup | On / Off | Restored on next launch |
 | Auto-save | Off, 30 s, 1 min, 5 min | Writes `%APPDATA%\VirtualPathCore\autosave.vpproj` |
 | Window layout | position, size, maximize, panes | Restored on launch; **Window → Reset Window Layout** resets it |
