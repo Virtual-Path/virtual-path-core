@@ -53,13 +53,20 @@ public static class ProjectService
 
                 foreach (var frame in pair.Value)
                 {
+                    var channels = new List<string>(3);
+                    if (frame.HasPosition) channels.Add(nameof(AnimationChannel.Position));
+                    if (frame.HasRotation) channels.Add(nameof(AnimationChannel.Rotation));
+                    if (frame.HasScale) channels.Add(nameof(AnimationChannel.Scale));
+
                     data.Keyframes.Add(new ProjectKeyframeData
                     {
                         ObjectPath = objectPath,
                         Time = frame.Time,
                         Position = new[] { frame.Position.X, frame.Position.Y, frame.Position.Z },
                         Rotation = new[] { frame.Rotation.X, frame.Rotation.Y, frame.Rotation.Z, frame.Rotation.W },
-                        Scale = new[] { frame.Scale.X, frame.Scale.Y, frame.Scale.Z }
+                        Scale = new[] { frame.Scale.X, frame.Scale.Y, frame.Scale.Z },
+                        Channels = channels.ToArray(),
+                        Easing = frame.Easing.ToString()
                     });
                 }
             }

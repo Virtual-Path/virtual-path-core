@@ -283,6 +283,18 @@
     <x:String x:Key="TimelineNoKeys">No keyframes for the selected object</x:String>
     <x:String x:Key="TimelineDeleteKey">Delete keyframe</x:String>
     <x:String x:Key="TimelineKeyAt">Key at {0:F2}s</x:String>
+    <x:String x:Key="TimelineTrackPosition">Position</x:String>
+    <x:String x:Key="TimelineTrackRotation">Rotation</x:String>
+    <x:String x:Key="TimelineTrackScale">Scale</x:String>
+    <x:String x:Key="TimelineAddPositionKey">Add a position keyframe at the playhead</x:String>
+    <x:String x:Key="TimelineAddRotationKey">Add a rotation keyframe at the playhead</x:String>
+    <x:String x:Key="TimelineAddScaleKey">Add a scale keyframe at the playhead</x:String>
+    <x:String x:Key="TimelineEasing">Keyframe easing</x:String>
+    <x:String x:Key="EaseLinear">Linear</x:String>
+    <x:String x:Key="EaseIn">Ease In</x:String>
+    <x:String x:Key="EaseOut">Ease Out</x:String>
+    <x:String x:Key="EaseInOut">Ease In-Out</x:String>
+    <x:String x:Key="EaseStep">Step</x:String>
 
     <!-- Recent projects & menus -->
     <x:String x:Key="QuickRecent">RECENT PROJECTS</x:String>

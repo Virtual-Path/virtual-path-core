@@ -595,6 +595,18 @@ namespace VirtualPathCore.Views
             e.Handled = true;
         }
 
+        private void OnKeyframeEasingChanged(object? sender, SelectionChangedEventArgs e)
+        {
+            if (sender is ComboBox { DataContext: KeyframeEntry entry, SelectedItem: EasingOption option } && DataContext is MainViewModel vm)
+                vm.SetKeyframeEasing(entry, option.Mode);
+        }
+
+        private void OnTimelineKeyframeMoved(double oldTime, double newTime)
+        {
+            if (DataContext is MainViewModel vm)
+                vm.MoveKeyframe(oldTime, newTime);
+        }
+
         private void OnKeyDown(object? sender, KeyEventArgs e)
         {
             if (DataContext is not MainViewModel vm) return;

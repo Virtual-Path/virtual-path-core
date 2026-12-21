@@ -293,6 +293,7 @@ public partial class MainViewModel : ViewModelBase
     {
         OnPropertyChanged(nameof(Title));
         OnPropertyChanged(nameof(GizmoSpaceLabel));
+        RefreshKeyframes();
     }
 
     private void OnSceneChanged()
@@ -400,6 +401,23 @@ public partial class MainViewModel : ViewModelBase
         OnPropertyChanged(nameof(HasNoSearchResults));
     }
 
+    private double[] _positionKeyframeTimes = Array.Empty<double>();
+    private double[] _rotationKeyframeTimes = Array.Empty<double>();
+    private double[] _scaleKeyframeTimes = Array.Empty<double>();
+
+    public IReadOnlyList<double> PositionKeyframeTimes => _positionKeyframeTimes;
+    public IReadOnlyList<double> RotationKeyframeTimes => _rotationKeyframeTimes;
+    public IReadOnlyList<double> ScaleKeyframeTimes => _scaleKeyframeTimes;
+
+    public IReadOnlyList<EasingOption> EasingOptions { get; } = new[]
+    {
+        new EasingOption(EasingMode.Linear, "EaseLinear"),
+        new EasingOption(EasingMode.EaseIn, "EaseIn"),
+        new EasingOption(EasingMode.EaseOut, "EaseOut"),
+        new EasingOption(EasingMode.EaseInOut, "EaseInOut"),
+        new EasingOption(EasingMode.Step, "EaseStep")
+    };
+
     private void RefreshKeyframes()
     {
         SelectedKeyframes.Clear();
@@ -408,9 +426,21 @@ public partial class MainViewModel : ViewModelBase
         if (anim != null && obj != null)
         {
             foreach (var key in anim.GetKeyframes(obj))
-                SelectedKeyframes.Add(new KeyframeEntry(key.Time));
+                SelectedKeyframes.Add(new KeyframeEntry(key.Time, key.Easing, EasingOptions));
+            _positionKeyframeTimes = anim.GetChannelKeyframes(obj, AnimationChannel.Position);
+            _rotationKeyframeTimes = anim.GetChannelKeyframes(obj, AnimationChannel.Rotation);
+            _scaleKeyframeTimes = anim.GetChannelKeyframes(obj, AnimationChannel.Scale);
+        }
+        else
+        {
+            _positionKeyframeTimes = Array.Empty<double>();
+            _rotationKeyframeTimes = Array.Empty<double>();
+            _scaleKeyframeTimes = Array.Empty<double>();
         }
         OnPropertyChanged(nameof(KeyframeTimes));
+        OnPropertyChanged(nameof(PositionKeyframeTimes));
+        OnPropertyChanged(nameof(RotationKeyframeTimes));
+        OnPropertyChanged(nameof(ScaleKeyframeTimes));
         OnPropertyChanged(nameof(HasSelectedKeyframes));
     }
 
@@ -423,12 +453,35 @@ public partial class MainViewModel : ViewModelBase
         _sceneService.Animation.RemoveKeyframe(SelectedObject.SceneObject, entry.Time);
         RefreshKeyframes();
         _sceneService.Invalidate();
+        IsModified = true;
     }
 
     [RelayCommand]
     private void JumpToKeyframe(KeyframeEntry? entry)
     {
         if (entry != null) AnimationTime = entry.Time;
+    }
+
+    /// <summary>Move the keyframe at <paramref name="oldTime"/> to <paramref name="newTime"/> (timeline drag).</summary>
+    public void MoveKeyframe(double oldTime, double newTime)
+    {
+        if (SelectedObject == null || _sceneService.Animation == null) return;
+        if (!_sceneService.Animation.MoveKeyframe(SelectedObject.SceneObject, oldTime, newTime)) return;
+        RefreshKeyframes();
+        _sceneService.Animation.Seek(AnimationTime);
+        _sceneService.Invalidate();
+        IsModified = true;
+    }
+
+    /// <summary>Change the easing curve of a keyframe from the timeline list.</summary>
+    public void SetKeyframeEasing(KeyframeEntry entry, EasingMode easing)
+    {
+        if (SelectedObject == null || _sceneService.Animation == null || entry.Easing == easing) return;
+        if (!_sceneService.Animation.SetKeyframeEasing(SelectedObject.SceneObject, entry.Time, easing)) return;
+        entry.Easing = easing;
+        _sceneService.Animation.Seek(AnimationTime);
+        _sceneService.Invalidate();
+        IsModified = true;
     }
 
     private void RefreshRecentProjects()
@@ -741,6 +794,27 @@ public partial class MainViewModel : ViewModelBase
         IsModified = true;
         RefreshKeyframes();
     }
+
+    private void AddChannelKey(AnimationChannel channel)
+    {
+        if (SelectedObject == null) return;
+        _sceneService.Animation ??= new AnimationService();
+        var t = SelectedObject.SceneObject.Transform;
+        _sceneService.Animation.AddChannelKeyframe(
+            SelectedObject.SceneObject, channel, AnimationTime, t.Position, t.Rotation, t.Scale);
+        _sceneService.Invalidate();
+        IsModified = true;
+        RefreshKeyframes();
+    }
+
+    [RelayCommand]
+    private void AddPositionKeyframe() => AddChannelKey(AnimationChannel.Position);
+
+    [RelayCommand]
+    private void AddRotationKeyframe() => AddChannelKey(AnimationChannel.Rotation);
+
+    [RelayCommand]
+    private void AddScaleKeyframe() => AddChannelKey(AnimationChannel.Scale);
 
     [RelayCommand]
     private void PlayAnimation()
@@ -1270,12 +1344,22 @@ public partial class MainViewModel : ViewModelBase
             if (!objects.TryGetValue(frame.ObjectPath, out var obj))
                 continue;
 
-            animation.AddKeyframe(
+            bool legacyAllChannels = frame.Channels == null || frame.Channels.Length == 0;
+            bool hasPosition = legacyAllChannels || frame.Channels!.Contains(nameof(AnimationChannel.Position));
+            bool hasRotation = legacyAllChannels || frame.Channels!.Contains(nameof(AnimationChannel.Rotation));
+            bool hasScale = legacyAllChannels || frame.Channels!.Contains(nameof(AnimationChannel.Scale));
+            var easing = Enum.TryParse<EasingMode>(frame.Easing, ignoreCase: true, out var parsed) ? parsed : EasingMode.Linear;
+
+            animation.RestoreKeyframe(
                 obj,
                 frame.Time,
                 ToVector3(frame.Position, Vector3D<float>.Zero),
                 ToQuaternion(frame.Rotation),
-                ToVector3(frame.Scale, Vector3D<float>.One));
+                ToVector3(frame.Scale, Vector3D<float>.One),
+                easing,
+                hasPosition,
+                hasRotation,
+                hasScale);
         }
 
         _sceneService.Animation = animation;
@@ -1314,9 +1398,34 @@ public partial class MainViewModel : ViewModelBase
 
 public sealed class KeyframeEntry
 {
-    public KeyframeEntry(double time) => Time = time;
+    public KeyframeEntry(double time, EasingMode easing, IReadOnlyList<EasingOption> options)
+    {
+        Time = time;
+        Easing = easing;
+        EasingOptions = options;
+        SelectedEasing = options.FirstOrDefault(o => o.Mode == easing);
+    }
+
     public double Time { get; }
+    public EasingMode Easing { get; set; }
+    public IReadOnlyList<EasingOption> EasingOptions { get; }
+    public EasingOption? SelectedEasing { get; set; }
     public string Label => $"{Time:0.00}s";
+}
+
+/// <summary>Localized easing choice shown in the timeline keyframe list.</summary>
+public sealed class EasingOption
+{
+    public EasingOption(EasingMode mode, string resourceKey)
+    {
+        Mode = mode;
+        ResourceKey = resourceKey;
+    }
+
+    public EasingMode Mode { get; }
+    public string ResourceKey { get; }
+    public string Label => LocalizationService.Instance[ResourceKey];
+    public override string ToString() => Label;
 }
 
 public sealed class RecentProjectEntry

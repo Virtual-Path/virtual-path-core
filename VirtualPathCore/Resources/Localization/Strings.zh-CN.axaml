@@ -283,6 +283,18 @@
     <x:String x:Key="TimelineNoKeys">当前对象暂无关键帧</x:String>
     <x:String x:Key="TimelineDeleteKey">删除关键帧</x:String>
     <x:String x:Key="TimelineKeyAt">关键帧 {0:F2}s</x:String>
+    <x:String x:Key="TimelineTrackPosition">位置</x:String>
+    <x:String x:Key="TimelineTrackRotation">旋转</x:String>
+    <x:String x:Key="TimelineTrackScale">缩放</x:String>
+    <x:String x:Key="TimelineAddPositionKey">在播放头处添加位置关键帧</x:String>
+    <x:String x:Key="TimelineAddRotationKey">在播放头处添加旋转关键帧</x:String>
+    <x:String x:Key="TimelineAddScaleKey">在播放头处添加缩放关键帧</x:String>
+    <x:String x:Key="TimelineEasing">关键帧缓动</x:String>
+    <x:String x:Key="EaseLinear">线性</x:String>
+    <x:String x:Key="EaseIn">缓入</x:String>
+    <x:String x:Key="EaseOut">缓出</x:String>
+    <x:String x:Key="EaseInOut">缓入缓出</x:String>
+    <x:String x:Key="EaseStep">阶梯</x:String>
 
     <!-- 最近项目与菜单 -->
     <x:String x:Key="QuickRecent">最近项目</x:String>
