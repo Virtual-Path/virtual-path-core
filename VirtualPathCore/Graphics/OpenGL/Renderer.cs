@@ -5,12 +5,19 @@ using Avalonia.Controls;
 using Avalonia.Input;
 using Avalonia.OpenGL;
 using Avalonia.OpenGL.Controls;
+using Avalonia.Rendering;
 using Silk.NET.OpenGLES;
 
 namespace VirtualPathCore.Graphics.OpenGL;
 
-public unsafe class Renderer : OpenGlControlBase, IGraphicsHost<GL>, IRenderSurface
+// Avalonia 12 only hit-tests controls that draw geometry themselves or implement
+// ICustomHitTest; OpenGlControlBase renders directly through GL, so without this
+// the viewport would receive no pointer input (no orbit / zoom / picking / gizmo).
+public unsafe class Renderer : OpenGlControlBase, IGraphicsHost<GL>, IRenderSurface, ICustomHitTest
 {
+    /// <summary>The whole viewport surface accepts pointer input.</summary>
+    public bool HitTest(Point point) => new Rect(Bounds.Size).Contains(point);
+
     private readonly Stopwatch _stopwatch = new();
 
     private GL? context;
