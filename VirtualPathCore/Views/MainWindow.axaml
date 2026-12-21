@@ -156,6 +156,18 @@
                     </StackPanel>
                 </Border>
 
+                <!-- CAD measure -->
+                <Border Classes="toolgroup" Margin="0,0,6,4">
+                    <StackPanel Orientation="Horizontal" Spacing="2">
+                        <ToggleButton Classes="tool" AutomationProperties.Name="{DynamicResource ToolMeasure}" IsChecked="{Binding IsMeasureMode, Mode=TwoWay}" ToolTip.Tip="{DynamicResource TipMeasure}">
+                            <StackPanel Orientation="Horizontal" Spacing="6">
+                                <helpers:LineIcon Data="{StaticResource IconRuler}" Width="14" Height="14"/>
+                                <TextBlock Text="{DynamicResource ToolMeasure}" VerticalAlignment="Center"/>
+                            </StackPanel>
+                        </ToggleButton>
+                    </StackPanel>
+                </Border>
+
                 <!-- Add -->
                 <Border Classes="toolgroup" Margin="0,0,6,4">
                     <StackPanel Orientation="Horizontal" Spacing="2">
@@ -167,6 +179,11 @@
                                     <MenuItem Header="{DynamicResource MenuAddCylinder}" Command="{Binding AddCylinderCommand}"/>
                                     <MenuItem Header="{DynamicResource MenuAddCone}" Command="{Binding AddConeCommand}"/>
                                     <MenuItem Header="{DynamicResource MenuAddTorus}" Command="{Binding AddTorusCommand}"/>
+                                    <Separator/>
+                                    <MenuItem Header="{DynamicResource MenuAddParamBox}" Command="{Binding AddParametricBoxCommand}"/>
+                                    <MenuItem Header="{DynamicResource MenuAddParamCylinder}" Command="{Binding AddParametricCylinderCommand}"/>
+                                    <MenuItem Header="{DynamicResource MenuAddParamTube}" Command="{Binding AddParametricTubeCommand}"/>
+                                    <MenuItem Header="{DynamicResource MenuAddParamPrism}" Command="{Binding AddParametricPrismCommand}"/>
                                 </MenuFlyout>
                             </Button.Flyout>
                             <StackPanel Orientation="Horizontal" Spacing="6">
@@ -418,6 +435,11 @@
                                     <MenuItem Header="{DynamicResource MenuAddCylinder}" Command="{Binding AddCylinderCommand}"/>
                                     <MenuItem Header="{DynamicResource MenuAddCone}" Command="{Binding AddConeCommand}"/>
                                     <MenuItem Header="{DynamicResource MenuAddTorus}" Command="{Binding AddTorusCommand}"/>
+                                    <Separator/>
+                                    <MenuItem Header="{DynamicResource MenuAddParamBox}" Command="{Binding AddParametricBoxCommand}"/>
+                                    <MenuItem Header="{DynamicResource MenuAddParamCylinder}" Command="{Binding AddParametricCylinderCommand}"/>
+                                    <MenuItem Header="{DynamicResource MenuAddParamTube}" Command="{Binding AddParametricTubeCommand}"/>
+                                    <MenuItem Header="{DynamicResource MenuAddParamPrism}" Command="{Binding AddParametricPrismCommand}"/>
                                 </MenuFlyout>
                             </Button.Flyout>
                             <StackPanel Orientation="Horizontal" Spacing="6">
@@ -444,6 +466,42 @@
                 <!-- Properties content -->
                 <ScrollViewer Grid.Row="2" Margin="12,2,12,0" VerticalScrollBarVisibility="Auto">
                     <StackPanel Spacing="10">
+                        <!-- Measurement tool card (visible while measuring or when measurements exist) -->
+                        <Border Classes="inspector-card" IsVisible="{Binding ShowMeasureCard}">
+                            <StackPanel Spacing="8">
+                                <Grid ColumnDefinitions="*,Auto">
+                                    <StackPanel Grid.Column="0" Orientation="Horizontal" Spacing="6">
+                                        <helpers:LineIcon Data="{StaticResource IconRuler}" Width="13" Height="13" Foreground="{DynamicResource AccentYellowBrush}" VerticalAlignment="Center"/>
+                                        <TextBlock Text="{DynamicResource GroupMeasure}" Classes="micro-header" VerticalAlignment="Center"/>
+                                    </StackPanel>
+                                    <Button Grid.Column="1" Classes="icon" Width="22" Height="22" MinHeight="22" Command="{Binding ClearMeasurementsCommand}"
+                                            IsEnabled="{Binding HasMeasurements}" ToolTip.Tip="{DynamicResource ClearMeasurements}" AutomationProperties.Name="{DynamicResource ClearMeasurements}">
+                                        <helpers:LineIcon Data="{StaticResource IconTrash}" Width="12" Height="12"/>
+                                    </Button>
+                                </Grid>
+                                <TextBlock Text="{DynamicResource MeasureHelp}" FontSize="11" Foreground="{DynamicResource TextTertiaryBrush}" TextWrapping="Wrap" LineHeight="16"/>
+                                <ItemsControl ItemsSource="{Binding Measurements}" IsVisible="{Binding HasMeasurements}">
+                                    <ItemsControl.ItemTemplate>
+                                        <DataTemplate x:DataType="vm:MeasurementEntry">
+                                            <Border Classes="inset" Padding="8,5" Margin="0,0,0,4">
+                                                <Grid ColumnDefinitions="*,Auto" ColumnSpacing="4">
+                                                    <StackPanel Grid.Column="0" Spacing="1">
+                                                        <TextBlock Text="{Binding Label}" FontFamily="Consolas" FontSize="12" FontWeight="SemiBold" Foreground="{DynamicResource TextPrimaryBrush}"/>
+                                                        <TextBlock Text="{Binding DeltaText}" FontSize="10" Foreground="{DynamicResource TextTertiaryBrush}"/>
+                                                    </StackPanel>
+                                                    <Button Grid.Column="1" Classes="icon" Width="22" Height="22" MinHeight="22"
+                                                            Command="{Binding $parent[Window].DataContext.DeleteMeasurementCommand}" CommandParameter="{Binding}"
+                                                            ToolTip.Tip="{DynamicResource DeleteMeasurement}" AutomationProperties.Name="{DynamicResource DeleteMeasurement}">
+                                                        <helpers:LineIcon Data="{StaticResource IconTrash}" Width="11" Height="11"/>
+                                                    </Button>
+                                                </Grid>
+                                            </Border>
+                                        </DataTemplate>
+                                    </ItemsControl.ItemTemplate>
+                                </ItemsControl>
+                            </StackPanel>
+                        </Border>
+
                         <StackPanel Spacing="10" IsVisible="{Binding HasSelectedObject}">
                             <StackPanel DataContext="{Binding SelectedObject}" Spacing="10">
 
@@ -456,16 +514,119 @@
                                                 <helpers:LineIcon Data="{StaticResource IconRefresh}" Width="12" Height="12"/>
                                             </Button>
                                         </Grid>
-                                        <Grid ColumnDefinitions="16,*,58" RowDefinitions="Auto,Auto,Auto" ColumnSpacing="8" RowSpacing="5">
+                                        <Grid ColumnDefinitions="16,*,68" RowDefinitions="Auto,Auto,Auto" ColumnSpacing="8" RowSpacing="5">
                                             <TextBlock Grid.Row="0" Grid.Column="0" Text="X" Foreground="{DynamicResource AccentRedBrush}" VerticalAlignment="Center" FontSize="11" FontWeight="Bold"/>
-                                            <Slider Grid.Row="0" Grid.Column="1" Minimum="-100" Maximum="100" Value="{Binding PositionX}"/>
-                                            <controls:NumericBox Grid.Row="0" Grid.Column="2" Value="{Binding PositionX, Mode=TwoWay}" Format="0.00" Increment="0.1"/>
+                                            <Slider Grid.Row="0" Grid.Column="1" Minimum="{Binding $parent[Window].DataContext.PositionMinDisplay}" Maximum="{Binding $parent[Window].DataContext.PositionMaxDisplay}" Value="{Binding PositionXDisplay, Mode=TwoWay}"/>
+                                            <controls:NumericBox Grid.Row="0" Grid.Column="2" Value="{Binding PositionXDisplay, Mode=TwoWay}" Format="0.##" Increment="{Binding $parent[Window].DataContext.LengthIncrement}" Minimum="{Binding $parent[Window].DataContext.PositionMinDisplay}" Maximum="{Binding $parent[Window].DataContext.PositionMaxDisplay}"/>
                                             <TextBlock Grid.Row="1" Grid.Column="0" Text="Y" Foreground="{DynamicResource AccentGreenBrush}" VerticalAlignment="Center" FontSize="11" FontWeight="Bold"/>
-                                            <Slider Grid.Row="1" Grid.Column="1" Minimum="-100" Maximum="100" Value="{Binding PositionY}"/>
-                                            <controls:NumericBox Grid.Row="1" Grid.Column="2" Value="{Binding PositionY, Mode=TwoWay}" Format="0.00" Increment="0.1"/>
+                                            <Slider Grid.Row="1" Grid.Column="1" Minimum="{Binding $parent[Window].DataContext.PositionMinDisplay}" Maximum="{Binding $parent[Window].DataContext.PositionMaxDisplay}" Value="{Binding PositionYDisplay, Mode=TwoWay}"/>
+                                            <controls:NumericBox Grid.Row="1" Grid.Column="2" Value="{Binding PositionYDisplay, Mode=TwoWay}" Format="0.##" Increment="{Binding $parent[Window].DataContext.LengthIncrement}" Minimum="{Binding $parent[Window].DataContext.PositionMinDisplay}" Maximum="{Binding $parent[Window].DataContext.PositionMaxDisplay}"/>
                                             <TextBlock Grid.Row="2" Grid.Column="0" Text="Z" Foreground="{DynamicResource AccentCyanBrush}" VerticalAlignment="Center" FontSize="11" FontWeight="Bold"/>
-                                            <Slider Grid.Row="2" Grid.Column="1" Minimum="-100" Maximum="100" Value="{Binding PositionZ}"/>
-                                            <controls:NumericBox Grid.Row="2" Grid.Column="2" Value="{Binding PositionZ, Mode=TwoWay}" Format="0.00" Increment="0.1"/>
+                                            <Slider Grid.Row="2" Grid.Column="1" Minimum="{Binding $parent[Window].DataContext.PositionMinDisplay}" Maximum="{Binding $parent[Window].DataContext.PositionMaxDisplay}" Value="{Binding PositionZDisplay, Mode=TwoWay}"/>
+                                            <controls:NumericBox Grid.Row="2" Grid.Column="2" Value="{Binding PositionZDisplay, Mode=TwoWay}" Format="0.##" Increment="{Binding $parent[Window].DataContext.LengthIncrement}" Minimum="{Binding $parent[Window].DataContext.PositionMinDisplay}" Maximum="{Binding $parent[Window].DataContext.PositionMaxDisplay}"/>
+                                        </Grid>
+                                    </StackPanel>
+                                </Border>
+
+                                <!-- Size & placement -->
+                                <Border Classes="inspector-card">
+                                    <StackPanel Spacing="8">
+                                        <Grid ColumnDefinitions="*,Auto">
+                                            <TextBlock Grid.Column="0" Text="{DynamicResource GroupSize}" Classes="micro-header" VerticalAlignment="Center"/>
+                                            <Border Grid.Column="1" Classes="pill" Padding="7,1">
+                                                <TextBlock Text="{Binding LengthUnit}" FontSize="10" Foreground="{DynamicResource TextSecondaryBrush}"/>
+                                            </Border>
+                                        </Grid>
+                                        <Grid ColumnDefinitions="*,*,*" ColumnSpacing="6">
+                                            <Border Grid.Column="0" Classes="inset" Padding="7,4">
+                                                <StackPanel Spacing="1">
+                                                    <TextBlock Text="X" FontSize="10" FontWeight="Bold" Foreground="{DynamicResource AccentRedBrush}"/>
+                                                    <TextBlock Text="{Binding BoundsXText}" FontFamily="Consolas" FontSize="11" Foreground="{DynamicResource TextPrimaryBrush}"/>
+                                                </StackPanel>
+                                            </Border>
+                                            <Border Grid.Column="1" Classes="inset" Padding="7,4">
+                                                <StackPanel Spacing="1">
+                                                    <TextBlock Text="Y" FontSize="10" FontWeight="Bold" Foreground="{DynamicResource AccentGreenBrush}"/>
+                                                    <TextBlock Text="{Binding BoundsYText}" FontFamily="Consolas" FontSize="11" Foreground="{DynamicResource TextPrimaryBrush}"/>
+                                                </StackPanel>
+                                            </Border>
+                                            <Border Grid.Column="2" Classes="inset" Padding="7,4">
+                                                <StackPanel Spacing="1">
+                                                    <TextBlock Text="Z" FontSize="10" FontWeight="Bold" Foreground="{DynamicResource AccentCyanBrush}"/>
+                                                    <TextBlock Text="{Binding BoundsZText}" FontFamily="Consolas" FontSize="11" Foreground="{DynamicResource TextPrimaryBrush}"/>
+                                                </StackPanel>
+                                            </Border>
+                                        </Grid>
+                                        <Grid ColumnDefinitions="*,*" ColumnSpacing="6">
+                                            <Button Grid.Column="0" Classes="secondary" Height="28" MinHeight="28" Padding="6,0" FontSize="11"
+                                                    Command="{Binding $parent[Window].DataContext.DropToFloorCommand}"
+                                                    ToolTip.Tip="{DynamicResource TipDropToFloor}" AutomationProperties.Name="{DynamicResource BtnDropToFloor}">
+                                                <StackPanel Orientation="Horizontal" Spacing="5">
+                                                    <helpers:LineIcon Data="{StaticResource IconDropToFloor}" Width="12" Height="12"/>
+                                                    <TextBlock Text="{DynamicResource BtnDropToFloor}" VerticalAlignment="Center"/>
+                                                </StackPanel>
+                                            </Button>
+                                            <Button Grid.Column="1" Classes="secondary" Height="28" MinHeight="28" Padding="6,0" FontSize="11"
+                                                    Command="{Binding $parent[Window].DataContext.CenterOnOriginCommand}"
+                                                    ToolTip.Tip="{DynamicResource TipCenterXZ}" AutomationProperties.Name="{DynamicResource BtnCenterXZ}">
+                                                <StackPanel Orientation="Horizontal" Spacing="5">
+                                                    <helpers:LineIcon Data="{StaticResource IconCenter}" Width="12" Height="12"/>
+                                                    <TextBlock Text="{DynamicResource BtnCenterXZ}" VerticalAlignment="Center"/>
+                                                </StackPanel>
+                                            </Button>
+                                        </Grid>
+                                    </StackPanel>
+                                </Border>
+
+                                <!-- Parametric parameters (regenerate mesh, no non-uniform scaling hacks) -->
+                                <Border Classes="inspector-card" IsVisible="{Binding HasParametric}">
+                                    <StackPanel Spacing="8">
+                                        <TextBlock Text="{Binding $parent[Window].DataContext.ParametricHeader}" Classes="micro-header"/>
+
+                                        <!-- Box -->
+                                        <Grid ColumnDefinitions="*,78" RowDefinitions="Auto,Auto,Auto,Auto" ColumnSpacing="8" RowSpacing="5" IsVisible="{Binding IsParametricBox}">
+                                            <TextBlock Grid.Row="0" Grid.Column="0" Text="{DynamicResource ParamBoxX}" Foreground="{DynamicResource TextSecondaryBrush}" FontSize="11.5" VerticalAlignment="Center"/>
+                                            <controls:NumericBox Grid.Row="0" Grid.Column="1" Value="{Binding ParamBoxXDisplay, Mode=TwoWay}" Format="0.###" Increment="{Binding $parent[Window].DataContext.LengthIncrement}"/>
+                                            <TextBlock Grid.Row="1" Grid.Column="0" Text="{DynamicResource ParamBoxY}" Foreground="{DynamicResource TextSecondaryBrush}" FontSize="11.5" VerticalAlignment="Center"/>
+                                            <controls:NumericBox Grid.Row="1" Grid.Column="1" Value="{Binding ParamBoxYDisplay, Mode=TwoWay}" Format="0.###" Increment="{Binding $parent[Window].DataContext.LengthIncrement}"/>
+                                            <TextBlock Grid.Row="2" Grid.Column="0" Text="{DynamicResource ParamBoxZ}" Foreground="{DynamicResource TextSecondaryBrush}" FontSize="11.5" VerticalAlignment="Center"/>
+                                            <controls:NumericBox Grid.Row="2" Grid.Column="1" Value="{Binding ParamBoxZDisplay, Mode=TwoWay}" Format="0.###" Increment="{Binding $parent[Window].DataContext.LengthIncrement}"/>
+                                            <TextBlock Grid.Row="3" Grid.Column="0" Text="{DynamicResource ParamBevel}" Foreground="{DynamicResource TextSecondaryBrush}" FontSize="11.5" VerticalAlignment="Center"/>
+                                            <controls:NumericBox Grid.Row="3" Grid.Column="1" Value="{Binding ParamBevelDisplay, Mode=TwoWay}" Format="0.###" Increment="{Binding $parent[Window].DataContext.LengthIncrement}"/>
+                                        </Grid>
+
+                                        <!-- Cylinder -->
+                                        <Grid ColumnDefinitions="*,78" RowDefinitions="Auto,Auto,Auto,Auto" ColumnSpacing="8" RowSpacing="5" IsVisible="{Binding IsParametricCylinder}">
+                                            <TextBlock Grid.Row="0" Grid.Column="0" Text="{DynamicResource ParamRadius}" Foreground="{DynamicResource TextSecondaryBrush}" FontSize="11.5" VerticalAlignment="Center"/>
+                                            <controls:NumericBox Grid.Row="0" Grid.Column="1" Value="{Binding ParamRadiusDisplay, Mode=TwoWay}" Format="0.###" Increment="{Binding $parent[Window].DataContext.LengthIncrement}"/>
+                                            <TextBlock Grid.Row="1" Grid.Column="0" Text="{DynamicResource ParamHeight}" Foreground="{DynamicResource TextSecondaryBrush}" FontSize="11.5" VerticalAlignment="Center"/>
+                                            <controls:NumericBox Grid.Row="1" Grid.Column="1" Value="{Binding ParamHeightDisplay, Mode=TwoWay}" Format="0.###" Increment="{Binding $parent[Window].DataContext.LengthIncrement}"/>
+                                            <TextBlock Grid.Row="2" Grid.Column="0" Text="{DynamicResource ParamBevel}" Foreground="{DynamicResource TextSecondaryBrush}" FontSize="11.5" VerticalAlignment="Center"/>
+                                            <controls:NumericBox Grid.Row="2" Grid.Column="1" Value="{Binding ParamBevelDisplay, Mode=TwoWay}" Format="0.###" Increment="{Binding $parent[Window].DataContext.LengthIncrement}"/>
+                                            <TextBlock Grid.Row="3" Grid.Column="0" Text="{DynamicResource ParamSegments}" Foreground="{DynamicResource TextSecondaryBrush}" FontSize="11.5" VerticalAlignment="Center"/>
+                                            <controls:NumericBox Grid.Row="3" Grid.Column="1" Value="{Binding ParamSides, Mode=TwoWay}" Format="0" Increment="1" Minimum="8" Maximum="128"/>
+                                        </Grid>
+
+                                        <!-- Tube -->
+                                        <Grid ColumnDefinitions="*,78" RowDefinitions="Auto,Auto,Auto,Auto" ColumnSpacing="8" RowSpacing="5" IsVisible="{Binding IsParametricTube}">
+                                            <TextBlock Grid.Row="0" Grid.Column="0" Text="{DynamicResource ParamOuterRadius}" Foreground="{DynamicResource TextSecondaryBrush}" FontSize="11.5" VerticalAlignment="Center"/>
+                                            <controls:NumericBox Grid.Row="0" Grid.Column="1" Value="{Binding ParamRadiusDisplay, Mode=TwoWay}" Format="0.###" Increment="{Binding $parent[Window].DataContext.LengthIncrement}"/>
+                                            <TextBlock Grid.Row="1" Grid.Column="0" Text="{DynamicResource ParamInnerRadius}" Foreground="{DynamicResource TextSecondaryBrush}" FontSize="11.5" VerticalAlignment="Center"/>
+                                            <controls:NumericBox Grid.Row="1" Grid.Column="1" Value="{Binding ParamInnerRadiusDisplay, Mode=TwoWay}" Format="0.###" Increment="{Binding $parent[Window].DataContext.LengthIncrement}"/>
+                                            <TextBlock Grid.Row="2" Grid.Column="0" Text="{DynamicResource ParamHeight}" Foreground="{DynamicResource TextSecondaryBrush}" FontSize="11.5" VerticalAlignment="Center"/>
+                                            <controls:NumericBox Grid.Row="2" Grid.Column="1" Value="{Binding ParamHeightDisplay, Mode=TwoWay}" Format="0.###" Increment="{Binding $parent[Window].DataContext.LengthIncrement}"/>
+                                            <TextBlock Grid.Row="3" Grid.Column="0" Text="{DynamicResource ParamSegments}" Foreground="{DynamicResource TextSecondaryBrush}" FontSize="11.5" VerticalAlignment="Center"/>
+                                            <controls:NumericBox Grid.Row="3" Grid.Column="1" Value="{Binding ParamSides, Mode=TwoWay}" Format="0" Increment="1" Minimum="8" Maximum="128"/>
+                                        </Grid>
+
+                                        <!-- Prism -->
+                                        <Grid ColumnDefinitions="*,78" RowDefinitions="Auto,Auto,Auto" ColumnSpacing="8" RowSpacing="5" IsVisible="{Binding IsParametricPrism}">
+                                            <TextBlock Grid.Row="0" Grid.Column="0" Text="{DynamicResource ParamPrismSides}" Foreground="{DynamicResource TextSecondaryBrush}" FontSize="11.5" VerticalAlignment="Center"/>
+                                            <controls:NumericBox Grid.Row="0" Grid.Column="1" Value="{Binding ParamSides, Mode=TwoWay}" Format="0" Increment="1" Minimum="3" Maximum="64"/>
+                                            <TextBlock Grid.Row="1" Grid.Column="0" Text="{DynamicResource ParamCircumRadius}" Foreground="{DynamicResource TextSecondaryBrush}" FontSize="11.5" VerticalAlignment="Center"/>
+                                            <controls:NumericBox Grid.Row="1" Grid.Column="1" Value="{Binding ParamRadiusDisplay, Mode=TwoWay}" Format="0.###" Increment="{Binding $parent[Window].DataContext.LengthIncrement}"/>
+                                            <TextBlock Grid.Row="2" Grid.Column="0" Text="{DynamicResource ParamHeight}" Foreground="{DynamicResource TextSecondaryBrush}" FontSize="11.5" VerticalAlignment="Center"/>
+                                            <controls:NumericBox Grid.Row="2" Grid.Column="1" Value="{Binding ParamHeightDisplay, Mode=TwoWay}" Format="0.###" Increment="{Binding $parent[Window].DataContext.LengthIncrement}"/>
                                         </Grid>
                                     </StackPanel>
                                 </Border>
@@ -632,8 +793,104 @@
                             </StackPanel>
                         </StackPanel>
 
+                        <!-- Align / distribute / arrays (operate on the current selection) -->
+                        <Border Classes="inspector-card" IsVisible="{Binding HasSelectedObject}">
+                            <StackPanel Spacing="8">
+                                <TextBlock Text="{DynamicResource GroupArrange}" Classes="micro-header"/>
+
+                                <!-- Align X/Y/Z min-center-max -->
+                                <StackPanel Spacing="4" IsEnabled="{Binding CanAlign}">
+                                    <Grid ColumnDefinitions="16,*,*,*" ColumnSpacing="4">
+                                        <TextBlock Grid.Column="0" Text="X" Foreground="{DynamicResource AccentRedBrush}" FontSize="11" FontWeight="Bold" VerticalAlignment="Center" HorizontalAlignment="Center"/>
+                                        <Button Grid.Column="1" Classes="secondary" Height="26" MinHeight="26" Padding="0" Command="{Binding AlignObjectsCommand}" CommandParameter="XMin" ToolTip.Tip="{DynamicResource TipAlignMin}" AutomationProperties.Name="{DynamicResource TipAlignMin}">
+                                            <helpers:LineIcon Data="{StaticResource IconAlignMin}" Width="13" Height="13"/>
+                                        </Button>
+                                        <Button Grid.Column="2" Classes="secondary" Height="26" MinHeight="26" Padding="0" Command="{Binding AlignObjectsCommand}" CommandParameter="XCenter" ToolTip.Tip="{DynamicResource TipAlignCenter}" AutomationProperties.Name="{DynamicResource TipAlignCenter}">
+                                            <helpers:LineIcon Data="{StaticResource IconAlignCenter}" Width="13" Height="13"/>
+                                        </Button>
+                                        <Button Grid.Column="3" Classes="secondary" Height="26" MinHeight="26" Padding="0" Command="{Binding AlignObjectsCommand}" CommandParameter="XMax" ToolTip.Tip="{DynamicResource TipAlignMax}" AutomationProperties.Name="{DynamicResource TipAlignMax}">
+                                            <helpers:LineIcon Data="{StaticResource IconAlignMax}" Width="13" Height="13"/>
+                                        </Button>
+                                    </Grid>
+                                    <Grid ColumnDefinitions="16,*,*,*" ColumnSpacing="4">
+                                        <TextBlock Grid.Column="0" Text="Y" Foreground="{DynamicResource AccentGreenBrush}" FontSize="11" FontWeight="Bold" VerticalAlignment="Center" HorizontalAlignment="Center"/>
+                                        <Button Grid.Column="1" Classes="secondary" Height="26" MinHeight="26" Padding="0" Command="{Binding AlignObjectsCommand}" CommandParameter="YMin" ToolTip.Tip="{DynamicResource TipAlignMin}" AutomationProperties.Name="{DynamicResource TipAlignMin}">
+                                            <helpers:LineIcon Data="{StaticResource IconAlignMin}" Width="13" Height="13"/>
+                                        </Button>
+                                        <Button Grid.Column="2" Classes="secondary" Height="26" MinHeight="26" Padding="0" Command="{Binding AlignObjectsCommand}" CommandParameter="YCenter" ToolTip.Tip="{DynamicResource TipAlignCenter}" AutomationProperties.Name="{DynamicResource TipAlignCenter}">
+                                            <helpers:LineIcon Data="{StaticResource IconAlignCenter}" Width="13" Height="13"/>
+                                        </Button>
+                                        <Button Grid.Column="3" Classes="secondary" Height="26" MinHeight="26" Padding="0" Command="{Binding AlignObjectsCommand}" CommandParameter="YMax" ToolTip.Tip="{DynamicResource TipAlignMax}" AutomationProperties.Name="{DynamicResource TipAlignMax}">
+                                            <helpers:LineIcon Data="{StaticResource IconAlignMax}" Width="13" Height="13"/>
+                                        </Button>
+                                    </Grid>
+                                    <Grid ColumnDefinitions="16,*,*,*" ColumnSpacing="4">
+                                        <TextBlock Grid.Column="0" Text="Z" Foreground="{DynamicResource AccentCyanBrush}" FontSize="11" FontWeight="Bold" VerticalAlignment="Center" HorizontalAlignment="Center"/>
+                                        <Button Grid.Column="1" Classes="secondary" Height="26" MinHeight="26" Padding="0" Command="{Binding AlignObjectsCommand}" CommandParameter="ZMin" ToolTip.Tip="{DynamicResource TipAlignMin}" AutomationProperties.Name="{DynamicResource TipAlignMin}">
+                                            <helpers:LineIcon Data="{StaticResource IconAlignMin}" Width="13" Height="13"/>
+                                        </Button>
+                                        <Button Grid.Column="2" Classes="secondary" Height="26" MinHeight="26" Padding="0" Command="{Binding AlignObjectsCommand}" CommandParameter="ZCenter" ToolTip.Tip="{DynamicResource TipAlignCenter}" AutomationProperties.Name="{DynamicResource TipAlignCenter}">
+                                            <helpers:LineIcon Data="{StaticResource IconAlignCenter}" Width="13" Height="13"/>
+                                        </Button>
+                                        <Button Grid.Column="3" Classes="secondary" Height="26" MinHeight="26" Padding="0" Command="{Binding AlignObjectsCommand}" CommandParameter="ZMax" ToolTip.Tip="{DynamicResource TipAlignMax}" AutomationProperties.Name="{DynamicResource TipAlignMax}">
+                                            <helpers:LineIcon Data="{StaticResource IconAlignMax}" Width="13" Height="13"/>
+                                        </Button>
+                                    </Grid>
+                                </StackPanel>
+
+                                <!-- Distribute -->
+                                <Grid ColumnDefinitions="60,*,*,*" ColumnSpacing="4" IsEnabled="{Binding CanDistribute}" ToolTip.Tip="{DynamicResource TipDistribute}">
+                                    <TextBlock Grid.Column="0" Text="{DynamicResource LabelDistribute}" Foreground="{DynamicResource TextSecondaryBrush}" FontSize="11" VerticalAlignment="Center"/>
+                                    <Button Grid.Column="1" Classes="secondary" Height="26" MinHeight="26" Padding="0" Command="{Binding DistributeObjectsCommand}" CommandParameter="X" ToolTip.Tip="{DynamicResource TipDistribute}" AutomationProperties.Name="{DynamicResource TipDistribute}">
+                                        <TextBlock Text="X" FontSize="11" FontWeight="Bold" Foreground="{DynamicResource AccentRedBrush}"/>
+                                    </Button>
+                                    <Button Grid.Column="2" Classes="secondary" Height="26" MinHeight="26" Padding="0" Command="{Binding DistributeObjectsCommand}" CommandParameter="Y" ToolTip.Tip="{DynamicResource TipDistribute}" AutomationProperties.Name="{DynamicResource TipDistribute}">
+                                        <TextBlock Text="Y" FontSize="11" FontWeight="Bold" Foreground="{DynamicResource AccentGreenBrush}"/>
+                                    </Button>
+                                    <Button Grid.Column="3" Classes="secondary" Height="26" MinHeight="26" Padding="0" Command="{Binding DistributeObjectsCommand}" CommandParameter="Z" ToolTip.Tip="{DynamicResource TipDistribute}" AutomationProperties.Name="{DynamicResource TipDistribute}">
+                                        <TextBlock Text="Z" FontSize="11" FontWeight="Bold" Foreground="{DynamicResource AccentCyanBrush}"/>
+                                    </Button>
+                                </Grid>
+
+                                <Border Height="1" Background="{DynamicResource DividerBrush}"/>
+
+                                <!-- Array -->
+                                <TextBlock Text="{DynamicResource GroupArray}" Classes="micro-header"/>
+                                <Grid ColumnDefinitions="60,*,Auto" ColumnSpacing="6">
+                                    <TextBlock Grid.Column="0" Text="{DynamicResource LabelArrayCount}" Foreground="{DynamicResource TextSecondaryBrush}" FontSize="11.5" VerticalAlignment="Center"/>
+                                    <controls:NumericBox Grid.Column="1" Value="{Binding ArrayCount, Mode=TwoWay}" Format="0" Increment="1" Minimum="2" Maximum="500" HorizontalAlignment="Stretch"/>
+                                </Grid>
+                                <Grid ColumnDefinitions="60,*,*,*" ColumnSpacing="5">
+                                    <TextBlock Grid.Column="0" Text="{DynamicResource LabelArraySpacing}" Foreground="{DynamicResource TextSecondaryBrush}" FontSize="11.5" VerticalAlignment="Center"/>
+                                    <controls:NumericBox Grid.Column="1" Value="{Binding ArraySpacingX, Mode=TwoWay}" Format="0.##" Increment="{Binding LengthIncrement}" ToolTip.Tip="X"/>
+                                    <controls:NumericBox Grid.Column="2" Value="{Binding ArraySpacingY, Mode=TwoWay}" Format="0.##" Increment="{Binding LengthIncrement}" ToolTip.Tip="Y"/>
+                                    <controls:NumericBox Grid.Column="3" Value="{Binding ArraySpacingZ, Mode=TwoWay}" Format="0.##" Increment="{Binding LengthIncrement}" ToolTip.Tip="Z"/>
+                                </Grid>
+                                <Button Classes="secondary" Height="28" MinHeight="28" FontSize="11.5" Command="{Binding CreateLinearArrayCommand}"
+                                        ToolTip.Tip="{DynamicResource TipLinearArray}" AutomationProperties.Name="{DynamicResource BtnLinearArray}">
+                                    <StackPanel Orientation="Horizontal" Spacing="5">
+                                        <helpers:LineIcon Data="{StaticResource IconArray}" Width="12" Height="12"/>
+                                        <TextBlock Text="{DynamicResource BtnLinearArray}" VerticalAlignment="Center"/>
+                                    </StackPanel>
+                                </Button>
+                                <Grid ColumnDefinitions="60,*,Auto,58" ColumnSpacing="5">
+                                    <TextBlock Grid.Column="0" Text="{DynamicResource LabelArrayAngle}" Foreground="{DynamicResource TextSecondaryBrush}" FontSize="11.5" VerticalAlignment="Center"/>
+                                    <controls:NumericBox Grid.Column="1" Value="{Binding ArrayTotalAngle, Mode=TwoWay}" Format="0" Suffix="°" Increment="15" Minimum="-360" Maximum="360"/>
+                                    <TextBlock Grid.Column="2" Text="{DynamicResource LabelArrayAxis}" Foreground="{DynamicResource TextSecondaryBrush}" FontSize="11.5" VerticalAlignment="Center"/>
+                                    <ComboBox Grid.Column="3" ItemsSource="{Binding ArrayAxisNames}" SelectedIndex="{Binding ArrayAxisIndex, Mode=TwoWay}" Height="26" MinHeight="26" FontSize="11" Padding="6,0" HorizontalAlignment="Stretch" VerticalAlignment="Center"/>
+                                </Grid>
+                                <Button Classes="secondary" Height="28" MinHeight="28" FontSize="11.5" Command="{Binding CreateCircularArrayCommand}"
+                                        ToolTip.Tip="{DynamicResource TipCircularArray}" AutomationProperties.Name="{DynamicResource BtnCircularArray}">
+                                    <StackPanel Orientation="Horizontal" Spacing="5">
+                                        <helpers:LineIcon Data="{StaticResource IconRefresh}" Width="12" Height="12"/>
+                                        <TextBlock Text="{DynamicResource BtnCircularArray}" VerticalAlignment="Center"/>
+                                    </StackPanel>
+                                </Button>
+                            </StackPanel>
+                        </Border>
+
                         <!-- Empty state -->
-                        <Border IsVisible="{Binding HasNoSelectedObject}" Margin="0,6,0,0" Padding="18,20" Classes="inspector-card">
+                        <Border IsVisible="{Binding ShowEmptyState}" Margin="0,6,0,0" Padding="18,20" Classes="inspector-card">
                             <StackPanel VerticalAlignment="Center" HorizontalAlignment="Stretch" Spacing="10">
                                 <helpers:LineIcon Data="{StaticResource IconCube}" Width="40" Height="40" Foreground="{DynamicResource TextTertiaryBrush}"
                                           HorizontalAlignment="Center" Margin="0,2,0,2" Opacity="0.9"/>

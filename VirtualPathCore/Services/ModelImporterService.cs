@@ -25,6 +25,8 @@ public class ModelImporterService
     {
         _ = sceneService;
         string ext = Path.GetExtension(filePath).ToLowerInvariant();
+        if (ext is ".stl" or ".obj")
+            return MeshFileService.Import(filePath);
         if (ext is not (".glb" or ".gltf"))
             throw new NotSupportedException($"Unsupported model format: {ext}");
 

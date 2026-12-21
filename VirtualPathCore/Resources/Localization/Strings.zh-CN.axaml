@@ -122,7 +122,7 @@
     <x:String x:Key="ViewTop">俯视</x:String>
     <x:String x:Key="ViewFront">前视</x:String>
     <x:String x:Key="ViewRight">右视</x:String>
-    <x:String x:Key="ViewHint">旋转：左键拖动 · 缩放：滚轮 · 平移：右键拖动 · 聚焦：F</x:String>
+    <x:String x:Key="ViewHint">旋转：左键拖动 · 缩放：滚轮 · 平移：右键拖动 · 聚焦：F · 测量：M</x:String>
 
     <!-- 启动 -->
     <x:String x:Key="StartInitializing">正在初始化...</x:String>
@@ -234,7 +234,7 @@
     <x:String x:Key="DlgOpenProject">打开项目</x:String>
     <x:String x:Key="DlgSaveProjectAs">项目另存为</x:String>
     <x:String x:Key="FtImages">图像文件</x:String>
-    <x:String x:Key="FtModels">3D 模型文件</x:String>
+    <x:String x:Key="FtModels">3D 模型（glTF、STL、OBJ）</x:String>
     <x:String x:Key="FtDepthPng">16 位 PNG 深度图（毫米）</x:String>
     <x:String x:Key="FtIntrinsicsJson">相机内参 JSON</x:String>
     <x:String x:Key="FtGlTF">glTF 模型</x:String>
@@ -319,4 +319,71 @@
     <x:String x:Key="AboutDocs">使用文档</x:String>
     <x:String x:Key="AboutContributors">贡献者</x:String>
     <x:String x:Key="AboutCopyright">© 2026 Virtual Path Core · MIT License</x:String>
+
+    <!-- CAD 工具：单位、放置、参数化基础体、对齐、阵列、STL/OBJ、测量 -->
+    <x:String x:Key="MenuAddParamBox">参数化长方体</x:String>
+    <x:String x:Key="MenuAddParamCylinder">参数化圆柱</x:String>
+    <x:String x:Key="MenuAddParamTube">参数化圆管</x:String>
+    <x:String x:Key="MenuAddParamPrism">参数化棱柱</x:String>
+    <x:String x:Key="MenuExportStl">导出 STL...</x:String>
+    <x:String x:Key="MenuExportObj">导出 OBJ...</x:String>
+    <x:String x:Key="ToolMeasure">测量</x:String>
+    <x:String x:Key="TipMeasure">测量两个捕捉点之间的距离（M）</x:String>
+    <x:String x:Key="GroupSize">包围盒尺寸</x:String>
+    <x:String x:Key="GroupParameters">参数（{0}）</x:String>
+    <x:String x:Key="GroupArrange">对齐与阵列</x:String>
+    <x:String x:Key="GroupArray">阵列</x:String>
+    <x:String x:Key="GroupMeasure">测量</x:String>
+    <x:String x:Key="BtnDropToFloor">贴地</x:String>
+    <x:String x:Key="BtnCenterXZ">居中 (XZ)</x:String>
+    <x:String x:Key="TipDropToFloor">将物体最低点移动到地面（Y = 0）</x:String>
+    <x:String x:Key="TipCenterXZ">将所选对象在 XZ 平面居中到世界原点</x:String>
+    <x:String x:Key="ParamBoxX">长度 X</x:String>
+    <x:String x:Key="ParamBoxY">高度 Y</x:String>
+    <x:String x:Key="ParamBoxZ">深度 Z</x:String>
+    <x:String x:Key="ParamBevel">倒角</x:String>
+    <x:String x:Key="ParamRadius">半径</x:String>
+    <x:String x:Key="ParamOuterRadius">外半径</x:String>
+    <x:String x:Key="ParamInnerRadius">内半径</x:String>
+    <x:String x:Key="ParamHeight">高度</x:String>
+    <x:String x:Key="ParamCircumRadius">外接圆半径</x:String>
+    <x:String x:Key="ParamSegments">分段数</x:String>
+    <x:String x:Key="ParamPrismSides">边数</x:String>
+    <x:String x:Key="TipAlignMin">对齐最小边</x:String>
+    <x:String x:Key="TipAlignCenter">居中对齐</x:String>
+    <x:String x:Key="TipAlignMax">对齐最大边</x:String>
+    <x:String x:Key="LabelDistribute">等距分布</x:String>
+    <x:String x:Key="TipDistribute">在三个及以上所选对象之间等距分布</x:String>
+    <x:String x:Key="LabelArrayCount">数量</x:String>
+    <x:String x:Key="LabelArraySpacing">间距</x:String>
+    <x:String x:Key="LabelArrayAngle">角度</x:String>
+    <x:String x:Key="LabelArrayAxis">轴</x:String>
+    <x:String x:Key="BtnLinearArray">线性阵列</x:String>
+    <x:String x:Key="BtnCircularArray">环形阵列</x:String>
+    <x:String x:Key="TipLinearArray">沿 X/Y/Z 创建等距副本（间距使用当前单位）</x:String>
+    <x:String x:Key="TipCircularArray">绕所选世界坐标轴（过原点）旋转复制</x:String>
+    <x:String x:Key="ClearMeasurements">清除全部测量</x:String>
+    <x:String x:Key="DeleteMeasurement">删除测量</x:String>
+    <x:String x:Key="MeasureHelp">在工具栏开启「测量」（M），然后在视口中依次点击两个捕捉点。再次点击开始新的测量；Esc 取消。</x:String>
+    <x:String x:Key="MeasureHintFirst">测量：点击第一个点</x:String>
+    <x:String x:Key="MeasureHintSecond">测量：点击第二个点（Esc 取消）</x:String>
+    <x:String x:Key="MeasureHintSnap">{0} · 捕捉：{1}</x:String>
+    <x:String x:Key="SnapSurface">表面</x:String>
+    <x:String x:Key="SnapVertex">顶点</x:String>
+    <x:String x:Key="SnapEdgeMidpoint">边中点</x:String>
+    <x:String x:Key="SnapFaceCenter">面中心</x:String>
+    <x:String x:Key="SnapGround">地面</x:String>
+    <x:String x:Key="VmDroppedToFloor">已将 {0} 个对象贴地（{1}）</x:String>
+    <x:String x:Key="VmCentered">所选对象已在 XZ 平面居中</x:String>
+    <x:String x:Key="VmAligned">已对齐 {0} 个对象</x:String>
+    <x:String x:Key="VmDistributed">已等距分布 {0} 个对象</x:String>
+    <x:String x:Key="VmArrayCreated">阵列已创建：共 {0} 个对象</x:String>
+    <x:String x:Key="VmArrayZeroSpacing">阵列间距为零</x:String>
+    <x:String x:Key="DlgExportStl">导出 STL</x:String>
+    <x:String x:Key="DlgExportObj">导出 OBJ</x:String>
+    <x:String x:Key="FtStl">STL 网格（毫米）</x:String>
+    <x:String x:Key="FtObj">Wavefront OBJ（毫米）</x:String>
+    <x:String x:Key="StLengthUnit">长度单位</x:String>
+    <x:String x:Key="StUnitMm">毫米 (mm)</x:String>
+    <x:String x:Key="StUnitM">米 (m)</x:String>
 </ResourceDictionary>

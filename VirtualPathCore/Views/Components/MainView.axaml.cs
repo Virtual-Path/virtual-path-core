@@ -2,6 +2,7 @@
 using System.Collections.Generic;
 using System.ComponentModel;
 using System.Diagnostics;
+using System.Linq;
 using Avalonia.Controls;
 using Avalonia.Input;
 using Avalonia.Layout;
@@ -35,6 +36,8 @@ public partial class MainView : UserControl
     private int _fpsFrames;
     private double _fps;
     private DispatcherTimer? _statsTimer;
+    private DispatcherTimer? _overlayTimer;
+    private long _lastMeasureHoverTick;
 
     public bool IsRendererReady { get; private set; }
     public Action? RendererReady;
@@ -77,8 +80,16 @@ public partial class MainView : UserControl
             _fpsFrames++;
         };
 
-        AttachedToVisualTree += (_, _) => StartStatsTimer();
-        DetachedFromVisualTree += (_, _) => StopStatsTimer();
+        AttachedToVisualTree += (_, _) =>
+        {
+            StartStatsTimer();
+            StartOverlayTimer();
+        };
+        DetachedFromVisualTree += (_, _) =>
+        {
+            StopStatsTimer();
+            _overlayTimer?.Stop();
+        };
 
         glRenderer1.OnMouseDown += (x, y) => { if (_drawingService1 is SimpleDrawingService s) s.OnMouseDown(x, y); };
         glRenderer1.OnMouseUp += () => { if (_drawingService1 is SimpleDrawingService s) s.OnMouseUp(); };
@@ -94,6 +105,7 @@ public partial class MainView : UserControl
         {
             if (_sceneService != null)
                 _sceneService.HoveredObject = null;
+            _viewModel?.PreviewMeasurePoint(null, null);
         };
 
         UpdateViewportLabels();
@@ -226,6 +238,56 @@ public partial class MainView : UserControl
             _fps, drawCalls, sceneStats, key => LocalizationService.Instance[key]);
     }
 
+    private void StartOverlayTimer()
+    {
+        if (_overlayTimer == null)
+        {
+            _overlayTimer = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(50) };
+            _overlayTimer.Tick += (_, _) => UpdateMeasureOverlay();
+        }
+        _overlayTimer.Start();
+    }
+
+    /// <summary>Keep measurement labels and the live distance preview anchored to world points.</summary>
+    private void UpdateMeasureOverlay()
+    {
+        if (_viewModel == null || DrawingService == null) return;
+        var overlay = _sceneService?.Measurements;
+        bool anyPending = overlay?.HasPending == true;
+        if (!_viewModel.IsMeasureMode && _viewModel.Measurements.Count == 0 && !anyPending)
+        {
+            if (MeasurePendingLabel.IsVisible)
+                MeasurePendingLabel.IsVisible = false;
+            return;
+        }
+
+        var camera = DrawingService.Camera;
+        double width = ViewWidth;
+        double height = ViewHeight;
+        foreach (var entry in _viewModel.Measurements)
+            entry.UpdateScreen(PickingService.Project(entry.Midpoint, camera, (float)width, (float)height));
+
+        if (_viewModel.IsMeasureMode && overlay?.PendingA is { } a && overlay.PreviewB is { } b)
+        {
+            var projected = PickingService.Project((a + b) * 0.5f, camera, (float)width, (float)height);
+            if (projected != null)
+            {
+                MeasurePendingLabel.IsVisible = true;
+                MeasurePendingText.Text = UnitService.Format(Vector3D.Distance(a, b));
+                Canvas.SetLeft(MeasurePendingLabel, projected.Value.X + 12);
+                Canvas.SetTop(MeasurePendingLabel, projected.Value.Y - 30);
+            }
+            else
+            {
+                MeasurePendingLabel.IsVisible = false;
+            }
+        }
+        else
+        {
+            MeasurePendingLabel.IsVisible = false;
+        }
+    }
+
     private void OnFrameRequested(Silk.NET.Maths.Vector3D<float> target)
         => DrawingService?.FrameOn(target);
 
@@ -259,7 +321,7 @@ public partial class MainView : UserControl
         _pressPoint = pos;
         _pressClickCount = e.ClickCount;
 
-        if (TryBeginGizmoDrag(pos))
+        if (!_viewModel.IsMeasureMode && TryBeginGizmoDrag(pos))
         {
             // Gizmo drag takes priority over orbiting; orbit is suspended until release.
             e.Handled = false;
@@ -280,6 +342,16 @@ public partial class MainView : UserControl
 
         if (_pointerPressed)
             return;
+
+        if (_viewModel.IsMeasureMode)
+        {
+            long tick = Environment.TickCount64;
+            if (tick - _lastMeasureHoverTick < 40) return;
+            _lastMeasureHoverTick = tick;
+            var preview = SnapPicking.Pick(_sceneService, DrawingService.Camera, ViewWidth, ViewHeight, (float)pos.X, (float)pos.Y);
+            _viewModel.PreviewMeasurePoint(preview?.Point, preview?.Kind);
+            return;
+        }
 
         long now = Environment.TickCount64;
         if (now - _lastHoverTick < 70) return;
@@ -314,14 +386,39 @@ public partial class MainView : UserControl
         if (Math.Abs(pos.X - _pressPoint.X) > 4 || Math.Abs(pos.Y - _pressPoint.Y) > 4)
             return;
 
+        if (_viewModel.IsMeasureMode)
+        {
+            var snap = SnapPicking.Pick(_sceneService, DrawingService.Camera, ViewWidth, ViewHeight, (float)pos.X, (float)pos.Y);
+            if (snap != null)
+            {
+                _viewModel.CommitMeasurePoint(snap.Value.Point, snap.Value.Kind);
+                // Refresh preview immediately so the next segment starts at the cursor.
+                _viewModel.PreviewMeasurePoint(snap.Value.Point, snap.Value.Kind);
+            }
+            glRenderer1.RequestRender();
+            return;
+        }
+
         var hit = PickingService.Pick(_sceneService, DrawingService.Camera, ViewWidth, ViewHeight, (float)pos.X, (float)pos.Y);
         if (hit != null)
         {
-            _viewModel.SetSelectedObject(hit.Value.Object);
-            if (_pressClickCount >= 2)
-                _viewModel.FrameSelectedCommand.Execute(null);
+            if ((e.KeyModifiers & KeyModifiers.Control) != 0)
+            {
+                var selection = _viewModel.SelectedObjects.ToList();
+                if (!selection.Contains(hit.Value.Object))
+                    selection.Add(hit.Value.Object);
+                else
+                    selection.Remove(hit.Value.Object);
+                _viewModel.SetSelection(selection);
+            }
+            else
+            {
+                _viewModel.SetSelectedObject(hit.Value.Object);
+                if (_pressClickCount >= 2)
+                    _viewModel.FrameSelectedCommand.Execute(null);
+            }
         }
-        else if (_pressClickCount < 2)
+        else if (_pressClickCount < 2 && (e.KeyModifiers & KeyModifiers.Control) == 0)
         {
             _viewModel.SetSelectedObject(null);
         }

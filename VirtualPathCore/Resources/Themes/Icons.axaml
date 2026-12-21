@@ -59,4 +59,14 @@
     <StreamGeometry x:Key="IconUsers">M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2 M9 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8z M22 21v-2a4 4 0 0 0-3-3.87 M16 3.13a4 4 0 0 1 0 7.75</StreamGeometry>
     <StreamGeometry x:Key="IconGlobe">M12 22a10 10 0 1 0 0-20 10 10 0 0 0 0 20z M2 12h20 M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z</StreamGeometry>
     <StreamGeometry x:Key="IconMagnet">M6 15l-4-4 6.75-6.77a7.79 7.79 0 0 1 11 11L13 22l-4-4 6.39-6.36a2.14 2.14 0 0 0-3-3L6 15 M5 8l4 4 M12 15l4 4</StreamGeometry>
+
+    <!-- CAD tools -->
+    <StreamGeometry x:Key="IconRuler">M3 16L16 3l5 5L8 21z M7 12l2 2 M10 9l2 2 M13 6l2 2</StreamGeometry>
+    <StreamGeometry x:Key="IconDropToFloor">M12 3v12 M7 10l5 5 5-5 M5 20h14</StreamGeometry>
+    <StreamGeometry x:Key="IconCenter">M12 3v3 M12 18v3 M3 12h3 M18 12h3 M12 16a4 4 0 1 0 0-8 4 4 0 0 0 0 8z</StreamGeometry>
+    <StreamGeometry x:Key="IconAlignMin">M4 3v18 M7 7h12v3H7z M7 14h7v3H7z</StreamGeometry>
+    <StreamGeometry x:Key="IconAlignCenter">M12 3v18 M6 7h12v3H6z M8 14h8v3H8z</StreamGeometry>
+    <StreamGeometry x:Key="IconAlignMax">M20 3v18 M5 7h12v3H5z M10 14h7v3h-7z</StreamGeometry>
+    <StreamGeometry x:Key="IconDistribute">M4 3v18 M20 3v18 M10 7h4v10h-4z</StreamGeometry>
+    <StreamGeometry x:Key="IconArray">M4 4h5v5H4z M15 4h5v5h-5z M4 15h5v5H4z M15 15h5v5h-5z</StreamGeometry>
 </ResourceDictionary>

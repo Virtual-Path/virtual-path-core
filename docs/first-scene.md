@@ -118,7 +118,30 @@ Open **Settings** with the gear button or `Ctrl+,`. General preferences are save
 - **Show grid on startup** and **Show render stats overlay** toggles.
 - **Default camera FOV** — 20°–90° (default 45°), applied immediately and when the viewport camera
   is created.
+- **Length unit** — millimetres (default) or metres for all length inputs and read-outs.
 - **Auto-save** — off, 30 s, 1 min or 5 min to `autosave.vpproj`.
+
+## 7b. CAD tools
+
+- **Parametric primitives** — the **+ Primitive** menu adds a Parametric Box, Cylinder, Tube or
+  Prism. Select it and edit **Parameters** in the Inspector (dimensions, bevel, wall thickness,
+  segments/sides): the mesh is regenerated at the exact size instead of scaling the transform, and
+  every edit is undoable.
+- **Size & placement** — the **Size** card shows world-space X × Y × Z in the active unit.
+  **Drop to Floor** puts the lowest point on Y = 0 (also for rotated objects); **Center XZ** moves
+  the selection to the world origin.
+- **Measure (`M`)** — toggle **Measure** in the toolbar, then click two points. The cursor snaps to
+  vertices, edge midpoints and face centres within 12 px, or to the ground plane when the ray misses
+  geometry. A yellow preview line and distance label follow the cursor; clicking the second point
+  commits the measurement to the Inspector list (persisted in `.vpproj`). `Esc` cancels the pending
+  point or leaves Measure mode.
+- **Align, distribute & arrays** — multi-select with `Ctrl`+click in the viewport or scene tree.
+  The **Align & Array** card aligns min/centre/max on X/Y/Z, equalises gaps (3+ objects) and builds
+  **linear** (count, spacing X/Y/Z) or **circular** (count, sweep, axis) arrays in one undo step.
+- **STL / OBJ** — **File → Import Model…** (or drag-and-drop) reads `.stl` (binary or ASCII) and
+  `.obj` (with `.mtl` colours) alongside glTF; **File → Export STL…** and **File → Export OBJ…**
+  write world-space meshes. STL and OBJ coordinates are millimetres (scaled ×0.001 into scene
+  metres on import and ×1000 on export).
 
 ## 8. Virtual camera and exports
 
@@ -159,7 +182,8 @@ See the [CameraBridge API reference](camerabridge-api.md) for every endpoint, CL
 
 - **Ctrl+S** saves the project as `.vpproj` (scene graph, materials, textures, lights, animation
   keyframes with channels and easing, camera-independent data). **Ctrl+Shift+S** saves a copy.
-- **Ctrl+O** opens a project; you can also drag a `.vpproj`, `.gltf` or `.glb` file onto the window.
+- **Ctrl+O** opens a project; you can also drag a `.vpproj`, `.gltf`, `.glb`, `.stl` or `.obj` file onto the window.
+- Measurements and parametric primitive parameters are stored in the project file as well.
 - Recent projects appear in the empty Inspector when nothing is selected.
 - Window layout, open panes and appearance are remembered between sessions (**Window → Reset Window
   Layout** restores the default).

@@ -23,6 +23,7 @@ public class App : Application
         if (ApplicationLifetime is IClassicDesktopStyleApplicationLifetime desktop)
         {
             SettingsService.Load();
+            UnitService.SetUnit(SettingsService.GetLengthUnit());
             ThemeService.Instance.InitializeFromSettings();
             LocalizationService.Instance.InitializeFromSettings();
             var startup = new StartupWindow();
