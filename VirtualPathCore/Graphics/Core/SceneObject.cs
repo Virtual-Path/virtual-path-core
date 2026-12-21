@@ -83,29 +83,6 @@ public class SceneObject : IDisposable
 
     public IReadOnlyList<SceneObject> Children => _children;
 
-    public T? GetComponent<T>() where T : class
-    {
-        if (this is T result) return result;
-        return null;
-    }
-
-    public T? GetComponentInChildren<T>() where T : class
-    {
-        if (GetComponent<T>() is T result) return result;
-        foreach (var child in _children)
-        {
-            if (child.GetComponentInChildren<T>() is T childResult) return childResult;
-        }
-        return null;
-    }
-
-    public T? GetComponentInParent<T>() where T : class
-    {
-        if (_parent == null) return null;
-        if (_parent is T result) return result;
-        return _parent.GetComponentInParent<T>();
-    }
-
     public void AddChild(SceneObject child)
     {
         child.Parent = this;
@@ -117,19 +94,6 @@ public class SceneObject : IDisposable
         {
             child.Parent = null;
         }
-    }
-
-    public void Draw(RenderPipeline pipeline)
-    {
-        if (!Active || Mesh == null || Material == null) return;
-
-        Matrix4X4<float> worldMatrix = Transform.WorldMatrix;
-
-        pipeline.SetUniform("u_Model", worldMatrix);
-
-        Material.Apply(pipeline);
-
-        Mesh.Draw();
     }
 
     public virtual void Update(double deltaTime)
@@ -283,24 +247,6 @@ public class Scene : IDisposable, System.ComponentModel.INotifyPropertyChanged
         foreach (var obj in _snapshot)
         {
             obj.Update(deltaTime);
-        }
-    }
-
-    public void Render(RenderPipeline pipeline, Camera camera)
-    {
-        SceneObject[] snapshot;
-        lock (_objectsLock) { snapshot = _objects.ToArray(); }
-        foreach (var obj in snapshot)
-        {
-            if (obj.Active && obj.Mesh != null && obj.Material != null)
-            {
-                pipeline.SetUniform("u_View", camera.View);
-                pipeline.SetUniform("u_Projection", camera.Projection);
-
-                pipeline.SetUniform("u_Model", obj.Transform.WorldMatrix);
-                obj.Material.Apply(pipeline);
-                obj.Mesh.Draw();
-            }
         }
     }
 

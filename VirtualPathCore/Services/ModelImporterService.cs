@@ -41,19 +41,12 @@ public class ModelImporterService
     private sealed class GltfContext
     {
         private readonly JsonElement _root;
-        private readonly string _baseDirectory;
-        private readonly byte[][] _buffers;
-        private readonly List<string?> _texturePaths;
         private readonly List<ProjectMaterialData> _materials;
         private readonly AccessorReader _accessors;
 
-        private GltfContext(JsonElement root, string baseDirectory, byte[][] buffers,
-            List<string?> texturePaths, List<ProjectMaterialData> materials)
+        private GltfContext(JsonElement root, byte[][] buffers, List<ProjectMaterialData> materials)
         {
             _root = root;
-            _baseDirectory = baseDirectory;
-            _buffers = buffers;
-            _texturePaths = texturePaths;
             _materials = materials;
             _accessors = new AccessorReader(root, buffers);
         }
@@ -78,8 +71,8 @@ public class ModelImporterService
 
             var root = document.RootElement.Clone();
             var buffers = ReadBuffers(root, baseDirectory, glbBin);
-            var (texturePaths, materials) = ReadMaterials(root, baseDirectory, buffers);
-            return new GltfContext(root, baseDirectory, buffers, texturePaths, materials);
+            var (_, materials) = ReadMaterials(root, baseDirectory, buffers);
+            return new GltfContext(root, buffers, materials);
         }
 
         public List<SceneObjectViewModel> BuildScene()

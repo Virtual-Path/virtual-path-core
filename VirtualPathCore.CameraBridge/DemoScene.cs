@@ -276,11 +276,6 @@ internal static class DemoScene
         }
     }
 
-    /// <summary>
-    /// 求指定工件规格的顶面高度（工件底面贴合带面时的 Y）。
-    /// </summary>
-    private static float TopY(in WorkpieceSpec spec) => BeltTop + 2f * spec.HalfHeight;
-
     // ================= 机位 =================
 
     /// <summary>

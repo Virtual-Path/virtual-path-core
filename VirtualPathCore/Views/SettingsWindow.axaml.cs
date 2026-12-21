@@ -11,7 +11,6 @@ public partial class SettingsWindow : Window
 {
     private static readonly int[] MsaaOptions = { 1, 2, 4, 8, 16 };
     private static readonly int[] AutoSaveOptions = { 0, 30, 60, 300 };
-    private static readonly string[] ThemeKeys = { "StThemeSystem", "StThemeDark", "StThemeLight" };
     private static readonly string[] ThemeValues = { "System", "Dark", "Light" };
     private static readonly string[] AutoSaveKeys = { "StAutoSaveOff", "StAutoSave30", "StAutoSave60", "StAutoSave300" };
 

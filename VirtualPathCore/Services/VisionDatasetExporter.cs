@@ -1,6 +1,5 @@
 using System;
 using System.Collections.Generic;
-using System.Globalization;
 using System.IO;
 using System.Text;
 using System.Text.Json;
@@ -144,7 +143,6 @@ public static class VisionDatasetExporter
                 pts.Add((px, py, (float)z, r, g, b));
             }
         }
-        var inv = CultureInfo.InvariantCulture;
         string header =
             "ply\n" +
             "format binary_little_endian 1.0\n" +

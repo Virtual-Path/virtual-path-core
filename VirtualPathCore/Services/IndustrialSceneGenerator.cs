@@ -66,7 +66,6 @@ public static partial class IndustrialSceneGenerator
     private static readonly Mat CartonDamaged = new(0.78f, 0.25f, 0.20f, 0.0f, 0.84f);
     private static readonly Mat Tape = new(0.84f, 0.70f, 0.46f, 0.04f, 0.42f);
     private static readonly Mat Wood = new(0.66f, 0.50f, 0.31f, 0.0f, 0.86f);
-    private static readonly Mat WoodDark = new(0.52f, 0.39f, 0.24f, 0.0f, 0.88f);
     private static readonly Mat Granite = new(0.17f, 0.18f, 0.20f, 0.12f, 0.36f);
     private static readonly Mat WallGrey = new(0.42f, 0.44f, 0.47f, 0.05f, 0.75f);
     private static readonly Mat WallBlue = new(0.24f, 0.31f, 0.40f, 0.08f, 0.68f);
@@ -393,7 +392,6 @@ public static partial class IndustrialSceneGenerator
         float dx = b.X - a.X, dz = b.Z - a.Z;
         float length = MathF.Sqrt(dx * dx + dz * dz);
         if (length < 0.2f) return;
-        var dir = new Vector3D<float>(dx / length, 0f, dz / length);
 
         var frame = new MeshBuilder();
         int spans = Math.Max(1, (int)MathF.Round(length / 1.15f));

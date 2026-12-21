@@ -1,6 +1,5 @@
 using System;
 using System.Collections.Generic;
-using System.Numerics;
 using Silk.NET.Maths;
 
 namespace VirtualPathCore.Graphics.Core;
@@ -133,33 +132,6 @@ public class Transform
     public void Rotate(float pitch, float yaw, float roll)
     {
         Rotation = CreateRotation(pitch, yaw, roll) * _rotation;
-    }
-
-    public void LookAt(Vector3D<float> target, Vector3D<float> up)
-    {
-        Vector3D<float> forward = Vector3D.Normalize(target - _position);
-        Vector3D<float> right = Vector3D.Normalize(Vector3D.Cross(up, forward));
-        Vector3D<float> newUp = Vector3D.Cross(forward, right);
-
-        Matrix4X4<float> lookAt = Matrix4X4.CreateLookAt(Vector3D<float>.Zero, forward, up);
-
-        lookAt.M14 = _position.X;
-        lookAt.M24 = _position.Y;
-        lookAt.M34 = _position.Z;
-
-        _rotation = Quaternion<float>.CreateFromRotationMatrix(lookAt);
-        MarkDirty();
-    }
-
-    public T GetComponent<T>() where T : class
-    {
-        if (this is T result) return result;
-        return null!;
-    }
-
-    public T AddComponent<T>() where T : class, new()
-    {
-        return new T();
     }
 
     private void MarkDirty()

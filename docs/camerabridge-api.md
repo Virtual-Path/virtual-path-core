@@ -16,8 +16,8 @@ dotnet run --project VirtualPathCore.CameraBridge -- --serve [options]
 # Batch Vision dataset export
 dotnet run --project VirtualPathCore.CameraBridge -- --export-vision <directory> [options]
 
-# Self-check (renders a test scene, writes diagnostics to ./out)
-dotnet run --project VirtualPathCore.CameraBridge
+# Print usage
+dotnet run --project VirtualPathCore.CameraBridge -- --help
 ```
 
 ## Command-line reference

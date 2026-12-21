@@ -29,7 +29,6 @@ public class RenderingRegressionTests
     [InlineData("GetCylinder")]
     [InlineData("GetCone")]
     [InlineData("GetTorus")]
-    [InlineData("GetCanvas")]
     public void Primitives_Should_ProduceFiniteUnitTangents(string factory)
     {
         Vertex[] vertices = BuildPrimitive(factory);
@@ -219,8 +218,6 @@ public class RenderingRegressionTests
                 MeshFactory.GetCone(out Vertex[] v4, out _); return v4;
             case "GetTorus":
                 MeshFactory.GetTorus(out Vertex[] v5, out _); return v5;
-            case "GetCanvas":
-                MeshFactory.GetCanvas(out Vertex[] v6, out _); return v6;
             default: throw new ArgumentOutOfRangeException(nameof(factory), factory, null);
         }
     }
