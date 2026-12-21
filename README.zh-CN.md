@@ -139,6 +139,8 @@ dotnet run --project VirtualPathCore.CameraBridge -- --export-vision ./vision-da
 
 与 **virtual-path-vision** 配合：选择 *网络流*，主机 `127.0.0.1`，端口 `8080`，路径 `/cam1`；3D 面板会从同一 Base URL 读取 `/cam1/depth`、`/cam1/rgb` 与 `/cam1/intrinsics`。
 
+**跨平台**：CameraBridge 可在 Windows、Linux 与 macOS 上运行 —— JPEG 帧由纯托管的基础 `JpegEncoder` 编码，PNG 由托管的 `Png16Writer` 编码（不再依赖 `System.Drawing`），GLFW 原生库按平台自动解析。在无图形界面的 Linux 服务器上可借助虚拟显示与 Mesa 运行：`xvfb-run -a dotnet run --project VirtualPathCore.CameraBridge -- --serve --port 8080`（CI 会在 Ubuntu + Xvfb + Mesa llvmpipe 上执行同样的冒烟测试）。
+
 ### 桌面端导出
 
 编辑器内 **文件 → 导出深度图...** 与 **文件 → 导出相机内参...** 可直接保存当前视口捕获；**文件 → 导出 Vision 数据包...** 写出完整的 `virtual-path-vision` 数据集目录。
@@ -209,7 +211,7 @@ flowchart TB
 | MVVM | CommunityToolkit.Mvvm 8.4 源生成器 |
 | 图像 | StbImageSharp、自研 PNG16 编码器与 JPEG 编码 |
 | 模型 I/O | 自研 glTF 2.0 / GLB 导入导出，`.vpproj` JSON 项目格式 |
-| 测试 | xUnit —— 几何、项目往返、拾取、动画、场景生成（117 项测试） |
+| 测试 | xUnit —— 几何、项目往返、拾取、动画、场景生成（129 项测试） |
 
 ---
 
@@ -314,7 +316,7 @@ Virtual-Path-Core/
     │   └── Views/                     # MainWindow、对话框、关于、StartupWindow
     ├── VirtualPathCore.Desktop/       # 桌面宿主可执行项目（Avalonia）
     ├── VirtualPathCore.CameraBridge/  # 无头 MJPEG 服务 + 批量数据集导出
-    ├── VirtualPathCore.Tests/         # xUnit 回归测试（117 项）
+    ├── VirtualPathCore.Tests/         # xUnit 回归测试（129 项）
     └── VirtualPathCore.sln
 ```
 
@@ -367,7 +369,7 @@ Virtual Path 徽记由家族共用的地形三角体拉伸而成：等高线场�
 
 1. Fork 仓库并创建功能分支。
 2. 遵循现有的 MVVM、服务与 XAML 样式约定；新增界面文案需同时写入中英文语言字典。
-3. 使用 `dotnet build VirtualPathCore.sln` 与 `dotnet test VirtualPathCore.sln` 验证（117 项测试）。
+3. 使用 `dotnet build VirtualPathCore.sln` 与 `dotnet test VirtualPathCore.sln` 验证（129 项测试）。
 4. 按 PR 模板提交 Pull Request，UI 改动请附改动前后截图。
 
 参与即表示同意遵守我们的[行为准则](CODE_OF_CONDUCT.md)。如发现安全问题，请按 [SECURITY.md](SECURITY.md) 私下报告，不要公开提交 Issue。

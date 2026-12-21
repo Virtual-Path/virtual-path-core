@@ -1,4 +1,3 @@
-using System.Drawing.Imaging;
 using System.Runtime.InteropServices;
 using Silk.NET.Maths;
 using Silk.NET.OpenGLES;
@@ -6,8 +5,6 @@ using VirtualPathCore.Graphics;
 using VirtualPathCore.Services;
 using VirtualPathCore.Graphics.Core;
 using VirtualPathCore.Graphics.OpenGL;
-using GdPixelFormat = System.Drawing.Imaging.PixelFormat;
-using GdRectangle = System.Drawing.Rectangle;
 using Shader = VirtualPathCore.Graphics.OpenGL.Shader;
 
 namespace VirtualPathCore.CameraBridge;
@@ -288,32 +285,9 @@ internal static unsafe class Program
         }
     }
 
-    /// <summary>把自上而下的 RGBA8 像素写成 PNG（32bpp 内存序为 BGRA，故交换 R/B）。</summary>
+    /// <summary>Write top-down RGBA8 pixels as an RGBA PNG (pure managed encoder, no System.Drawing).</summary>
     internal static void WritePng(byte[] rgba, int width, int height, string path)
-    {
-        var bgra = new byte[rgba.Length];
-        for (int i = 0; i < rgba.Length; i += 4)
-        {
-            bgra[i + 0] = rgba[i + 2];
-            bgra[i + 1] = rgba[i + 1];
-            bgra[i + 2] = rgba[i + 0];
-            bgra[i + 3] = rgba[i + 3];
-        }
-
-        using var bmp = new System.Drawing.Bitmap(width, height, GdPixelFormat.Format32bppArgb);
-        BitmapData locked = bmp.LockBits(
-            new GdRectangle(0, 0, width, height), ImageLockMode.WriteOnly, GdPixelFormat.Format32bppArgb);
-        try
-        {
-            Marshal.Copy(bgra, 0, locked.Scan0, bgra.Length);
-        }
-        finally
-        {
-            bmp.UnlockBits(locked);
-        }
-
-        bmp.Save(path, ImageFormat.Png);
-    }
+        => File.WriteAllBytes(path, VirtualPathCore.Services.Png16Writer.EncodeRgb(rgba, width, height));
 
     private static void SetCommonUniforms(RenderPipeline p, Vector3D<float> cameraPos)
     {

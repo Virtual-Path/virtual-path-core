@@ -17,8 +17,8 @@ concurrency:
 jobs:
   build-and-test:
     name: Build & Test (.NET 8 / Windows)
-    # CameraBridge uses System.Drawing.Common and GLFW native assets; the
-    # desktop host is validated on Windows in CI.
+    # The Avalonia desktop host is validated on Windows; CameraBridge is also
+    # smoke-tested on Linux in the camera-bridge-linux job below.
     runs-on: windows-latest
     timeout-minutes: 20
 
@@ -48,3 +48,60 @@ jobs:
 
       - name: Test
         run: dotnet test VirtualPathCore.Tests/VirtualPathCore.Tests.csproj --no-build -c Release --logger "console;verbosity=normal"
+
+  camera-bridge-linux:
+    name: CameraBridge Linux smoke (Xvfb + Mesa)
+    runs-on: ubuntu-22.04
+    timeout-minutes: 20
+
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-dotnet@v6
+        with:
+          dotnet-version: |
+            11.0.x
+            8.0.x
+
+      - name: Install headless OpenGL runtime
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq xvfb libgl1-mesa-dri libglx-mesa0 libegl1 libgles2 \
+            libx11-6 libxrandr2 libxinerama1 libxcursor1 libxi6 libxxf86vm1
+
+      - name: Build CameraBridge
+        run: dotnet build VirtualPathCore.CameraBridge/VirtualPathCore.CameraBridge.csproj -c Release
+
+      - name: Export a Vision dataset headlessly
+        run: |
+          set -euo pipefail
+          OUT="$RUNNER_TEMP/vpc-export"
+          xvfb-run -a -s "-screen 0 1280x720x24" \
+            dotnet run --project VirtualPathCore.CameraBridge -c Release --no-build -- \
+            --export-vision "$OUT" --scene inspection-line --width 320 --height 240
+          ls -la "$OUT"/*
+          test -s "$OUT/InspectionLine_0042/depth.png"
+          test -s "$OUT/InspectionLine_0042/rgb.png"
+          test -s "$OUT/InspectionLine_0042/intrinsics.json"
+
+      - name: Serve MJPEG and fetch RGB / depth / intrinsics
+        run: |
+          set -euo pipefail
+          xvfb-run -a -s "-screen 0 1280x720x24" \
+            dotnet run --project VirtualPathCore.CameraBridge -c Release --no-build -- \
+            --serve --port 8099 --fps 5 --width 320 --height 240 > serve.log 2>&1 &
+          SERVER_PID=$!
+          trap 'kill $SERVER_PID 2>/dev/null || true; pkill -f VirtualPathCore.CameraBridge || true' EXIT
+          ok=0
+          for i in $(seq 1 30); do
+            if curl -s -m 15 -o rgb.jpg http://127.0.0.1:8099/cam1/rgb && [ -s rgb.jpg ]; then ok=1; break; fi
+            sleep 1
+          done
+          if [ "$ok" != "1" ]; then echo "server did not return a JPEG frame"; cat serve.log; exit 1; fi
+          head -c 2 rgb.jpg | xxd -p | grep -qi '^ffd8$'
+          curl -s -m 15 -o depth.png http://127.0.0.1:8099/cam1/depth
+          test -s depth.png
+          curl -s -m 15 -o intrinsics.json http://127.0.0.1:8099/cam1/intrinsics
+          grep -q '"fx"' intrinsics.json
+          ls -la rgb.jpg depth.png intrinsics.json
+          tail -20 serve.log

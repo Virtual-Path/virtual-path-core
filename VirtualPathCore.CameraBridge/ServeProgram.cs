@@ -1,9 +1,5 @@
-using System.Drawing;
-using System.Drawing.Imaging;
-using System.Runtime.InteropServices;
 using System.Text;
 using VirtualPathCore.Services;
-using GdPixelFormat = System.Drawing.Imaging.PixelFormat;
 
 namespace VirtualPathCore.CameraBridge;
 
@@ -58,7 +54,6 @@ internal static class ServeProgram
             }
         }
         using var server = new MjpegServer(port, HandleEndpoint);
-        using var jpeg = new JpegEncoder(width, height, quality: 80);
 
         var sceneService = new SceneService();
         var drawing = new SimpleDrawingService();
@@ -130,7 +125,7 @@ internal static class ServeProgram
             if (hasClient || rgbRequested)
             {
                 byte[] rgba = target.ReadPixelsRgba();
-                byte[] jpegBytes = jpeg.Encode(rgba);
+                byte[] jpegBytes = JpegEncoder.Encode(rgba, width, height, 80);
                 if (rgbRequested) broker.CompleteRgb(jpegBytes);
                 if (hasClient && server.PushFrame(jpegBytes))
                 {
@@ -147,71 +142,5 @@ internal static class ServeProgram
         Console.WriteLine($"[serve] stopped after {frameIndex} frames, {pushed} pushed");
         drawing.Unload();
         return 0;
-    }
-}
-
-/// <summary>
-/// 把 RGBA8 像素编码为 JPEG。
-///
-/// 复用 <see cref="Bitmap"/> 而非引第三方图像库：System.Drawing 在本工程是
-/// Windows-only 依赖，而本工具定位就是本机开发用的虚拟相机。
-/// </summary>
-internal sealed class JpegEncoder : IDisposable
-{
-    private readonly int _width;
-    private readonly int _height;
-    private readonly ImageCodecInfo _jpegCodec;
-    private readonly EncoderParameters _params;
-    private readonly Bitmap _bitmap;
-    private readonly byte[] _bgra;
-
-    public JpegEncoder(int width, int height, long quality)
-    {
-        _width = width;
-        _height = height;
-        _bgra = new byte[width * height * 4];
-        _bitmap = new Bitmap(width, height, GdPixelFormat.Format32bppArgb);
-
-        _jpegCodec = Array.Find(ImageCodecInfo.GetImageEncoders(),
-                                c => c.FormatID == ImageFormat.Jpeg.Guid)
-            ?? throw new InvalidOperationException("JPEG encoder not available");
-
-        _params = new EncoderParameters(1);
-        _params.Param[0] = new EncoderParameter(System.Drawing.Imaging.Encoder.Quality, quality);
-    }
-
-    /// <summary>把自上而下的 RGBA8 像素编码为 JPEG 字节。</summary>
-    public byte[] Encode(byte[] rgba)
-    {
-        // 32bpp 内存序是 BGBA，交换 R/B
-        for (int i = 0; i < rgba.Length; i += 4)
-        {
-            _bgra[i + 0] = rgba[i + 2];
-            _bgra[i + 1] = rgba[i + 1];
-            _bgra[i + 2] = rgba[i + 0];
-            _bgra[i + 3] = 255;
-        }
-
-        BitmapData locked = _bitmap.LockBits(
-            new System.Drawing.Rectangle(0, 0, _width, _height),
-            ImageLockMode.WriteOnly, GdPixelFormat.Format32bppArgb);
-        try
-        {
-            Marshal.Copy(_bgra, 0, locked.Scan0, _bgra.Length);
-        }
-        finally
-        {
-            _bitmap.UnlockBits(locked);
-        }
-
-        using var ms = new MemoryStream();
-        _bitmap.Save(ms, _jpegCodec, _params);
-        return ms.ToArray();
-    }
-
-    public void Dispose()
-    {
-        _params.Dispose();
-        _bitmap.Dispose();
     }
 }
