@@ -41,18 +41,6 @@ public sealed class DialogService
         await ShowAsync(title, message, kind, owner, new DialogButton(LocalizationService.Instance["DlgOk"], AppDialogResult.Primary, "primary", true));
     }
 
-    public async Task<bool> ShowConfirmAsync(string title, string message, string primaryText, string? secondaryText = null,
-        bool destructive = false, AppDialogKind kind = AppDialogKind.Warning, Window? owner = null)
-    {
-        var buttons = new[]
-        {
-            new DialogButton(LocalizationService.Instance["DlgCancel"], AppDialogResult.Cancel, "secondary", false),
-            new DialogButton(primaryText, AppDialogResult.Primary, destructive ? "destructive" : "primary", true)
-        };
-        var result = await ShowAsync(title, message, kind, owner, buttons);
-        return result == AppDialogResult.Primary;
-    }
-
     public Task<AppDialogResult> ShowUnsavedChangesAsync(string title, string message, Window? owner = null)
     {
         var L = LocalizationService.Instance;

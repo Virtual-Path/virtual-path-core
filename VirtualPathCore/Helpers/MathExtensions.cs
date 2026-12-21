@@ -21,46 +21,6 @@ namespace VirtualPathCore.Helpers
         }
 
         /// <summary>
-        /// 将一个浮点向量转换为字节向量，值范围被缩放到 0 到 255
-        /// </summary>
-        /// <param name="value">要转换的浮点向量</param>
-        /// <returns>转换后的字节向量</returns>
-        public static Vector4D<byte> ToByte(this Vector4D<float> value)
-        {
-            return new Vector4D<byte>((byte)(value.X * 255), (byte)(value.Y * 255), (byte)(value.Z * 255), (byte)(value.W * 255));
-        }
-
-        /// <summary>
-        /// 将字节向量转换为浮点向量，值范围从 0 到 255 映射到 0.0 到 1.0
-        /// </summary>
-        /// <param name="value">要转换的字节向量</param>
-        /// <returns>转换后的浮点向量</returns>
-        public static Vector4D<float> ToSingle(this Vector4D<byte> value)
-        {
-            return new Vector4D<float>(value.X / 255.0f, value.Y / 255.0f, value.Z / 255.0f, value.W / 255.0f);
-        }
-
-        /// <summary>
-        /// 将弧度转换为度数
-        /// </summary>
-        /// <param name="value">要转换的弧度向量</param>
-        /// <returns>转换后的度数向量</returns>
-        public static Vector3D<float> RadianToDegree(this Vector3D<float> value)
-        {
-            return value * 180.0f / MathF.PI;
-        }
-
-        /// <summary>
-        /// 将度数转换为弧度
-        /// </summary>
-        /// <param name="value">要转换的度数向量</param>
-        /// <returns>转换后的弧度向量</returns>
-        public static Vector3D<float> DegreeToRadian(this Vector3D<float> value)
-        {
-            return value * MathF.PI / 180.0f;
-        }
-
-        /// <summary>
         /// 将四元数转换为欧拉角
         /// </summary>
         /// <param name="rotation">要转换的四元数</param>

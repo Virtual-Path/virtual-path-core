@@ -332,26 +332,5 @@ namespace VirtualPathCore.Helpers
         EnsureTangents(vertices);
         indices = idxList.ToArray();
     }
-
-    /// <summary>
-    /// 获取一个平面的顶点和索引数据
-    /// </summary>
-    /// <param name="vertices">输出的顶点数组</param>
-    /// <param name="indices">输出的索引数组</param>
-    public static void GetCanvas(out Vertex[] vertices, out uint[] indices)
-        {
-            vertices =
-            [
-                new(new(-1.0f, 1.0f, 0.0f), new(0.0f, 0.0f, 1.0f), texCoord: new(0.0f, 1.0f)),
-                new(new(-1.0f, -1.0f, 0.0f), new(0.0f, 0.0f, 1.0f), texCoord: new(0.0f, 0.0f)),
-                new(new(1.0f, -1.0f, 0.0f), new(0.0f, 0.0f, 1.0f), texCoord: new(1.0f, 0.0f)),
-                new(new(1.0f, -1.0f, 0.0f), new(0.0f, 0.0f, 1.0f), texCoord: new(1.0f, 0.0f)),
-                new(new(1.0f, 1.0f, 0.0f), new(0.0f, 0.0f, 1.0f), texCoord: new(1.0f, 1.0f)),
-                new(new(-1.0f, 1.0f, 0.0f), new(0.0f, 0.0f, 1.0f), texCoord: new(0.0f, 1.0f))
-            ];
-
-            EnsureTangents(vertices);
-            indices = vertices.Select((a, b) => (uint)b).ToArray();
-        }
     }
 }

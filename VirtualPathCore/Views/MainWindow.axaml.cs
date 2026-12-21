@@ -59,7 +59,7 @@ namespace VirtualPathCore.Views
             };
             Opened += (_, _) =>
             {
-                ApplyResponsiveLayout(initial: true);
+                ApplyResponsiveLayout();
                 UpdateTitleBarInsets();
             };
             DataContextChanged += OnDataContextChanged;
@@ -223,10 +223,10 @@ namespace VirtualPathCore.Views
                 _lastNormalWidth = Bounds.Width;
                 _lastNormalHeight = Bounds.Height;
             }
-            if (e.WidthChanged) ApplyResponsiveLayout(initial: false);
+            if (e.WidthChanged) ApplyResponsiveLayout();
         }
 
-        private void ApplyResponsiveLayout(bool initial)
+        private void ApplyResponsiveLayout()
         {
             double width = Bounds.Width > 0 ? Bounds.Width : 1280;
             bool compact = width < 1080;
