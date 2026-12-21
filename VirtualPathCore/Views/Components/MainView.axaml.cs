@@ -1,9 +1,11 @@
 ﻿using System;
 using System.Collections.Generic;
 using System.ComponentModel;
+using System.Diagnostics;
 using Avalonia.Controls;
 using Avalonia.Input;
 using Avalonia.Layout;
+using Avalonia.Threading;
 using Silk.NET.Maths;
 using VirtualPathCore.Contracts.Services;
 using VirtualPathCore.Helpers;
@@ -28,6 +30,11 @@ public partial class MainView : UserControl
     private int _pressClickCount;
     private long _lastHoverTick;
     private GizmoDragState? _gizmoDrag;
+
+    private readonly Stopwatch _fpsWatch = Stopwatch.StartNew();
+    private int _fpsFrames;
+    private double _fps;
+    private DispatcherTimer? _statsTimer;
 
     public bool IsRendererReady { get; private set; }
     public Action? RendererReady;
@@ -64,7 +71,14 @@ public partial class MainView : UserControl
         glRenderer1.OnLoad += OnRendererLoaded;
         glRenderer1.OnUnload += () => (_drawingService1 as SimpleDrawingService)?.Unload();
         glRenderer1.OnUpdate += d => _drawingService1.Update(d);
-        glRenderer1.OnRender += d => _drawingService1.Render(d);
+        glRenderer1.OnRender += d =>
+        {
+            _drawingService1.Render(d);
+            _fpsFrames++;
+        };
+
+        AttachedToVisualTree += (_, _) => StartStatsTimer();
+        DetachedFromVisualTree += (_, _) => StopStatsTimer();
 
         glRenderer1.OnMouseDown += (x, y) => { if (_drawingService1 is SimpleDrawingService s) s.OnMouseDown(x, y); };
         glRenderer1.OnMouseUp += () => { if (_drawingService1 is SimpleDrawingService s) s.OnMouseUp(); };
@@ -176,6 +190,40 @@ public partial class MainView : UserControl
         Grid.SetColumn(label, column);
         label.VerticalAlignment = vertical;
         label.HorizontalAlignment = horizontal;
+    }
+
+    private void StartStatsTimer()
+    {
+        if (_statsTimer == null)
+        {
+            _statsTimer = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(400) };
+            _statsTimer.Tick += (_, _) => UpdateRenderStats();
+        }
+        _fpsWatch.Restart();
+        _fpsFrames = 0;
+        _statsTimer.Start();
+        UpdateRenderStats();
+    }
+
+    private void StopStatsTimer() => _statsTimer?.Stop();
+
+    /// <summary>Refresh the viewport render stats overlay (FPS, draw calls, scene counts).</summary>
+    private void UpdateRenderStats()
+    {
+        if (_viewModel == null) return;
+
+        double elapsed = _fpsWatch.Elapsed.TotalSeconds;
+        if (elapsed >= 0.25)
+        {
+            _fps = _fpsFrames / elapsed;
+            _fpsFrames = 0;
+            _fpsWatch.Restart();
+        }
+
+        var sceneStats = SceneStatistics.Compute(_viewModel.SceneObjects);
+        int drawCalls = DrawingService?.LastFrameDrawCalls ?? 0;
+        _viewModel.RenderStatsText = RenderStatsFormatter.Format(
+            _fps, drawCalls, sceneStats, key => LocalizationService.Instance[key]);
     }
 
     private void OnFrameRequested(Silk.NET.Maths.Vector3D<float> target)

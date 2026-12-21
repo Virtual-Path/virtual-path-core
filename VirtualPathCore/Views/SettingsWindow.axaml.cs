@@ -40,6 +40,7 @@ public partial class SettingsWindow : Window
         MsaaCombo.SelectedIndex = index >= 0 ? index : 2;
 
         ShowGridCheckBox.IsChecked = App.SettingsService.GetShowGrid();
+        ShowStatsCheckBox.IsChecked = App.SettingsService.GetShowRenderStats();
 
         FovBox.Value = App.SettingsService.GetDefaultFov();
 
@@ -72,14 +73,15 @@ public partial class SettingsWindow : Window
         string theme = ThemeValues[Math.Clamp(ThemeCombo.SelectedIndex, 0, ThemeValues.Length - 1)];
         int msaa = MsaaCombo.SelectedIndex >= 0 ? MsaaOptions[Math.Min(MsaaCombo.SelectedIndex, MsaaOptions.Length - 1)] : 4;
         bool showGrid = ShowGridCheckBox.IsChecked == true;
+        bool showStats = ShowStatsCheckBox.IsChecked == true;
         int autoSave = AutoSaveOptions[Math.Clamp(AutoSaveCombo.SelectedIndex, 0, AutoSaveOptions.Length - 1)];
         FovBox.CommitEdit();
         float fov = SettingsService.ClampFov(FovBox.Value);
 
-        App.SettingsService.SaveGeneral(language, msaa, showGrid, theme, autoSave, fov);
+        App.SettingsService.SaveGeneral(language, msaa, showGrid, theme, autoSave, fov, showStats);
         LocalizationService.Instance.SetLanguage(language, persist: false);
         ThemeService.Instance.SetTheme(theme, persist: false);
-        ApplyToViewModel(msaa, showGrid, fov);
+        ApplyToViewModel(msaa, showGrid, fov, showStats);
         Close();
     }
 
@@ -88,7 +90,7 @@ public partial class SettingsWindow : Window
         App.SettingsService.ResetAll();
         LocalizationService.Instance.SetLanguage("en-US", persist: false);
         ThemeService.Instance.SetTheme("System", persist: false);
-        ApplyToViewModel(App.SettingsService.GetMsaaSamples(), App.SettingsService.GetShowGrid(), App.SettingsService.GetDefaultFov());
+        ApplyToViewModel(App.SettingsService.GetMsaaSamples(), App.SettingsService.GetShowGrid(), App.SettingsService.GetDefaultFov(), App.SettingsService.GetShowRenderStats());
         PopulateOptions();
         if (DataContext is MainViewModel vm)
             vm.AutoSaveSeconds = App.SettingsService.GetAutoSaveSeconds();
@@ -96,13 +98,14 @@ public partial class SettingsWindow : Window
         FooterStatus.IsVisible = true;
     }
 
-    private static void ApplyToViewModel(int msaa, bool showGrid, float fov)
+    private static void ApplyToViewModel(int msaa, bool showGrid, float fov, bool showStats)
     {
         if (CurrentMainViewModel() is { } vm)
         {
             vm.MsaaSamples = msaa;
             vm.ShowGrid = showGrid;
             vm.DefaultFov = fov;
+            vm.ShowRenderStats = showStats;
         }
     }
 

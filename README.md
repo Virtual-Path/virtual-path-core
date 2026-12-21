@@ -88,7 +88,7 @@ The editor is designed with an Apple-inspired neutral graphite interface, suppor
 
 | Area | Highlights |
 | --- | --- |
-| **PBR 3D Viewport** | Cook-Torrance metallic-roughness pipeline, real-time depth-buffer capture, MSAA 1×–16×, multi-viewport (Perspective + Top / Front / Right), grid and axis indicator |
+| **PBR 3D Viewport** | Cook-Torrance metallic-roughness pipeline, real-time depth-buffer capture, MSAA 1×–16×, multi-viewport (Perspective + Top / Front / Right), grid and axis indicator, toggleable render stats overlay (FPS / frame time, draw calls, visible objects, triangles, vertices) |
 | **Viewport Interaction** | CPU ray-triangle picking, hover outline, blue selection bounding box, double-click to frame, interactive Move / Rotate / Scale gizmo drag (`1` `2` `3`) with plane handles (XY / XZ / YZ), snapping (0.25 units · 15° · 0.1, toggle or hold `Ctrl`), World / Local orientation (`X`) and always-on-top gizmo rendering, single-step undo per drag |
 | **Procedural Industrial Scenes** | 6 detailed scene types built from chamfered meshes, lathes, tubes and extrusions — conveyor line with vision gantry, robot arm, safety fences, control cabinet, stack lights, ribbed steel bins, slatted pallets with taped cartons, machined parts, granite surface plate, V-block, dial indicator, inspection light bar |
 | **Virtual Camera** | Desktop window + headless `VirtualPathCore.CameraBridge`: `/cam1` MJPEG stream, `/cam1/depth` (16-bit PNG, millimetres), `/cam1/rgb` (JPEG), `/cam1/intrinsics` (JSON) |
@@ -210,7 +210,7 @@ flowchart TB
 | MVVM | CommunityToolkit.Mvvm 8.4 source generators |
 | Imaging | StbImageSharp, ImageSharp-free PNG16 writer and JPEG encoder |
 | Model I/O | Custom glTF 2.0 / GLB importer and exporter, `.vpproj` JSON project format |
-| Tests | xUnit — geometry, project round-trips, picking, animation, scene generator (112 tests) |
+| Tests | xUnit — geometry, project round-trips, picking, animation, scene generator (117 tests) |
 
 ---
 
@@ -283,6 +283,7 @@ All preferences are stored in `%APPDATA%\VirtualPathCore\settings.json`:
 | Default MSAA | 1×, 2×, 4×, 8×, 16× | Applied immediately |
 | Default camera FOV | 20°–90° (default 45°) | Applied immediately and used when the viewport camera is created; scene presets can override it |
 | Show grid on startup | On / Off | Restored on next launch |
+| Show render stats overlay | On / Off (default On) | Viewport overlay with FPS, frame time, draw calls, objects, triangles and vertices |
 | Auto-save | Off, 30 s, 1 min, 5 min | Writes `%APPDATA%\VirtualPathCore\autosave.vpproj` |
 | Window layout | position, size, maximize, panes | Restored on launch; **Window → Reset Window Layout** resets it |
 | Recent projects | last 10 projects | Opens from the empty inspector |
@@ -314,7 +315,7 @@ Virtual-Path-Core/
     │   └── Views/                     # MainWindow, dialogs, About, StartupWindow
     ├── VirtualPathCore.Desktop/       # Desktop host executable (Avalonia)
     ├── VirtualPathCore.CameraBridge/  # Headless MJPEG server + batch dataset export
-    ├── VirtualPathCore.Tests/         # xUnit regression tests (112 tests)
+    ├── VirtualPathCore.Tests/         # xUnit regression tests (117 tests)
     └── VirtualPathCore.sln
 ```
 
@@ -367,7 +368,7 @@ Contributions are welcome! Please read [CONTRIBUTING.md](CONTRIBUTING.md) first:
 
 1. Fork the repository and create a feature branch.
 2. Follow the existing MVVM, service and XAML styling conventions; add new strings to both language dictionaries.
-3. Verify with `dotnet build VirtualPathCore.sln` and `dotnet test VirtualPathCore.sln` (112 tests).
+3. Verify with `dotnet build VirtualPathCore.sln` and `dotnet test VirtualPathCore.sln` (117 tests).
 4. Open a pull request using the PR template, attaching before/after screenshots for UI work.
 
 By participating you agree to our [Code of Conduct](CODE_OF_CONDUCT.md). For security issues, please follow [SECURITY.md](SECURITY.md) and report privately — never in a public issue.

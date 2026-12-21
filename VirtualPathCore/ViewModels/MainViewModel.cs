@@ -110,6 +110,13 @@ public partial class MainViewModel : ViewModelBase
     [ObservableProperty]
     private float _defaultFov = App.SettingsService?.GetDefaultFov() ?? SettingsService.DefaultFovValue;
 
+    /// <summary>Show the viewport render stats overlay (FPS, draw calls, triangles, vertices).</summary>
+    [ObservableProperty]
+    private bool _showRenderStats = App.SettingsService?.GetShowRenderStats() ?? true;
+
+    [ObservableProperty]
+    private string _renderStatsText = "";
+
     public int[] MsaaOptions { get; } = { 1, 2, 4, 8, 16 };
 
     public bool HasSelectedObject => SelectedObject != null;
@@ -341,6 +348,11 @@ public partial class MainViewModel : ViewModelBase
             return;
         }
         App.SettingsService?.SetDefaultFov(clamped);
+    }
+
+    partial void OnShowRenderStatsChanged(bool value)
+    {
+        App.SettingsService?.SetShowRenderStats(value);
     }
 
     partial void OnLightIntensityChanged(float value) => ApplyLightChanges();

@@ -128,7 +128,15 @@ public class SettingsService
         Save();
     }
 
-    public void SaveGeneral(string language, int msaaSamples, bool showGrid, string? theme = null, int? autoSaveSeconds = null, float? defaultFov = null)
+    public bool GetShowRenderStats() => _settings.ShowRenderStats;
+
+    public void SetShowRenderStats(bool show)
+    {
+        _settings.ShowRenderStats = show;
+        Save();
+    }
+
+    public void SaveGeneral(string language, int msaaSamples, bool showGrid, string? theme = null, int? autoSaveSeconds = null, float? defaultFov = null, bool? showRenderStats = null)
     {
         _settings.Language = language == "zh-CN" ? "zh-CN" : "en-US";
         _settings.MsaaSamples = Math.Clamp(msaaSamples, 1, 16);
@@ -139,6 +147,8 @@ public class SettingsService
             _settings.AutoSaveSeconds = Math.Clamp(autoSaveSeconds.Value, 0, 3600);
         if (defaultFov.HasValue)
             _settings.DefaultFov = ClampFov(defaultFov.Value);
+        if (showRenderStats.HasValue)
+            _settings.ShowRenderStats = showRenderStats.Value;
         Save();
     }
 
@@ -187,6 +197,7 @@ public class AppSettings
     public string Theme { get; set; } = "System";
     public int AutoSaveSeconds { get; set; } = 0;
     public float DefaultFov { get; set; } = 45f;
+    public bool ShowRenderStats { get; set; } = true;
 
     public bool HasWindowLayout { get; set; }
     public double? WindowX { get; set; }

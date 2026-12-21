@@ -190,6 +190,12 @@
     <x:String x:Key="StMsaa">默认抗锯齿 MSAA</x:String>
     <x:String x:Key="StShowGrid">启动时显示网格</x:String>
     <x:String x:Key="StDefaultFov">默认相机视场角（FOV）</x:String>
+    <x:String x:Key="StShowStats">显示渲染统计浮层</x:String>
+    <x:String x:Key="StatsIdle">空闲</x:String>
+    <x:String x:Key="StatsDraws">绘制</x:String>
+    <x:String x:Key="StatsTris">三角形</x:String>
+    <x:String x:Key="StatsVerts">顶点</x:String>
+    <x:String x:Key="StatsObjects">对象</x:String>
     <x:String x:Key="StStorageHeader">存储</x:String>
     <x:String x:Key="StSettingsPath">设置文件</x:String>
     <x:String x:Key="StSave">保存</x:String>

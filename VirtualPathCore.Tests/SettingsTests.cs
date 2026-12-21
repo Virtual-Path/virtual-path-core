@@ -10,6 +10,12 @@ public class SettingsTests
         Assert.Equal(45f, new AppSettings().DefaultFov);
     }
 
+    [Fact]
+    public void AppSettings_ShowRenderStats_IsEnabledByDefault()
+    {
+        Assert.True(new AppSettings().ShowRenderStats);
+    }
+
     [Theory]
     [InlineData(45f, 45f)]
     [InlineData(20f, 20f)]
