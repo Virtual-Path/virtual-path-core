@@ -89,7 +89,7 @@ The editor is designed with an Apple-inspired neutral graphite interface, suppor
 | Area | Highlights |
 | --- | --- |
 | **PBR 3D Viewport** | Cook-Torrance metallic-roughness pipeline, real-time depth-buffer capture, MSAA 1×–16×, multi-viewport (Perspective + Top / Front / Right), grid and axis indicator |
-| **Viewport Interaction** | CPU ray-triangle picking, hover outline, blue selection bounding box, double-click to frame, interactive Move / Rotate / Scale gizmo drag (`1` `2` `3`), single-step undo per drag |
+| **Viewport Interaction** | CPU ray-triangle picking, hover outline, blue selection bounding box, double-click to frame, interactive Move / Rotate / Scale gizmo drag (`1` `2` `3`) with plane handles (XY / XZ / YZ), snapping (0.25 units · 15° · 0.1, toggle or hold `Ctrl`), World / Local orientation (`X`) and always-on-top gizmo rendering, single-step undo per drag |
 | **Procedural Industrial Scenes** | 6 detailed scene types built from chamfered meshes, lathes, tubes and extrusions — conveyor line with vision gantry, robot arm, safety fences, control cabinet, stack lights, ribbed steel bins, slatted pallets with taped cartons, machined parts, granite surface plate, V-block, dial indicator, inspection light bar |
 | **Virtual Camera** | Desktop window + headless `VirtualPathCore.CameraBridge`: `/cam1` MJPEG stream, `/cam1/depth` (16-bit PNG, millimetres), `/cam1/rgb` (JPEG), `/cam1/intrinsics` (JSON) |
 | **Vision Dataset Export** | `depth.png`, `rgb.png`, `intrinsics.json`, `instances.json`, `manifest.json`, `pointcloud.ply` ready for `virtual-path-vision`; CameraBridge supports `--scene`, `--seed`, `--workpieces`, `--no-defects` and batch `--export-vision --variants N` |
@@ -256,8 +256,10 @@ dotnet publish VirtualPath-EngineClient/VirtualPathCore.Desktop -c Release -r wi
 | **Right-drag** | Pan camera |
 | **Click object** | Select in viewport (hover outline + selection bounds) |
 | **Double-click object** | Frame object |
-| **Drag gizmo handles** | Move / Rotate / Scale selected object |
+| **Drag gizmo handles** | Move / Rotate / Scale selected object; drag the small squares to move in a plane (XY / XZ / YZ) |
 | **`1` / `2` / `3`** | Switch gizmo mode: Move / Rotate / Scale |
+| **`X`** | Toggle gizmo orientation: World / Local |
+| **Hold `Ctrl` while dragging** | Snap to increments: 0.25 units · 15° · 0.1 (or toggle **Snap** in the toolbar) |
 | **`F`** | Frame selected object |
 | **`Esc` / click empty space** | Clear selection; clears the scene-tree search when the search box is focused |
 | **`Delete`** | Delete selected object(s) |

@@ -33,6 +33,7 @@ public class SceneService
         }
     }
     public GizmoMode GizmoMode { get; set; } = GizmoMode.Translate;
+    public GizmoSpace GizmoSpace { get; set; } = GizmoSpace.World;
     public AnimationService? Animation { get; set; }
 
     /// <summary>Raised when the scene contents or an object property changes.</summary>

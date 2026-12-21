@@ -59,6 +59,9 @@ namespace VirtualPathCore.Services
         private Mesh? _gizmoMeshScaleX;
         private Mesh? _gizmoMeshScaleY;
         private Mesh? _gizmoMeshScaleZ;
+        private Mesh? _gizmoMeshPlaneXY;
+        private Mesh? _gizmoMeshPlaneXZ;
+        private Mesh? _gizmoMeshPlaneYZ;
 
         private readonly Dictionary<string, Texture> _textureCache = new(StringComparer.OrdinalIgnoreCase);
 
@@ -407,6 +410,32 @@ namespace VirtualPathCore.Services
             _gizmoMeshScaleX = CreateSimpleMesh(vertsScaleX.ToArray(), idxScaleX.ToArray(), _gizmoAttribCache);
             _gizmoMeshScaleY = CreateSimpleMesh(vertsScaleY.ToArray(), idxScaleY.ToArray(), _gizmoAttribCache);
             _gizmoMeshScaleZ = CreateSimpleMesh(vertsScaleZ.ToArray(), idxScaleZ.ToArray(), _gizmoAttribCache);
+
+            // Plane handles for translate mode. White vertices so the GizmoColor
+            // uniform alone decides the colour: XY → Z blue, XZ → Y green, YZ → X red.
+            float p0 = GizmoMath.PlaneInner, p1 = GizmoMath.PlaneOuter;
+            var white = new Vector4D<float>(1, 1, 1, 1);
+            _gizmoMeshPlaneXY = CreateSimpleMesh(new[]
+            {
+                new Vertex(new Vector3D<float>(p0, p0, 0), color: white),
+                new Vertex(new Vector3D<float>(p1, p0, 0), color: white),
+                new Vertex(new Vector3D<float>(p1, p1, 0), color: white),
+                new Vertex(new Vector3D<float>(p0, p1, 0), color: white),
+            }, new uint[] { 0, 1, 2, 3 }, _gizmoAttribCache);
+            _gizmoMeshPlaneXZ = CreateSimpleMesh(new[]
+            {
+                new Vertex(new Vector3D<float>(p0, 0, p0), color: white),
+                new Vertex(new Vector3D<float>(p1, 0, p0), color: white),
+                new Vertex(new Vector3D<float>(p1, 0, p1), color: white),
+                new Vertex(new Vector3D<float>(p0, 0, p1), color: white),
+            }, new uint[] { 0, 1, 2, 3 }, _gizmoAttribCache);
+            _gizmoMeshPlaneYZ = CreateSimpleMesh(new[]
+            {
+                new Vertex(new Vector3D<float>(0, p0, p0), color: white),
+                new Vertex(new Vector3D<float>(0, p1, p0), color: white),
+                new Vertex(new Vector3D<float>(0, p1, p1), color: white),
+                new Vertex(new Vector3D<float>(0, p0, p1), color: white),
+            }, new uint[] { 0, 1, 2, 3 }, _gizmoAttribCache);
         }
 
         private void BuildAxisMesh()
@@ -911,6 +940,10 @@ namespace VirtualPathCore.Services
             _gizmoMeshScaleX?.Dispose();
             _gizmoMeshScaleY?.Dispose();
             _gizmoMeshScaleZ?.Dispose();
+            _gizmoMeshPlaneXY?.Dispose();
+            _gizmoMeshPlaneXZ?.Dispose();
+            _gizmoMeshPlaneYZ?.Dispose();
+            _gizmoMeshPlaneXY = _gizmoMeshPlaneXZ = _gizmoMeshPlaneYZ = null;
             _selectionBoxMesh?.Dispose();
             _selectionBoxMesh = null;
 
@@ -933,61 +966,80 @@ namespace VirtualPathCore.Services
             float dist = Vector3D.Distance(cam.Position, pos);
             float scale = dist * 0.15f;
 
+            var gizmoMode = sceneService.GizmoMode;
+            // Local space (and the scale gizmo, which always scales local axes) rotates
+            // the gizmo with the object; world space keeps it aligned to global axes.
+            var orientation = sceneService.GizmoSpace == GizmoSpace.Local || gizmoMode == GizmoMode.Scale
+                ? GizmoMath.GetRotationMatrix(world)
+                : Matrix4X4<float>.Identity;
+            Matrix4X4<float> m = Matrix4X4.CreateScale(scale, scale, scale) * orientation * Matrix4X4.CreateTranslation(pos);
+
             gizmoPipeline!.Bind();
             gizmoPipeline.SetUniform("View", cam.View);
             gizmoPipeline.SetUniform("Projection", cam.Projection);
+            gizmoPipeline.SetUniform("Model", m);
 
-            var gizmoMode = sceneService.GizmoMode;
+            // Gizmos are an overlay: draw them on top of the mesh so the arrows and
+            // plane handles stay visible when the selected object encloses its origin.
+            // Bind() enables depth testing, so disable it after binding the pipeline.
+            gl.Disable(GLEnum.DepthTest);
 
             if (gizmoMode == GizmoMode.Translate)
             {
                 if (_gizmoMeshTranslateX != null)
                 {
-                    Matrix4X4<float> mX = Matrix4X4.CreateScale(scale, scale, scale) * Matrix4X4.CreateTranslation(pos);
-                    gizmoPipeline.SetUniform("Model", mX);
                     gizmoPipeline.SetUniform("GizmoColor", new Vector4D<float>(1, 0, 0, 1));
                     // GL_LINES: the translate arrows are segment pairs, not triangles.
-                _gizmoMeshTranslateX.Draw(GLEnum.Lines);
+                    _gizmoMeshTranslateX.Draw(GLEnum.Lines);
                 }
 
                 if (_gizmoMeshTranslateY != null)
                 {
-                    Matrix4X4<float> mY = Matrix4X4.CreateScale(scale, scale, scale) * Matrix4X4.CreateTranslation(pos);
-                    gizmoPipeline.SetUniform("Model", mY);
                     gizmoPipeline.SetUniform("GizmoColor", new Vector4D<float>(0, 1, 0, 1));
                     _gizmoMeshTranslateY.Draw(GLEnum.Lines);
                 }
 
                 if (_gizmoMeshTranslateZ != null)
                 {
-                    Matrix4X4<float> mZ = Matrix4X4.CreateScale(scale, scale, scale) * Matrix4X4.CreateTranslation(pos);
-                    gizmoPipeline.SetUniform("Model", mZ);
                     gizmoPipeline.SetUniform("GizmoColor", new Vector4D<float>(0, 0, 1, 1));
                     _gizmoMeshTranslateZ.Draw(GLEnum.Lines);
+                }
+
+                // Plane handles: XY (blue, normal Z), XZ (green, normal Y), YZ (red, normal X).
+                if (_gizmoMeshPlaneXY != null)
+                {
+                    gizmoPipeline.SetUniform("GizmoColor", new Vector4D<float>(0, 0, 1, 1));
+                    _gizmoMeshPlaneXY.Draw(GLEnum.LineLoop);
+                }
+
+                if (_gizmoMeshPlaneXZ != null)
+                {
+                    gizmoPipeline.SetUniform("GizmoColor", new Vector4D<float>(0, 1, 0, 1));
+                    _gizmoMeshPlaneXZ.Draw(GLEnum.LineLoop);
+                }
+
+                if (_gizmoMeshPlaneYZ != null)
+                {
+                    gizmoPipeline.SetUniform("GizmoColor", new Vector4D<float>(1, 0, 0, 1));
+                    _gizmoMeshPlaneYZ.Draw(GLEnum.LineLoop);
                 }
             }
             else if (gizmoMode == GizmoMode.Rotate)
             {
                 if (_gizmoMeshRotateX != null)
                 {
-                    Matrix4X4<float> mX = Matrix4X4.CreateScale(scale, scale, scale) * Matrix4X4.CreateTranslation(pos);
-                    gizmoPipeline.SetUniform("Model", mX);
                     gizmoPipeline.SetUniform("GizmoColor", new Vector4D<float>(1, 0, 0, 1));
                     _gizmoMeshRotateX.Draw(GLEnum.LineLoop);
                 }
 
                 if (_gizmoMeshRotateY != null)
                 {
-                    Matrix4X4<float> mY = Matrix4X4.CreateScale(scale, scale, scale) * Matrix4X4.CreateTranslation(pos);
-                    gizmoPipeline.SetUniform("Model", mY);
                     gizmoPipeline.SetUniform("GizmoColor", new Vector4D<float>(0, 1, 0, 1));
                     _gizmoMeshRotateY.Draw(GLEnum.LineLoop);
                 }
 
                 if (_gizmoMeshRotateZ != null)
                 {
-                    Matrix4X4<float> mZ = Matrix4X4.CreateScale(scale, scale, scale) * Matrix4X4.CreateTranslation(pos);
-                    gizmoPipeline.SetUniform("Model", mZ);
                     gizmoPipeline.SetUniform("GizmoColor", new Vector4D<float>(0, 0, 1, 1));
                     _gizmoMeshRotateZ.Draw(GLEnum.LineLoop);
                 }
@@ -996,32 +1048,27 @@ namespace VirtualPathCore.Services
             {
                 if (_gizmoMeshScaleX != null)
                 {
-                    Matrix4X4<float> mX = Matrix4X4.CreateScale(scale, scale, scale) * Matrix4X4.CreateTranslation(pos);
-                    gizmoPipeline.SetUniform("Model", mX);
                     gizmoPipeline.SetUniform("GizmoColor", new Vector4D<float>(1, 0, 0, 1));
                     // GL_LINES: the scale handles are a shaft segment plus a wireframe cube
-                // whose corners are stored in edge order.
-                _gizmoMeshScaleX.Draw(GLEnum.Lines);
+                    // whose corners are stored in edge order.
+                    _gizmoMeshScaleX.Draw(GLEnum.Lines);
                 }
 
                 if (_gizmoMeshScaleY != null)
                 {
-                    Matrix4X4<float> mY = Matrix4X4.CreateScale(scale, scale, scale) * Matrix4X4.CreateTranslation(pos);
-                    gizmoPipeline.SetUniform("Model", mY);
                     gizmoPipeline.SetUniform("GizmoColor", new Vector4D<float>(0, 1, 0, 1));
                     _gizmoMeshScaleY.Draw(GLEnum.Lines);
                 }
 
                 if (_gizmoMeshScaleZ != null)
                 {
-                    Matrix4X4<float> mZ = Matrix4X4.CreateScale(scale, scale, scale) * Matrix4X4.CreateTranslation(pos);
-                    gizmoPipeline.SetUniform("Model", mZ);
                     gizmoPipeline.SetUniform("GizmoColor", new Vector4D<float>(0, 0, 1, 1));
                     _gizmoMeshScaleZ.Draw(GLEnum.Lines);
                 }
             }
 
             gizmoPipeline.Unbind();
+            gl.Enable(GLEnum.DepthTest);
         }
 
         private bool _orbitSuspended;

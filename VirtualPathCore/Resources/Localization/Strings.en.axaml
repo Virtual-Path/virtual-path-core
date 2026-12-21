@@ -69,6 +69,12 @@
     <x:String x:Key="TipMove">Translate gizmo (1)</x:String>
     <x:String x:Key="TipRotate">Rotate gizmo (2)</x:String>
     <x:String x:Key="TipScale">Scale gizmo (3)</x:String>
+    <x:String x:Key="ToolGizmoSpace">Gizmo space</x:String>
+    <x:String x:Key="GizmoSpaceWorld">World</x:String>
+    <x:String x:Key="GizmoSpaceLocal">Local</x:String>
+    <x:String x:Key="TipGizmoSpace">Toggle gizmo orientation: World / Local (X)</x:String>
+    <x:String x:Key="ToolSnap">Snap</x:String>
+    <x:String x:Key="TipSnap">Snap to increments: 0.25 units · 15° · 0.1 (hold Ctrl while dragging)</x:String>
     <x:String x:Key="TipFrame">Frame selected object (F)</x:String>
     <x:String x:Key="TipReset">Reset camera</x:String>
     <x:String x:Key="TipTop">Toggle top orthographic viewport</x:String>

@@ -133,9 +133,17 @@ public partial class MainViewModel : ViewModelBase
     [ObservableProperty]
     private bool _showRightView;
 
-    // Gizmo mode
+    // Gizmo mode / orientation / snapping
     [ObservableProperty]
     private GizmoMode _gizmoMode = GizmoMode.Translate;
+
+    [ObservableProperty]
+    private GizmoSpace _gizmoSpace = GizmoSpace.World;
+
+    [ObservableProperty]
+    private bool _gizmoSnapEnabled;
+
+    public string GizmoSpaceLabel => L[GizmoSpace == GizmoSpace.World ? "GizmoSpaceWorld" : "GizmoSpaceLocal"];
 
     // Scene tree search
     [ObservableProperty]
@@ -284,6 +292,7 @@ public partial class MainViewModel : ViewModelBase
     private void OnLanguageChanged()
     {
         OnPropertyChanged(nameof(Title));
+        OnPropertyChanged(nameof(GizmoSpaceLabel));
     }
 
     private void OnSceneChanged()
@@ -768,6 +777,20 @@ public partial class MainViewModel : ViewModelBase
         OnPropertyChanged(nameof(IsMoveMode));
         OnPropertyChanged(nameof(IsRotateMode));
         OnPropertyChanged(nameof(IsScaleMode));
+        _sceneService.Invalidate();
+    }
+
+    partial void OnGizmoSpaceChanged(GizmoSpace value)
+    {
+        _sceneService.GizmoSpace = value;
+        OnPropertyChanged(nameof(GizmoSpaceLabel));
+        _sceneService.Invalidate();
+    }
+
+    [RelayCommand]
+    private void ToggleGizmoSpace()
+    {
+        GizmoSpace = GizmoSpace == GizmoSpace.World ? GizmoSpace.Local : GizmoSpace.World;
     }
 
     partial void OnAnimationTimeChanged(double value)
@@ -1315,4 +1338,10 @@ public enum GizmoMode
     Translate,
     Rotate,
     Scale
+}
+
+public enum GizmoSpace
+{
+    World,
+    Local
 }
