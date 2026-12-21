@@ -329,7 +329,7 @@ Virtual-Path-Core/
 └── VirtualPath-EngineClient/
     ├── VirtualPathCore/               # Engine library (Avalonia + OpenGL ES)
     │   ├── Assets/                    # Logo.png, AppIcon.png / .ico
-    │   ├── Controls/                  # NumericBox, TimelineControl
+    │   ├── Controls/                  # NumericBox, SliderField, TimelineControl (reusable inspector controls)
     │   ├── Contracts/                 # Graphics / drawing abstractions
     │   ├── Graphics/
     │   │   ├── Core/                  # Scene graph, Transform, Camera, Material, Light
@@ -337,14 +337,15 @@ Virtual-Path-Core/
     │   ├── Helpers/                   # MeshFactory, MeshBuilder, LineIcon, converters
     │   ├── Resources/
     │   │   ├── Localization/          # Strings.en.axaml · Strings.zh-CN.axaml
-    │   │   ├── Shaders/               # PBR, Grid, Gizmo, Canvas (GLSL ES 3.0)
+    │   │   ├── Shaders/               # PBR, Grid, Gizmo (GLSL ES 3.0)
     │   │   └── Themes/                # DarkTheme, LightTheme, Icons
     │   ├── Services/                  # Scene, generator, picking, settings, themes, localization, export
     │   ├── ViewModels/                # MainViewModel, SceneObjectViewModel
     │   └── Views/                     # MainWindow, dialogs, About, StartupWindow
+    │       └── Components/            # AppMenu, DialogTitleBar, MainView viewport host
     ├── VirtualPathCore.Desktop/       # Desktop host executable (Avalonia)
     ├── VirtualPathCore.CameraBridge/  # Headless MJPEG server + batch dataset export
-    ├── VirtualPathCore.Tests/         # xUnit regression tests (148 tests)
+    ├── VirtualPathCore.Tests/         # xUnit regression tests (192 tests)
     └── VirtualPathCore.sln
 ```
 

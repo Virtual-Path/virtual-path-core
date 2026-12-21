@@ -1,7 +1,6 @@
 using System;
 using System.Diagnostics;
 using Avalonia.Controls;
-using Avalonia.Input;
 using Avalonia.Interactivity;
 using VirtualPathCore.Services;
 
@@ -25,19 +24,6 @@ public partial class AboutWindow : Window
     private void UpdateVersion()
     {
         VersionText.Text = string.Format(LocalizationService.Instance["AboutVersion"], AppInfo.Version);
-    }
-
-    private void OnTitleBarPressed(object? sender, PointerPressedEventArgs e)
-    {
-        var current = e.Source as Control;
-        while (current != null)
-        {
-            if (current is Button) return;
-            if (current is Border && ReferenceEquals(current, sender)) break;
-            current = current.Parent as Control;
-        }
-        if (e.GetCurrentPoint(this).Properties.IsLeftButtonPressed)
-            BeginMoveDrag(e);
     }
 
     private static void OpenUrl(string url)

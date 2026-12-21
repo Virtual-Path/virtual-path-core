@@ -1,0 +1,36 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:controls="clr-namespace:VirtualPathCore.Controls"
+             x:Class="VirtualPathCore.Controls.SliderField">
+    <UserControl.Styles>
+        <Style Selector="TextBlock.label">
+            <Setter Property="FontSize" Value="11.5"/>
+            <Setter Property="Foreground" Value="{DynamicResource TextSecondaryBrush}"/>
+            <Setter Property="VerticalAlignment" Value="Center"/>
+        </Style>
+        <Style Selector="TextBlock.label.axis">
+            <Setter Property="FontSize" Value="11"/>
+            <Setter Property="FontWeight" Value="Bold"/>
+        </Style>
+        <Style Selector="TextBlock.label.tone-x">
+            <Setter Property="Foreground" Value="{DynamicResource AccentRedBrush}"/>
+        </Style>
+        <Style Selector="TextBlock.label.tone-y">
+            <Setter Property="Foreground" Value="{DynamicResource AccentGreenBrush}"/>
+        </Style>
+        <Style Selector="TextBlock.label.tone-z">
+            <Setter Property="Foreground" Value="{DynamicResource AccentCyanBrush}"/>
+        </Style>
+    </UserControl.Styles>
+
+    <Grid x:Name="RootGrid" ColumnSpacing="8">
+        <Grid.ColumnDefinitions>
+            <ColumnDefinition Width="70"/>
+            <ColumnDefinition Width="*"/>
+            <ColumnDefinition Width="58"/>
+        </Grid.ColumnDefinitions>
+        <TextBlock x:Name="LabelText" Grid.Column="0" Classes="label"/>
+        <Slider x:Name="Slider" Grid.Column="1" VerticalAlignment="Center"/>
+        <controls:NumericBox x:Name="Box" Grid.Column="2"/>
+    </Grid>
+</UserControl>

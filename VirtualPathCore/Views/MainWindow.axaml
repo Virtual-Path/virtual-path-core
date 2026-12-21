@@ -514,17 +514,17 @@
                                                 <helpers:LineIcon Data="{StaticResource IconRefresh}" Width="12" Height="12"/>
                                             </Button>
                                         </Grid>
-                                        <Grid ColumnDefinitions="16,*,68" RowDefinitions="Auto,Auto,Auto" ColumnSpacing="8" RowSpacing="5">
-                                            <TextBlock Grid.Row="0" Grid.Column="0" Text="X" Foreground="{DynamicResource AccentRedBrush}" VerticalAlignment="Center" FontSize="11" FontWeight="Bold"/>
-                                            <Slider Grid.Row="0" Grid.Column="1" Minimum="{Binding $parent[Window].DataContext.PositionMinDisplay}" Maximum="{Binding $parent[Window].DataContext.PositionMaxDisplay}" Value="{Binding PositionXDisplay, Mode=TwoWay}"/>
-                                            <controls:NumericBox Grid.Row="0" Grid.Column="2" Value="{Binding PositionXDisplay, Mode=TwoWay}" Format="0.##" Increment="{Binding $parent[Window].DataContext.LengthIncrement}" Minimum="{Binding $parent[Window].DataContext.PositionMinDisplay}" Maximum="{Binding $parent[Window].DataContext.PositionMaxDisplay}"/>
-                                            <TextBlock Grid.Row="1" Grid.Column="0" Text="Y" Foreground="{DynamicResource AccentGreenBrush}" VerticalAlignment="Center" FontSize="11" FontWeight="Bold"/>
-                                            <Slider Grid.Row="1" Grid.Column="1" Minimum="{Binding $parent[Window].DataContext.PositionMinDisplay}" Maximum="{Binding $parent[Window].DataContext.PositionMaxDisplay}" Value="{Binding PositionYDisplay, Mode=TwoWay}"/>
-                                            <controls:NumericBox Grid.Row="1" Grid.Column="2" Value="{Binding PositionYDisplay, Mode=TwoWay}" Format="0.##" Increment="{Binding $parent[Window].DataContext.LengthIncrement}" Minimum="{Binding $parent[Window].DataContext.PositionMinDisplay}" Maximum="{Binding $parent[Window].DataContext.PositionMaxDisplay}"/>
-                                            <TextBlock Grid.Row="2" Grid.Column="0" Text="Z" Foreground="{DynamicResource AccentCyanBrush}" VerticalAlignment="Center" FontSize="11" FontWeight="Bold"/>
-                                            <Slider Grid.Row="2" Grid.Column="1" Minimum="{Binding $parent[Window].DataContext.PositionMinDisplay}" Maximum="{Binding $parent[Window].DataContext.PositionMaxDisplay}" Value="{Binding PositionZDisplay, Mode=TwoWay}"/>
-                                            <controls:NumericBox Grid.Row="2" Grid.Column="2" Value="{Binding PositionZDisplay, Mode=TwoWay}" Format="0.##" Increment="{Binding $parent[Window].DataContext.LengthIncrement}" Minimum="{Binding $parent[Window].DataContext.PositionMinDisplay}" Maximum="{Binding $parent[Window].DataContext.PositionMaxDisplay}"/>
-                                        </Grid>
+                                        <StackPanel Spacing="5">
+                                            <controls:SliderField Label="X" LabelTone="X" LabelWidth="16" FieldWidth="68" Format="0.##"
+                                                                  Minimum="{Binding $parent[Window].DataContext.PositionMinDisplay}" Maximum="{Binding $parent[Window].DataContext.PositionMaxDisplay}"
+                                                                  Increment="{Binding $parent[Window].DataContext.LengthIncrement}" Value="{Binding PositionXDisplay, Mode=TwoWay}"/>
+                                            <controls:SliderField Label="Y" LabelTone="Y" LabelWidth="16" FieldWidth="68" Format="0.##"
+                                                                  Minimum="{Binding $parent[Window].DataContext.PositionMinDisplay}" Maximum="{Binding $parent[Window].DataContext.PositionMaxDisplay}"
+                                                                  Increment="{Binding $parent[Window].DataContext.LengthIncrement}" Value="{Binding PositionYDisplay, Mode=TwoWay}"/>
+                                            <controls:SliderField Label="Z" LabelTone="Z" LabelWidth="16" FieldWidth="68" Format="0.##"
+                                                                  Minimum="{Binding $parent[Window].DataContext.PositionMinDisplay}" Maximum="{Binding $parent[Window].DataContext.PositionMaxDisplay}"
+                                                                  Increment="{Binding $parent[Window].DataContext.LengthIncrement}" Value="{Binding PositionZDisplay, Mode=TwoWay}"/>
+                                        </StackPanel>
                                     </StackPanel>
                                 </Border>
 
@@ -584,50 +584,35 @@
                                         <TextBlock Text="{Binding $parent[Window].DataContext.ParametricHeader}" Classes="micro-header"/>
 
                                         <!-- Box -->
-                                        <Grid ColumnDefinitions="*,78" RowDefinitions="Auto,Auto,Auto,Auto" ColumnSpacing="8" RowSpacing="5" IsVisible="{Binding IsParametricBox}">
-                                            <TextBlock Grid.Row="0" Grid.Column="0" Text="{DynamicResource ParamBoxX}" Foreground="{DynamicResource TextSecondaryBrush}" FontSize="11.5" VerticalAlignment="Center"/>
-                                            <controls:NumericBox Grid.Row="0" Grid.Column="1" Value="{Binding ParamBoxXDisplay, Mode=TwoWay}" Format="0.###" Increment="{Binding $parent[Window].DataContext.LengthIncrement}"/>
-                                            <TextBlock Grid.Row="1" Grid.Column="0" Text="{DynamicResource ParamBoxY}" Foreground="{DynamicResource TextSecondaryBrush}" FontSize="11.5" VerticalAlignment="Center"/>
-                                            <controls:NumericBox Grid.Row="1" Grid.Column="1" Value="{Binding ParamBoxYDisplay, Mode=TwoWay}" Format="0.###" Increment="{Binding $parent[Window].DataContext.LengthIncrement}"/>
-                                            <TextBlock Grid.Row="2" Grid.Column="0" Text="{DynamicResource ParamBoxZ}" Foreground="{DynamicResource TextSecondaryBrush}" FontSize="11.5" VerticalAlignment="Center"/>
-                                            <controls:NumericBox Grid.Row="2" Grid.Column="1" Value="{Binding ParamBoxZDisplay, Mode=TwoWay}" Format="0.###" Increment="{Binding $parent[Window].DataContext.LengthIncrement}"/>
-                                            <TextBlock Grid.Row="3" Grid.Column="0" Text="{DynamicResource ParamBevel}" Foreground="{DynamicResource TextSecondaryBrush}" FontSize="11.5" VerticalAlignment="Center"/>
-                                            <controls:NumericBox Grid.Row="3" Grid.Column="1" Value="{Binding ParamBevelDisplay, Mode=TwoWay}" Format="0.###" Increment="{Binding $parent[Window].DataContext.LengthIncrement}"/>
-                                        </Grid>
+                                        <StackPanel Spacing="5" IsVisible="{Binding IsParametricBox}">
+                                            <controls:SliderField Label="{DynamicResource ParamBoxX}" ShowSlider="False" StretchLabel="True" FieldWidth="78" Format="0.###" Increment="{Binding $parent[Window].DataContext.LengthIncrement}" Value="{Binding ParamBoxXDisplay, Mode=TwoWay}"/>
+                                            <controls:SliderField Label="{DynamicResource ParamBoxY}" ShowSlider="False" StretchLabel="True" FieldWidth="78" Format="0.###" Increment="{Binding $parent[Window].DataContext.LengthIncrement}" Value="{Binding ParamBoxYDisplay, Mode=TwoWay}"/>
+                                            <controls:SliderField Label="{DynamicResource ParamBoxZ}" ShowSlider="False" StretchLabel="True" FieldWidth="78" Format="0.###" Increment="{Binding $parent[Window].DataContext.LengthIncrement}" Value="{Binding ParamBoxZDisplay, Mode=TwoWay}"/>
+                                            <controls:SliderField Label="{DynamicResource ParamBevel}" ShowSlider="False" StretchLabel="True" FieldWidth="78" Format="0.###" Increment="{Binding $parent[Window].DataContext.LengthIncrement}" Value="{Binding ParamBevelDisplay, Mode=TwoWay}"/>
+                                        </StackPanel>
 
                                         <!-- Cylinder -->
-                                        <Grid ColumnDefinitions="*,78" RowDefinitions="Auto,Auto,Auto,Auto" ColumnSpacing="8" RowSpacing="5" IsVisible="{Binding IsParametricCylinder}">
-                                            <TextBlock Grid.Row="0" Grid.Column="0" Text="{DynamicResource ParamRadius}" Foreground="{DynamicResource TextSecondaryBrush}" FontSize="11.5" VerticalAlignment="Center"/>
-                                            <controls:NumericBox Grid.Row="0" Grid.Column="1" Value="{Binding ParamRadiusDisplay, Mode=TwoWay}" Format="0.###" Increment="{Binding $parent[Window].DataContext.LengthIncrement}"/>
-                                            <TextBlock Grid.Row="1" Grid.Column="0" Text="{DynamicResource ParamHeight}" Foreground="{DynamicResource TextSecondaryBrush}" FontSize="11.5" VerticalAlignment="Center"/>
-                                            <controls:NumericBox Grid.Row="1" Grid.Column="1" Value="{Binding ParamHeightDisplay, Mode=TwoWay}" Format="0.###" Increment="{Binding $parent[Window].DataContext.LengthIncrement}"/>
-                                            <TextBlock Grid.Row="2" Grid.Column="0" Text="{DynamicResource ParamBevel}" Foreground="{DynamicResource TextSecondaryBrush}" FontSize="11.5" VerticalAlignment="Center"/>
-                                            <controls:NumericBox Grid.Row="2" Grid.Column="1" Value="{Binding ParamBevelDisplay, Mode=TwoWay}" Format="0.###" Increment="{Binding $parent[Window].DataContext.LengthIncrement}"/>
-                                            <TextBlock Grid.Row="3" Grid.Column="0" Text="{DynamicResource ParamSegments}" Foreground="{DynamicResource TextSecondaryBrush}" FontSize="11.5" VerticalAlignment="Center"/>
-                                            <controls:NumericBox Grid.Row="3" Grid.Column="1" Value="{Binding ParamSides, Mode=TwoWay}" Format="0" Increment="1" Minimum="8" Maximum="128"/>
-                                        </Grid>
+                                        <StackPanel Spacing="5" IsVisible="{Binding IsParametricCylinder}">
+                                            <controls:SliderField Label="{DynamicResource ParamRadius}" ShowSlider="False" StretchLabel="True" FieldWidth="78" Format="0.###" Increment="{Binding $parent[Window].DataContext.LengthIncrement}" Value="{Binding ParamRadiusDisplay, Mode=TwoWay}"/>
+                                            <controls:SliderField Label="{DynamicResource ParamHeight}" ShowSlider="False" StretchLabel="True" FieldWidth="78" Format="0.###" Increment="{Binding $parent[Window].DataContext.LengthIncrement}" Value="{Binding ParamHeightDisplay, Mode=TwoWay}"/>
+                                            <controls:SliderField Label="{DynamicResource ParamBevel}" ShowSlider="False" StretchLabel="True" FieldWidth="78" Format="0.###" Increment="{Binding $parent[Window].DataContext.LengthIncrement}" Value="{Binding ParamBevelDisplay, Mode=TwoWay}"/>
+                                            <controls:SliderField Label="{DynamicResource ParamSegments}" ShowSlider="False" StretchLabel="True" FieldWidth="78" Format="0" Increment="1" Minimum="8" Maximum="128" Value="{Binding ParamSides, Mode=TwoWay}"/>
+                                        </StackPanel>
 
                                         <!-- Tube -->
-                                        <Grid ColumnDefinitions="*,78" RowDefinitions="Auto,Auto,Auto,Auto" ColumnSpacing="8" RowSpacing="5" IsVisible="{Binding IsParametricTube}">
-                                            <TextBlock Grid.Row="0" Grid.Column="0" Text="{DynamicResource ParamOuterRadius}" Foreground="{DynamicResource TextSecondaryBrush}" FontSize="11.5" VerticalAlignment="Center"/>
-                                            <controls:NumericBox Grid.Row="0" Grid.Column="1" Value="{Binding ParamRadiusDisplay, Mode=TwoWay}" Format="0.###" Increment="{Binding $parent[Window].DataContext.LengthIncrement}"/>
-                                            <TextBlock Grid.Row="1" Grid.Column="0" Text="{DynamicResource ParamInnerRadius}" Foreground="{DynamicResource TextSecondaryBrush}" FontSize="11.5" VerticalAlignment="Center"/>
-                                            <controls:NumericBox Grid.Row="1" Grid.Column="1" Value="{Binding ParamInnerRadiusDisplay, Mode=TwoWay}" Format="0.###" Increment="{Binding $parent[Window].DataContext.LengthIncrement}"/>
-                                            <TextBlock Grid.Row="2" Grid.Column="0" Text="{DynamicResource ParamHeight}" Foreground="{DynamicResource TextSecondaryBrush}" FontSize="11.5" VerticalAlignment="Center"/>
-                                            <controls:NumericBox Grid.Row="2" Grid.Column="1" Value="{Binding ParamHeightDisplay, Mode=TwoWay}" Format="0.###" Increment="{Binding $parent[Window].DataContext.LengthIncrement}"/>
-                                            <TextBlock Grid.Row="3" Grid.Column="0" Text="{DynamicResource ParamSegments}" Foreground="{DynamicResource TextSecondaryBrush}" FontSize="11.5" VerticalAlignment="Center"/>
-                                            <controls:NumericBox Grid.Row="3" Grid.Column="1" Value="{Binding ParamSides, Mode=TwoWay}" Format="0" Increment="1" Minimum="8" Maximum="128"/>
-                                        </Grid>
+                                        <StackPanel Spacing="5" IsVisible="{Binding IsParametricTube}">
+                                            <controls:SliderField Label="{DynamicResource ParamOuterRadius}" ShowSlider="False" StretchLabel="True" FieldWidth="78" Format="0.###" Increment="{Binding $parent[Window].DataContext.LengthIncrement}" Value="{Binding ParamRadiusDisplay, Mode=TwoWay}"/>
+                                            <controls:SliderField Label="{DynamicResource ParamInnerRadius}" ShowSlider="False" StretchLabel="True" FieldWidth="78" Format="0.###" Increment="{Binding $parent[Window].DataContext.LengthIncrement}" Value="{Binding ParamInnerRadiusDisplay, Mode=TwoWay}"/>
+                                            <controls:SliderField Label="{DynamicResource ParamHeight}" ShowSlider="False" StretchLabel="True" FieldWidth="78" Format="0.###" Increment="{Binding $parent[Window].DataContext.LengthIncrement}" Value="{Binding ParamHeightDisplay, Mode=TwoWay}"/>
+                                            <controls:SliderField Label="{DynamicResource ParamSegments}" ShowSlider="False" StretchLabel="True" FieldWidth="78" Format="0" Increment="1" Minimum="8" Maximum="128" Value="{Binding ParamSides, Mode=TwoWay}"/>
+                                        </StackPanel>
 
                                         <!-- Prism -->
-                                        <Grid ColumnDefinitions="*,78" RowDefinitions="Auto,Auto,Auto" ColumnSpacing="8" RowSpacing="5" IsVisible="{Binding IsParametricPrism}">
-                                            <TextBlock Grid.Row="0" Grid.Column="0" Text="{DynamicResource ParamPrismSides}" Foreground="{DynamicResource TextSecondaryBrush}" FontSize="11.5" VerticalAlignment="Center"/>
-                                            <controls:NumericBox Grid.Row="0" Grid.Column="1" Value="{Binding ParamSides, Mode=TwoWay}" Format="0" Increment="1" Minimum="3" Maximum="64"/>
-                                            <TextBlock Grid.Row="1" Grid.Column="0" Text="{DynamicResource ParamCircumRadius}" Foreground="{DynamicResource TextSecondaryBrush}" FontSize="11.5" VerticalAlignment="Center"/>
-                                            <controls:NumericBox Grid.Row="1" Grid.Column="1" Value="{Binding ParamRadiusDisplay, Mode=TwoWay}" Format="0.###" Increment="{Binding $parent[Window].DataContext.LengthIncrement}"/>
-                                            <TextBlock Grid.Row="2" Grid.Column="0" Text="{DynamicResource ParamHeight}" Foreground="{DynamicResource TextSecondaryBrush}" FontSize="11.5" VerticalAlignment="Center"/>
-                                            <controls:NumericBox Grid.Row="2" Grid.Column="1" Value="{Binding ParamHeightDisplay, Mode=TwoWay}" Format="0.###" Increment="{Binding $parent[Window].DataContext.LengthIncrement}"/>
-                                        </Grid>
+                                        <StackPanel Spacing="5" IsVisible="{Binding IsParametricPrism}">
+                                            <controls:SliderField Label="{DynamicResource ParamPrismSides}" ShowSlider="False" StretchLabel="True" FieldWidth="78" Format="0" Increment="1" Minimum="3" Maximum="64" Value="{Binding ParamSides, Mode=TwoWay}"/>
+                                            <controls:SliderField Label="{DynamicResource ParamCircumRadius}" ShowSlider="False" StretchLabel="True" FieldWidth="78" Format="0.###" Increment="{Binding $parent[Window].DataContext.LengthIncrement}" Value="{Binding ParamRadiusDisplay, Mode=TwoWay}"/>
+                                            <controls:SliderField Label="{DynamicResource ParamHeight}" ShowSlider="False" StretchLabel="True" FieldWidth="78" Format="0.###" Increment="{Binding $parent[Window].DataContext.LengthIncrement}" Value="{Binding ParamHeightDisplay, Mode=TwoWay}"/>
+                                        </StackPanel>
                                     </StackPanel>
                                 </Border>
 
@@ -640,17 +625,11 @@
                                                 <helpers:LineIcon Data="{StaticResource IconRotate}" Width="12" Height="12"/>
                                             </Button>
                                         </Grid>
-                                        <Grid ColumnDefinitions="16,*,58" RowDefinitions="Auto,Auto,Auto" ColumnSpacing="8" RowSpacing="5">
-                                            <TextBlock Grid.Row="0" Grid.Column="0" Text="X" Foreground="{DynamicResource AccentRedBrush}" VerticalAlignment="Center" FontSize="11" FontWeight="Bold"/>
-                                            <Slider Grid.Row="0" Grid.Column="1" Minimum="-180" Maximum="180" Value="{Binding RotationX}"/>
-                                            <controls:NumericBox Grid.Row="0" Grid.Column="2" Value="{Binding RotationX, Mode=TwoWay}" Format="0" Suffix="°" Increment="1" Minimum="-360" Maximum="360"/>
-                                            <TextBlock Grid.Row="1" Grid.Column="0" Text="Y" Foreground="{DynamicResource AccentGreenBrush}" VerticalAlignment="Center" FontSize="11" FontWeight="Bold"/>
-                                            <Slider Grid.Row="1" Grid.Column="1" Minimum="-180" Maximum="180" Value="{Binding RotationY}"/>
-                                            <controls:NumericBox Grid.Row="1" Grid.Column="2" Value="{Binding RotationY, Mode=TwoWay}" Format="0" Suffix="°" Increment="1" Minimum="-360" Maximum="360"/>
-                                            <TextBlock Grid.Row="2" Grid.Column="0" Text="Z" Foreground="{DynamicResource AccentCyanBrush}" VerticalAlignment="Center" FontSize="11" FontWeight="Bold"/>
-                                            <Slider Grid.Row="2" Grid.Column="1" Minimum="-180" Maximum="180" Value="{Binding RotationZ}"/>
-                                            <controls:NumericBox Grid.Row="2" Grid.Column="2" Value="{Binding RotationZ, Mode=TwoWay}" Format="0" Suffix="°" Increment="1" Minimum="-360" Maximum="360"/>
-                                        </Grid>
+                                        <StackPanel Spacing="5">
+                                            <controls:SliderField Label="X" LabelTone="X" LabelWidth="16" Minimum="-180" Maximum="180" NumericMinimum="-360" NumericMaximum="360" Format="0" Suffix="°" Increment="1" Value="{Binding RotationX, Mode=TwoWay}"/>
+                                            <controls:SliderField Label="Y" LabelTone="Y" LabelWidth="16" Minimum="-180" Maximum="180" NumericMinimum="-360" NumericMaximum="360" Format="0" Suffix="°" Increment="1" Value="{Binding RotationY, Mode=TwoWay}"/>
+                                            <controls:SliderField Label="Z" LabelTone="Z" LabelWidth="16" Minimum="-180" Maximum="180" NumericMinimum="-360" NumericMaximum="360" Format="0" Suffix="°" Increment="1" Value="{Binding RotationZ, Mode=TwoWay}"/>
+                                        </StackPanel>
                                     </StackPanel>
                                 </Border>
 
@@ -663,17 +642,11 @@
                                                 <helpers:LineIcon Data="{StaticResource IconScale}" Width="12" Height="12"/>
                                             </Button>
                                         </Grid>
-                                        <Grid ColumnDefinitions="16,*,58" RowDefinitions="Auto,Auto,Auto" ColumnSpacing="8" RowSpacing="5">
-                                            <TextBlock Grid.Row="0" Grid.Column="0" Text="X" Foreground="{DynamicResource AccentRedBrush}" VerticalAlignment="Center" FontSize="11" FontWeight="Bold"/>
-                                            <Slider Grid.Row="0" Grid.Column="1" Minimum="0.01" Maximum="100" Value="{Binding ScaleX}"/>
-                                            <controls:NumericBox Grid.Row="0" Grid.Column="2" Value="{Binding ScaleX, Mode=TwoWay}" Format="0.00" Increment="0.1" Minimum="0.01" Maximum="10000"/>
-                                            <TextBlock Grid.Row="1" Grid.Column="0" Text="Y" Foreground="{DynamicResource AccentGreenBrush}" VerticalAlignment="Center" FontSize="11" FontWeight="Bold"/>
-                                            <Slider Grid.Row="1" Grid.Column="1" Minimum="0.01" Maximum="100" Value="{Binding ScaleY}"/>
-                                            <controls:NumericBox Grid.Row="1" Grid.Column="2" Value="{Binding ScaleY, Mode=TwoWay}" Format="0.00" Increment="0.1" Minimum="0.01" Maximum="10000"/>
-                                            <TextBlock Grid.Row="2" Grid.Column="0" Text="Z" Foreground="{DynamicResource AccentCyanBrush}" VerticalAlignment="Center" FontSize="11" FontWeight="Bold"/>
-                                            <Slider Grid.Row="2" Grid.Column="1" Minimum="0.01" Maximum="100" Value="{Binding ScaleZ}"/>
-                                            <controls:NumericBox Grid.Row="2" Grid.Column="2" Value="{Binding ScaleZ, Mode=TwoWay}" Format="0.00" Increment="0.1" Minimum="0.01" Maximum="10000"/>
-                                        </Grid>
+                                        <StackPanel Spacing="5">
+                                            <controls:SliderField Label="X" LabelTone="X" LabelWidth="16" Minimum="0.01" Maximum="100" NumericMinimum="0.01" NumericMaximum="10000" Format="0.00" Increment="0.1" Value="{Binding ScaleX, Mode=TwoWay}"/>
+                                            <controls:SliderField Label="Y" LabelTone="Y" LabelWidth="16" Minimum="0.01" Maximum="100" NumericMinimum="0.01" NumericMaximum="10000" Format="0.00" Increment="0.1" Value="{Binding ScaleY, Mode=TwoWay}"/>
+                                            <controls:SliderField Label="Z" LabelTone="Z" LabelWidth="16" Minimum="0.01" Maximum="100" NumericMinimum="0.01" NumericMaximum="10000" Format="0.00" Increment="0.1" Value="{Binding ScaleZ, Mode=TwoWay}"/>
+                                        </StackPanel>
                                     </StackPanel>
                                 </Border>
 
@@ -681,14 +654,10 @@
                                 <Border Classes="inspector-card">
                                     <StackPanel Spacing="9">
                                         <TextBlock Text="{DynamicResource GroupMaterial}" Classes="micro-header"/>
-                                        <Grid ColumnDefinitions="70,*,58" RowDefinitions="Auto,Auto" ColumnSpacing="8" RowSpacing="5">
-                                            <TextBlock Grid.Row="0" Grid.Column="0" Text="{DynamicResource LabelMetallic}" Foreground="{DynamicResource TextSecondaryBrush}" VerticalAlignment="Center" FontSize="11.5"/>
-                                            <Slider Grid.Row="0" Grid.Column="1" Minimum="0" Maximum="1" Value="{Binding Metallic}"/>
-                                            <controls:NumericBox Grid.Row="0" Grid.Column="2" Value="{Binding Metallic, Mode=TwoWay}" Format="0.00" Increment="0.05" Minimum="0" Maximum="1"/>
-                                            <TextBlock Grid.Row="1" Grid.Column="0" Text="{DynamicResource LabelRoughness}" Foreground="{DynamicResource TextSecondaryBrush}" VerticalAlignment="Center" FontSize="11.5"/>
-                                            <Slider Grid.Row="1" Grid.Column="1" Minimum="0" Maximum="1" Value="{Binding Roughness}"/>
-                                            <controls:NumericBox Grid.Row="1" Grid.Column="2" Value="{Binding Roughness, Mode=TwoWay}" Format="0.00" Increment="0.05" Minimum="0" Maximum="1"/>
-                                        </Grid>
+                                        <StackPanel Spacing="5">
+                                            <controls:SliderField Label="{DynamicResource LabelMetallic}" Minimum="0" Maximum="1" Format="0.00" Increment="0.05" Value="{Binding Metallic, Mode=TwoWay}"/>
+                                            <controls:SliderField Label="{DynamicResource LabelRoughness}" Minimum="0" Maximum="1" Format="0.00" Increment="0.05" Value="{Binding Roughness, Mode=TwoWay}"/>
+                                        </StackPanel>
                                         <WrapPanel>
                                             <Button Classes="swatch" Command="{Binding ApplyMaterialPresetCommand}" CommandParameter="Steel" ToolTip.Tip="{DynamicResource MatSteel}" AutomationProperties.Name="{DynamicResource MatSteel}">
                                                 <Ellipse Width="14" Height="14" Fill="#99A0A8" Stroke="{DynamicResource BorderStrongBrush}" StrokeThickness="1"/>
@@ -756,17 +725,11 @@
                                                 </TextBlock>
                                             </StackPanel>
                                         </Grid>
-                                        <Grid ColumnDefinitions="16,*,58" RowDefinitions="Auto,Auto,Auto" ColumnSpacing="8" RowSpacing="5">
-                                            <TextBlock Grid.Row="0" Grid.Column="0" Text="R" Foreground="{DynamicResource AccentRedBrush}" VerticalAlignment="Center" FontSize="11" FontWeight="Bold"/>
-                                            <Slider Grid.Row="0" Grid.Column="1" Minimum="0" Maximum="1" Value="{Binding AlbedoR}"/>
-                                            <controls:NumericBox Grid.Row="0" Grid.Column="2" Value="{Binding AlbedoR, Mode=TwoWay}" Format="0.00" Increment="0.05" Minimum="0" Maximum="1"/>
-                                            <TextBlock Grid.Row="1" Grid.Column="0" Text="G" Foreground="{DynamicResource AccentGreenBrush}" VerticalAlignment="Center" FontSize="11" FontWeight="Bold"/>
-                                            <Slider Grid.Row="1" Grid.Column="1" Minimum="0" Maximum="1" Value="{Binding AlbedoG}"/>
-                                            <controls:NumericBox Grid.Row="1" Grid.Column="2" Value="{Binding AlbedoG, Mode=TwoWay}" Format="0.00" Increment="0.05" Minimum="0" Maximum="1"/>
-                                            <TextBlock Grid.Row="2" Grid.Column="0" Text="B" Foreground="{DynamicResource AccentCyanBrush}" VerticalAlignment="Center" FontSize="11" FontWeight="Bold"/>
-                                            <Slider Grid.Row="2" Grid.Column="1" Minimum="0" Maximum="1" Value="{Binding AlbedoB}"/>
-                                            <controls:NumericBox Grid.Row="2" Grid.Column="2" Value="{Binding AlbedoB, Mode=TwoWay}" Format="0.00" Increment="0.05" Minimum="0" Maximum="1"/>
-                                        </Grid>
+                                        <StackPanel Spacing="5">
+                                            <controls:SliderField Label="R" LabelTone="X" LabelWidth="16" Minimum="0" Maximum="1" Format="0.00" Increment="0.05" Value="{Binding AlbedoR, Mode=TwoWay}"/>
+                                            <controls:SliderField Label="G" LabelTone="Y" LabelWidth="16" Minimum="0" Maximum="1" Format="0.00" Increment="0.05" Value="{Binding AlbedoG, Mode=TwoWay}"/>
+                                            <controls:SliderField Label="B" LabelTone="Z" LabelWidth="16" Minimum="0" Maximum="1" Format="0.00" Increment="0.05" Value="{Binding AlbedoB, Mode=TwoWay}"/>
+                                        </StackPanel>
                                     </StackPanel>
                                 </Border>
 
@@ -774,20 +737,12 @@
                                 <Border Classes="inspector-card" IsVisible="{Binding IsLight}">
                                     <StackPanel Spacing="9">
                                         <TextBlock Text="{DynamicResource GroupLight}" Classes="micro-header"/>
-                                        <Grid ColumnDefinitions="70,*,58" RowDefinitions="Auto,Auto,Auto,Auto" ColumnSpacing="8" RowSpacing="5">
-                                            <TextBlock Grid.Row="0" Grid.Column="0" Text="{DynamicResource LabelIntensity}" Foreground="{DynamicResource TextSecondaryBrush}" VerticalAlignment="Center" FontSize="11.5"/>
-                                            <Slider Grid.Row="0" Grid.Column="1" Minimum="0" Maximum="10" Value="{Binding $parent[Window].DataContext.LightIntensity}"/>
-                                            <controls:NumericBox Grid.Row="0" Grid.Column="2" Value="{Binding $parent[Window].DataContext.LightIntensity, Mode=TwoWay}" Format="0.0" Increment="0.1" Minimum="0" Maximum="20"/>
-                                            <TextBlock Grid.Row="1" Grid.Column="0" Text="R" Foreground="{DynamicResource AccentRedBrush}" VerticalAlignment="Center" FontSize="11" FontWeight="Bold"/>
-                                            <Slider Grid.Row="1" Grid.Column="1" Minimum="0" Maximum="1" Value="{Binding $parent[Window].DataContext.LightR}"/>
-                                            <controls:NumericBox Grid.Row="1" Grid.Column="2" Value="{Binding $parent[Window].DataContext.LightR, Mode=TwoWay}" Format="0.00" Increment="0.05" Minimum="0" Maximum="1"/>
-                                            <TextBlock Grid.Row="2" Grid.Column="0" Text="G" Foreground="{DynamicResource AccentGreenBrush}" VerticalAlignment="Center" FontSize="11" FontWeight="Bold"/>
-                                            <Slider Grid.Row="2" Grid.Column="1" Minimum="0" Maximum="1" Value="{Binding $parent[Window].DataContext.LightG}"/>
-                                            <controls:NumericBox Grid.Row="2" Grid.Column="2" Value="{Binding $parent[Window].DataContext.LightG, Mode=TwoWay}" Format="0.00" Increment="0.05" Minimum="0" Maximum="1"/>
-                                            <TextBlock Grid.Row="3" Grid.Column="0" Text="B" Foreground="{DynamicResource AccentCyanBrush}" VerticalAlignment="Center" FontSize="11" FontWeight="Bold"/>
-                                            <Slider Grid.Row="3" Grid.Column="1" Minimum="0" Maximum="1" Value="{Binding $parent[Window].DataContext.LightB}"/>
-                                            <controls:NumericBox Grid.Row="3" Grid.Column="2" Value="{Binding $parent[Window].DataContext.LightB, Mode=TwoWay}" Format="0.00" Increment="0.05" Minimum="0" Maximum="1"/>
-                                        </Grid>
+                                        <StackPanel Spacing="5">
+                                            <controls:SliderField Label="{DynamicResource LabelIntensity}" Minimum="0" Maximum="10" NumericMaximum="20" Format="0.0" Increment="0.1" Value="{Binding $parent[Window].DataContext.LightIntensity, Mode=TwoWay}"/>
+                                            <controls:SliderField Label="R" LabelTone="X" Minimum="0" Maximum="1" Format="0.00" Increment="0.05" Value="{Binding $parent[Window].DataContext.LightR, Mode=TwoWay}"/>
+                                            <controls:SliderField Label="G" LabelTone="Y" Minimum="0" Maximum="1" Format="0.00" Increment="0.05" Value="{Binding $parent[Window].DataContext.LightG, Mode=TwoWay}"/>
+                                            <controls:SliderField Label="B" LabelTone="Z" Minimum="0" Maximum="1" Format="0.00" Increment="0.05" Value="{Binding $parent[Window].DataContext.LightB, Mode=TwoWay}"/>
+                                        </StackPanel>
                                     </StackPanel>
                                 </Border>
                             </StackPanel>
