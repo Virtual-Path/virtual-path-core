@@ -82,7 +82,7 @@ namespace VirtualPathCore.Views
 
         private void OnViewModelPropertyChanged(object? sender, PropertyChangedEventArgs e)
         {
-            if (e.PropertyName == nameof(MainViewModel.SelectedObject))
+            if (e.PropertyName is nameof(MainViewModel.SelectedObject) or nameof(MainViewModel.SelectedObjects))
                 SyncTreeSelectionFromViewModel();
         }
 
@@ -369,18 +369,18 @@ namespace VirtualPathCore.Views
             if (clicked != null && point.Properties.IsLeftButtonPressed)
             {
                 bool ctrl = (e.KeyModifiers & KeyModifiers.Control) != 0;
+                if (ctrl)
+                {
+                    // Let TreeView's built-in multi-selection toggle handle Ctrl+click;
+                    // SelectionChanged then pushes the resulting set to the view model.
+                    return;
+                }
+
                 _syncingSelection = true;
                 try
                 {
-                    if (ctrl)
-                    {
-                        if (SceneObjectTree.SelectedItems.Contains(clicked))
-                            SceneObjectTree.SelectedItems.Remove(clicked);
-                        else
-                            SceneObjectTree.SelectedItems.Add(clicked);
-                    }
-                    else if (!SceneObjectTree.SelectedItems.Contains(clicked) || SceneObjectTree.SelectedItems.Count != 1 ||
-                             !ReferenceEquals(SceneObjectTree.SelectedItems[0], clicked))
+                    if (!SceneObjectTree.SelectedItems.Contains(clicked) || SceneObjectTree.SelectedItems.Count != 1 ||
+                        !ReferenceEquals(SceneObjectTree.SelectedItems[0], clicked))
                     {
                         SceneObjectTree.SelectedItems.Clear();
                         SceneObjectTree.SelectedItems.Add(clicked);
@@ -643,7 +643,14 @@ namespace VirtualPathCore.Views
                     case Key.D2: vm.SetGizmoRotateCommand.Execute(null); e.Handled = true; break;
                     case Key.D3: vm.SetGizmoScaleCommand.Execute(null); e.Handled = true; break;
                     case Key.X: vm.ToggleGizmoSpaceCommand.Execute(null); e.Handled = true; break;
-                    case Key.Escape: vm.SetSelectedObject(null); e.Handled = true; break;
+                    case Key.M: vm.ToggleMeasureModeCommand.Execute(null); e.Handled = true; break;
+                    case Key.Escape:
+                        if (vm.IsMeasureMode)
+                            vm.CancelMeasureCommand.Execute(null);
+                        else
+                            vm.SetSelectedObject(null);
+                        e.Handled = true;
+                        break;
                     case Key.W:
                         drawingService?.Orbit(0, -2); e.Handled = true; break;
                     case Key.S:

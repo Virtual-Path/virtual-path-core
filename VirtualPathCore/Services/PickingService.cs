@@ -13,6 +13,18 @@ public readonly record struct PickResult(SceneObjectViewModel Object, float Dist
 /// <summary>CPU ray-triangle picking and projection helpers for the editor viewport.</summary>
 public static class PickingService
 {
+    /// <summary>Build the world-space pick ray for a viewport pixel.</summary>
+    public static (Vector3D<float> Origin, Vector3D<float> Direction) GetRay(Camera camera,
+        float viewportWidth, float viewportHeight, float x, float y)
+    {
+        float ndcX = 2f * x / viewportWidth - 1f;
+        float ndcY = 1f - 2f * y / viewportHeight;
+        float aspect = viewportWidth / viewportHeight;
+        float tanHalf = MathF.Tan(camera.Fov * MathF.PI / 360f);
+        var dir = camera.Front + camera.Right * (ndcX * aspect * tanHalf) + camera.Up * (ndcY * tanHalf);
+        return (camera.Position, Vector3D.Normalize(dir));
+    }
+
     public static PickResult? Pick(SceneService sceneService, Camera camera, float viewportWidth, float viewportHeight, float x, float y)
         => Pick(sceneService.SceneObjects, camera, viewportWidth, viewportHeight, x, y);
 
@@ -22,20 +34,23 @@ public static class PickingService
         if (camera == null || viewportWidth <= 0 || viewportHeight <= 0)
             return null;
 
-        float ndcX = 2f * x / viewportWidth - 1f;
-        float ndcY = 1f - 2f * y / viewportHeight;
-        float aspect = viewportWidth / viewportHeight;
-        float tanHalf = MathF.Tan(camera.Fov * MathF.PI / 360f);
-        var dir = camera.Front + camera.Right * (ndcX * aspect * tanHalf) + camera.Up * (ndcY * tanHalf);
-        dir = Vector3D.Normalize(dir);
-        var origin = camera.Position;
-
-        PickResult? best = null;
-        Walk(roots, origin, dir, ref best);
-        return best;
+        var (origin, dir) = GetRay(camera, viewportWidth, viewportHeight, x, y);
+        var best = PickWithPoint(roots, origin, dir);
+        return best == null ? null : new PickResult(best.Value.Object, best.Value.Distance);
     }
 
-    private static void Walk(IEnumerable<SceneObjectViewModel> list, Vector3D<float> origin, Vector3D<float> dir, ref PickResult? best)
+    /// <summary>Closest ray/triangle hit including the world-space intersection point.</summary>
+    public static (SceneObjectViewModel Object, float Distance, Vector3D<float> Point)? PickWithPoint(
+        IEnumerable<SceneObjectViewModel> roots, Vector3D<float> origin, Vector3D<float> dir)
+    {
+        Hit? best = null;
+        Walk(roots, origin, dir, ref best);
+        return best == null ? null : (best.Value.Object, best.Value.Distance, best.Value.Point);
+    }
+
+    private readonly record struct Hit(SceneObjectViewModel Object, float Distance, Vector3D<float> Point);
+
+    private static void Walk(IEnumerable<SceneObjectViewModel> list, Vector3D<float> origin, Vector3D<float> dir, ref Hit? best)
     {
         foreach (var vm in list)
         {
@@ -50,7 +65,7 @@ public static class PickingService
                 var localDir = localEnd - localOrigin;
 
                 if (RayHitsBounds(mesh.Vertices, localOrigin, localDir))
-                    TestTriangles(vm, mesh, localOrigin, localDir, ref best);
+                    TestTriangles(vm, mesh, localOrigin, localDir, origin, dir, ref best);
             }
 
             if (vm.Children.Count > 0)
@@ -91,7 +106,8 @@ public static class PickingService
         return true;
     }
 
-    private static void TestTriangles(SceneObjectViewModel vm, MeshData mesh, Vector3D<float> origin, Vector3D<float> dir, ref PickResult? best)
+    private static void TestTriangles(SceneObjectViewModel vm, MeshData mesh, Vector3D<float> origin, Vector3D<float> dir,
+        Vector3D<float> worldOrigin, Vector3D<float> worldDir, ref Hit? best)
     {
         var v = mesh.Vertices;
         var idx = mesh.Indices;
@@ -119,8 +135,24 @@ public static class PickingService
             float t = Vector3D.Dot(edge2, qvec) * invDet;
             if (t <= 1e-4f) continue;
             if (best == null || t < best.Value.Distance)
-                best = new PickResult(vm, t);
+            {
+                // localDir = Transform(origin + dir, inv) - Transform(origin, inv), so the
+                // ray parameter t is shared by both spaces (the affine map preserves it)
+                // and the world hit point is simply origin + dir * t.
+                best = new Hit(vm, t, worldOrigin + worldDir * t);
+            }
         }
+    }
+
+    /// <summary>World-space axis-aligned bounds of an object and its visible children, or null if it has no geometry.</summary>
+    public static Bounds3? GetWorldBounds(SceneObjectViewModel root)
+    {
+        if (root == null) return null;
+        var min = new Vector3D<float>(float.MaxValue);
+        var max = new Vector3D<float>(float.MinValue);
+        bool any = false;
+        CollectBounds(root, ref min, ref max, ref any);
+        return any ? new Bounds3(min, max) : null;
     }
 
     /// <summary>World-space bounds of an object and its children (used for selection outlines).</summary>

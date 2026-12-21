@@ -136,8 +136,18 @@ public class SettingsService
         Save();
     }
 
-    public void SaveGeneral(string language, int msaaSamples, bool showGrid, string? theme = null, int? autoSaveSeconds = null, float? defaultFov = null, bool? showRenderStats = null)
+    public string GetLengthUnit() => _settings.LengthUnit == "m" ? "m" : "mm";
+
+    public void SetLengthUnit(string unit)
     {
+        _settings.LengthUnit = unit == "m" ? "m" : "mm";
+        Save();
+    }
+
+    public void SaveGeneral(string language, int msaaSamples, bool showGrid, string? theme = null, int? autoSaveSeconds = null, float? defaultFov = null, bool? showRenderStats = null, string? lengthUnit = null)
+    {
+        if (lengthUnit != null)
+            _settings.LengthUnit = lengthUnit == "m" ? "m" : "mm";
         _settings.Language = language == "zh-CN" ? "zh-CN" : "en-US";
         _settings.MsaaSamples = Math.Clamp(msaaSamples, 1, 16);
         _settings.ShowGridByDefault = showGrid;
@@ -198,6 +208,7 @@ public class AppSettings
     public int AutoSaveSeconds { get; set; } = 0;
     public float DefaultFov { get; set; } = 45f;
     public bool ShowRenderStats { get; set; } = true;
+    public string LengthUnit { get; set; } = "mm";
 
     public bool HasWindowLayout { get; set; }
     public double? WindowX { get; set; }

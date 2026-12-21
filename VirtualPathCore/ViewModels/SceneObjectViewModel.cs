@@ -6,6 +6,8 @@ using Silk.NET.Maths;
 using VirtualPathCore.Graphics;
 using VirtualPathCore.Graphics.Core;
 using VirtualPathCore.Helpers;
+using VirtualPathCore.Models;
+using VirtualPathCore.Services;
 using VirtualPathCore.Services.UndoRedo;
 using VirtualPathCore.Services.UndoRedo.Commands;
 
@@ -19,6 +21,9 @@ public partial class SceneObjectViewModel : ObservableObject
 
     public Action? TransformChanged { get; set; }
 
+    /// <summary>Raised after the object's CPU mesh blueprint was replaced (parametric edit / undo).</summary>
+    public Action? MeshChanged { get; set; }
+
     private void NotifyTransformChanged()
     {
         UpdateLightPosition();
@@ -26,12 +31,18 @@ public partial class SceneObjectViewModel : ObservableObject
         OnPropertyChanged(nameof(PositionX));
         OnPropertyChanged(nameof(PositionY));
         OnPropertyChanged(nameof(PositionZ));
+        OnPropertyChanged(nameof(PositionXDisplay));
+        OnPropertyChanged(nameof(PositionYDisplay));
+        OnPropertyChanged(nameof(PositionZDisplay));
         OnPropertyChanged(nameof(ScaleX));
         OnPropertyChanged(nameof(ScaleY));
         OnPropertyChanged(nameof(ScaleZ));
         OnPropertyChanged(nameof(RotationX));
         OnPropertyChanged(nameof(RotationY));
         OnPropertyChanged(nameof(RotationZ));
+        OnPropertyChanged(nameof(BoundsXText));
+        OnPropertyChanged(nameof(BoundsYText));
+        OnPropertyChanged(nameof(BoundsZText));
     }
 
     [ObservableProperty]
@@ -113,6 +124,203 @@ public partial class SceneObjectViewModel : ObservableObject
             UpdateLightPosition();
             RecordTransform(old);
         }
+    }
+
+    // ---------- Display-unit properties (inspector inputs in mm or m) ----------
+
+    /// <summary>Active length unit shown for this object (mm or m).</summary>
+    public string LengthUnit => UnitService.Unit;
+
+    public float PositionXDisplay
+    {
+        get => UnitService.ToDisplay(PositionX);
+        set => PositionX = UnitService.FromDisplay(value);
+    }
+
+    public float PositionYDisplay
+    {
+        get => UnitService.ToDisplay(PositionY);
+        set => PositionY = UnitService.FromDisplay(value);
+    }
+
+    public float PositionZDisplay
+    {
+        get => UnitService.ToDisplay(PositionZ);
+        set => PositionZ = UnitService.FromDisplay(value);
+    }
+
+    // ---------- CAD world bounds (read-only, current display unit) ----------
+
+    public Bounds3? WorldBounds => PickingService.GetWorldBounds(this);
+
+    public string BoundsXText => WorldBounds is { } b ? UnitService.Format(b.Size.X, "0.##") : "-";
+    public string BoundsYText => WorldBounds is { } b ? UnitService.Format(b.Size.Y, "0.##") : "-";
+    public string BoundsZText => WorldBounds is { } b ? UnitService.Format(b.Size.Z, "0.##") : "-";
+
+    // ---------- Parametric primitive parameters ----------
+
+    public ParametricPrimitive? Parametric => _sceneObject.GetCustomProperty<ParametricPrimitive>("Parametric");
+    public bool HasParametric => Parametric != null;
+    public bool IsParametricBox => Parametric?.Kind == ParametricKind.Box;
+    public bool IsParametricCylinder => Parametric?.Kind == ParametricKind.Cylinder;
+    public bool IsParametricTube => Parametric?.Kind == ParametricKind.Tube;
+    public bool IsParametricPrism => Parametric?.Kind == ParametricKind.Prism;
+
+    public float ParamBoxXDisplay
+    {
+        get => UnitService.ToDisplay(Parametric?.SizeX ?? 0f);
+        set => UpdateParametric(p => p.SizeX = UnitService.FromDisplay(value));
+    }
+
+    public float ParamBoxYDisplay
+    {
+        get => UnitService.ToDisplay(Parametric?.SizeY ?? 0f);
+        set => UpdateParametric(p => p.SizeY = UnitService.FromDisplay(value));
+    }
+
+    public float ParamBoxZDisplay
+    {
+        get => UnitService.ToDisplay(Parametric?.SizeZ ?? 0f);
+        set => UpdateParametric(p => p.SizeZ = UnitService.FromDisplay(value));
+    }
+
+    public float ParamBevelDisplay
+    {
+        get => UnitService.ToDisplay(Parametric?.Bevel ?? 0f);
+        set => UpdateParametric(p => p.Bevel = UnitService.FromDisplay(value));
+    }
+
+    public float ParamRadiusDisplay
+    {
+        get => UnitService.ToDisplay(Parametric?.Radius ?? 0f);
+        set => UpdateParametric(p => p.Radius = UnitService.FromDisplay(value));
+    }
+
+    public float ParamInnerRadiusDisplay
+    {
+        get => UnitService.ToDisplay(Parametric?.InnerRadius ?? 0f);
+        set => UpdateParametric(p => p.InnerRadius = UnitService.FromDisplay(value));
+    }
+
+    public float ParamHeightDisplay
+    {
+        get => UnitService.ToDisplay(Parametric?.Height ?? 0f);
+        set => UpdateParametric(p => p.Height = UnitService.FromDisplay(value));
+    }
+
+    public float ParamSides
+    {
+        get => Parametric?.Sides ?? 0;
+        set => UpdateParametric(p => p.Sides = (int)MathF.Round(value));
+    }
+
+    private void UpdateParametric(Action<ParametricPrimitive> mutate)
+    {
+        var old = Parametric;
+        if (old == null) return;
+
+        var next = old.Clone();
+        mutate(next);
+        next = next.Clamp();
+        if (SameParameters(old, next))
+        {
+            RefreshParametricProperties();
+            return;
+        }
+
+        var oldMesh = _sceneObject.MeshBlueprint ?? old.BuildMesh();
+        var newMesh = next.BuildMesh();
+        _sceneObject.SetCustomProperty("Parametric", next);
+        _sceneObject.MeshBlueprint = newMesh;
+        _sceneObject.Mesh = null;
+        MeshChanged?.Invoke();
+        RefreshParametricProperties();
+        if (UndoRedoManager.Instance.RecordingEnabled)
+        {
+            UndoRedoManager.Instance.Record(new ParametricChangeCommand(
+                _sceneObject, old, next, oldMesh, newMesh));
+        }
+    }
+
+    private static bool SameParameters(ParametricPrimitive a, ParametricPrimitive b)
+        => a.Kind == b.Kind
+           && a.SizeX == b.SizeX && a.SizeY == b.SizeY && a.SizeZ == b.SizeZ
+           && a.Bevel == b.Bevel && a.Radius == b.Radius && a.InnerRadius == b.InnerRadius
+           && a.Height == b.Height && a.Sides == b.Sides;
+
+    private void RefreshParametricProperties()
+    {
+        OnPropertyChanged(nameof(Parametric));
+        OnPropertyChanged(nameof(HasParametric));
+        OnPropertyChanged(nameof(IsParametricBox));
+        OnPropertyChanged(nameof(IsParametricCylinder));
+        OnPropertyChanged(nameof(IsParametricTube));
+        OnPropertyChanged(nameof(IsParametricPrism));
+        OnPropertyChanged(nameof(ParamBoxXDisplay));
+        OnPropertyChanged(nameof(ParamBoxYDisplay));
+        OnPropertyChanged(nameof(ParamBoxZDisplay));
+        OnPropertyChanged(nameof(ParamBevelDisplay));
+        OnPropertyChanged(nameof(ParamRadiusDisplay));
+        OnPropertyChanged(nameof(ParamInnerRadiusDisplay));
+        OnPropertyChanged(nameof(ParamHeightDisplay));
+        OnPropertyChanged(nameof(ParamSides));
+        OnPropertyChanged(nameof(BoundsXText));
+        OnPropertyChanged(nameof(BoundsYText));
+        OnPropertyChanged(nameof(BoundsZText));
+    }
+
+    /// <summary>Raise change notifications for unit-dependent display properties.</summary>
+    public void RefreshUnits()
+    {
+        OnPropertyChanged(nameof(LengthUnit));
+        OnPropertyChanged(nameof(PositionXDisplay));
+        OnPropertyChanged(nameof(PositionYDisplay));
+        OnPropertyChanged(nameof(PositionZDisplay));
+        OnPropertyChanged(nameof(BoundsXText));
+        OnPropertyChanged(nameof(BoundsYText));
+        OnPropertyChanged(nameof(BoundsZText));
+        RefreshParametricProperties();
+    }
+
+    // ---------- World-space transform helpers (CAD placement / arrays) ----------
+
+    /// <summary>World rotation (local rotation composed up the parent chain).</summary>
+    public Quaternion<float> WorldRotation
+    {
+        get
+        {
+            // System.Numerics quaternions compose right-to-left: parent * local applies
+            // the local rotation first and the parent rotation second (world = local * parent).
+            var q = _sceneObject.Transform.Rotation;
+            for (var p = Parent; p != null; p = p.Parent)
+                q = p.SceneObject.Transform.Rotation * q;
+            return q;
+        }
+    }
+
+    /// <summary>Convert a world-space position to this object's local transform space.</summary>
+    public Vector3D<float> LocalPositionForWorld(Vector3D<float> worldPosition)
+    {
+        if (Parent == null)
+            return worldPosition;
+        return Vector3D.Transform(worldPosition, Parent.SceneObject.Transform.WorldMatrix.Invert());
+    }
+
+    /// <summary>Convert a world rotation into this object's local transform space.</summary>
+    public Quaternion<float> LocalRotationForWorld(Quaternion<float> worldRotation)
+    {
+        if (Parent == null)
+            return worldRotation;
+        var inverseParent = Quaternion<float>.Inverse(WorldRotationOfParent());
+        return inverseParent * worldRotation;
+    }
+
+    private Quaternion<float> WorldRotationOfParent()
+    {
+        var q = Parent!.SceneObject.Transform.Rotation;
+        for (var p = Parent.Parent; p != null; p = p.Parent)
+            q = p.SceneObject.Transform.Rotation * q;
+        return q;
     }
 
     private (Vector3D<float> position, Quaternion<float> rotation, Vector3D<float> scale) CaptureTransform()
@@ -424,6 +632,8 @@ public partial class SceneObjectViewModel : ObservableObject
 
         if (clone.GetCustomProperty<Light>("Light") is { } light)
             clone.SetCustomProperty("Light", light.Clone());
+        if (clone.GetCustomProperty<ParametricPrimitive>("Parametric") is { } parametric)
+            clone.SetCustomProperty("Parametric", parametric.Clone());
 
         var cloneVm = new SceneObjectViewModel(clone);
         foreach (var child in Children)
@@ -450,6 +660,11 @@ public partial class SceneObjectViewModel : ObservableObject
         OnPropertyChanged(nameof(AlbedoR));
         OnPropertyChanged(nameof(AlbedoG));
         OnPropertyChanged(nameof(AlbedoB));
+        OnPropertyChanged(nameof(PositionXDisplay));
+        OnPropertyChanged(nameof(PositionYDisplay));
+        OnPropertyChanged(nameof(PositionZDisplay));
+        OnPropertyChanged(nameof(LengthUnit));
+        RefreshParametricProperties();
         NotifyTransformChanged();
     }
 
@@ -653,6 +868,33 @@ public partial class SceneObjectViewModel : ObservableObject
                 Roughness = 0.3f
             }
         };
+        return new SceneObjectViewModel(obj);
+    }
+
+    /// <summary>Create a CAD parametric primitive whose mesh is regenerated from its parameters.</summary>
+    public static SceneObjectViewModel CreateParametric(string name, ParametricPrimitive parameters)
+    {
+        var p = parameters.Clone().Clamp();
+        var (albedo, metallic, roughness) = p.Kind switch
+        {
+            ParametricKind.Cylinder => (new Vector4D<float>(0.30f, 0.66f, 0.95f, 1f), 0.35f, 0.38f),
+            ParametricKind.Tube => (new Vector4D<float>(0.90f, 0.62f, 0.24f, 1f), 0.55f, 0.30f),
+            ParametricKind.Prism => (new Vector4D<float>(0.60f, 0.68f, 0.78f, 1f), 0.50f, 0.35f),
+            _ => (new Vector4D<float>(0.72f, 0.75f, 0.79f, 1f), 0.45f, 0.35f)
+        };
+        var obj = new SceneObject
+        {
+            Name = name,
+            MeshBlueprint = p.BuildMesh(),
+            Material = new Material
+            {
+                Name = p.Kind.ToString(),
+                Albedo = albedo,
+                Metallic = metallic,
+                Roughness = roughness
+            }
+        };
+        obj.SetCustomProperty("Parametric", p);
         return new SceneObjectViewModel(obj);
     }
 

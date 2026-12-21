@@ -44,6 +44,9 @@ public partial class SettingsWindow : Window
 
         FovBox.Value = App.SettingsService.GetDefaultFov();
 
+        UnitCombo.ItemsSource = new[] { L["StUnitMm"], L["StUnitM"] };
+        UnitCombo.SelectedIndex = App.SettingsService.GetLengthUnit() == "m" ? 1 : 0;
+
         AutoSaveCombo.ItemsSource = Array.ConvertAll(AutoSaveKeys, k => L[k]);
         int autoSave = App.SettingsService.GetAutoSaveSeconds();
         int autoIndex = Array.IndexOf(AutoSaveOptions, autoSave);
@@ -75,10 +78,12 @@ public partial class SettingsWindow : Window
         bool showGrid = ShowGridCheckBox.IsChecked == true;
         bool showStats = ShowStatsCheckBox.IsChecked == true;
         int autoSave = AutoSaveOptions[Math.Clamp(AutoSaveCombo.SelectedIndex, 0, AutoSaveOptions.Length - 1)];
+        string unit = UnitCombo.SelectedIndex == 1 ? UnitService.Meters : UnitService.Millimeters;
         FovBox.CommitEdit();
         float fov = SettingsService.ClampFov(FovBox.Value);
 
-        App.SettingsService.SaveGeneral(language, msaa, showGrid, theme, autoSave, fov, showStats);
+        App.SettingsService.SaveGeneral(language, msaa, showGrid, theme, autoSave, fov, showStats, unit);
+        UnitService.SetUnit(unit);
         LocalizationService.Instance.SetLanguage(language, persist: false);
         ThemeService.Instance.SetTheme(theme, persist: false);
         ApplyToViewModel(msaa, showGrid, fov, showStats);
@@ -88,6 +93,7 @@ public partial class SettingsWindow : Window
     private void OnReset(object? sender, RoutedEventArgs e)
     {
         App.SettingsService.ResetAll();
+        UnitService.SetUnit(App.SettingsService.GetLengthUnit());
         LocalizationService.Instance.SetLanguage("en-US", persist: false);
         ThemeService.Instance.SetTheme("System", persist: false);
         ApplyToViewModel(App.SettingsService.GetMsaaSamples(), App.SettingsService.GetShowGrid(), App.SettingsService.GetDefaultFov(), App.SettingsService.GetShowRenderStats());

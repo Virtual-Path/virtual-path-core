@@ -34,6 +34,7 @@ public partial class MainViewModel : ViewModelBase
     private bool _syncingAnimationTime;
     private DispatcherTimer? _playbackTimer;
     private DispatcherTimer? _autoSaveTimer;
+    private float _lastUnitScale = UnitService.Scale;
 
     private static string AutoSavePath => Path.Combine(
         Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), "VirtualPathCore", "autosave.vpproj");
@@ -74,6 +75,7 @@ public partial class MainViewModel : ViewModelBase
         _currentSceneSeed = options.Seed;
         _currentWorkpieceCount = options.WorkpieceCount;
         _currentIncludeDefects = options.IncludeDefects;
+        ClearMeasurementState();
         SetSelection(Array.Empty<SceneObjectViewModel>());
         RefreshKeyframes();
         var after = _sceneService.SceneObjects.ToList();
@@ -89,6 +91,7 @@ public partial class MainViewModel : ViewModelBase
 
     private void OnSceneReplaced()
     {
+        ClearMeasurementState();
         SetSelection(Array.Empty<SceneObjectViewModel>());
         RefreshKeyframes();
         if (!string.IsNullOrWhiteSpace(SearchFilter))
@@ -241,6 +244,11 @@ public partial class MainViewModel : ViewModelBase
         UndoRedoManager.Instance.StateChanged += OnUndoStateChanged;
         UndoRedoManager.Instance.RecordingEnabled = true;
         LocalizationService.Instance.LanguageChanged += OnLanguageChanged;
+        UnitService.Changed += OnUnitChanged;
+        // Default array spacing is 0.5 m along X, expressed in the active display unit.
+        ArraySpacingX = UnitService.ToDisplay(0.5f);
+        _lastUnitScale = UnitService.Scale;
+        OnUnitChanged();
         OnUndoStateChanged();
         RefreshRecentProjects();
         RefreshKeyframes();
@@ -282,7 +290,8 @@ public partial class MainViewModel : ViewModelBase
             UndoRedoManager.Instance.RecordingEnabled = false;
             try
             {
-                ProjectService.Save(AutoSavePath, _sceneService.SceneObjects.ToList(), _sceneService.Animation, Path.GetFileNameWithoutExtension(AutoSavePath));
+                ProjectService.Save(AutoSavePath, _sceneService.SceneObjects.ToList(), _sceneService.Animation,
+                    Path.GetFileNameWithoutExtension(AutoSavePath), MeasurementDataSnapshot());
             }
             finally
             {
@@ -300,8 +309,44 @@ public partial class MainViewModel : ViewModelBase
     {
         OnPropertyChanged(nameof(Title));
         OnPropertyChanged(nameof(GizmoSpaceLabel));
+        OnPropertyChanged(nameof(ParametricHeader));
+        foreach (var entry in Measurements)
+            entry.RefreshLabel();
+        UpdateMeasureHint();
         RefreshKeyframes();
     }
+
+    private void OnUnitChanged()
+    {
+        float scale = UnitService.Scale;
+        float ratio = _lastUnitScale > 1e-6f ? scale / _lastUnitScale : 1f;
+        if (MathF.Abs(ratio - 1f) > 1e-6f)
+        {
+            ArraySpacingX = MathF.Round(ArraySpacingX * ratio, 4);
+            ArraySpacingY = MathF.Round(ArraySpacingY * ratio, 4);
+            ArraySpacingZ = MathF.Round(ArraySpacingZ * ratio, 4);
+        }
+        _lastUnitScale = scale;
+        OnPropertyChanged(nameof(PositionMinDisplay));
+        OnPropertyChanged(nameof(PositionMaxDisplay));
+        OnPropertyChanged(nameof(LengthIncrement));
+        OnPropertyChanged(nameof(ParametricHeader));
+        SelectedObject?.RefreshUnits();
+        foreach (var entry in Measurements)
+            entry.RefreshLabel();
+        UpdateMeasureHint();
+    }
+
+    /// <summary>Slider range for position inputs in the active display unit (±100 m).</summary>
+    public float PositionMinDisplay => -100f * UnitService.Scale;
+
+    /// <summary>Slider range for position inputs in the active display unit (±100 m).</summary>
+    public float PositionMaxDisplay => 100f * UnitService.Scale;
+
+    /// <summary>Step used by length NumericBoxes in the active display unit (1 mm or 1 cm).</summary>
+    public float LengthIncrement => UnitService.Scale >= 1000f ? 1f : 0.01f;
+
+    public string ParametricHeader => string.Format(L["GroupParameters"], UnitService.Unit);
 
     private void OnSceneChanged()
     {
@@ -319,6 +364,7 @@ public partial class MainViewModel : ViewModelBase
     {
         OnPropertyChanged(nameof(HasSelectedObject));
         OnPropertyChanged(nameof(HasNoSelectedObject));
+        OnPropertyChanged(nameof(ShowEmptyState));
         UpdateLightProperties();
         _sceneService.SelectedObject = value;
         RefreshKeyframes();
@@ -536,7 +582,7 @@ public partial class MainViewModel : ViewModelBase
         string ext = Path.GetExtension(path).ToLowerInvariant();
         if (ext == ".vpproj")
             await OpenProjectFromPathAsync(path);
-        else if (ext is ".gltf" or ".glb")
+        else if (ext is ".gltf" or ".glb" or ".stl" or ".obj")
             await ImportModelPathAsync(path);
     }
 
@@ -603,6 +649,9 @@ public partial class MainViewModel : ViewModelBase
         OnPropertyChanged(nameof(SelectionCount));
         OnPropertyChanged(nameof(SelectedObjects));
         OnPropertyChanged(nameof(HasMultipleSelection));
+        OnPropertyChanged(nameof(CanAlign));
+        OnPropertyChanged(nameof(CanDistribute));
+        OnPropertyChanged(nameof(ShowEmptyState));
     }
 
     private SceneObjectViewModel AddWithUndo(SceneObjectViewModel vm)
@@ -720,6 +769,402 @@ public partial class MainViewModel : ViewModelBase
             }
         }
     }
+
+    // ======================= CAD: parametric primitives =======================
+
+    private int NextObjectIndex() => _sceneService.SceneObjects.Count + 1;
+
+    [RelayCommand]
+    private void AddParametricBox() => AddWithUndo(SceneObjectViewModel.CreateParametric($"Box {NextObjectIndex()}", ParametricPrimitive.CreateBox()));
+
+    [RelayCommand]
+    private void AddParametricCylinder() => AddWithUndo(SceneObjectViewModel.CreateParametric($"Cylinder {NextObjectIndex()}", ParametricPrimitive.CreateCylinder()));
+
+    [RelayCommand]
+    private void AddParametricTube() => AddWithUndo(SceneObjectViewModel.CreateParametric($"Tube {NextObjectIndex()}", ParametricPrimitive.CreateTube()));
+
+    [RelayCommand]
+    private void AddParametricPrism() => AddWithUndo(SceneObjectViewModel.CreateParametric($"Prism {NextObjectIndex()}", ParametricPrimitive.CreatePrism()));
+
+    // ======================= CAD: size / placement =======================
+
+    public bool CanAlign => _selectedObjects.Count >= 2;
+    public bool CanDistribute => _selectedObjects.Count >= 3;
+
+    private static bool IsZero(Vector3D<float> v)
+        => MathF.Abs(v.X) < 1e-7f && MathF.Abs(v.Y) < 1e-7f && MathF.Abs(v.Z) < 1e-7f;
+
+    private List<SceneObjectViewModel> OperationTargets()
+    {
+        var targets = _selectedObjects.Count > 0
+            ? _selectedObjects.Distinct().ToList()
+            : (SelectedObject != null ? new List<SceneObjectViewModel> { SelectedObject } : new List<SceneObjectViewModel>());
+        var set = new HashSet<SceneObjectViewModel>(targets);
+        return targets.Where(t => !HasAncestorIn(t, set)).ToList();
+    }
+
+    private static bool HasAncestorIn(SceneObjectViewModel vm, HashSet<SceneObjectViewModel> set)
+    {
+        for (var p = vm.Parent; p != null; p = p.Parent)
+            if (set.Contains(p)) return true;
+        return false;
+    }
+
+    /// <summary>Apply world-space translations to objects as one undoable step.</summary>
+    public bool ApplyWorldOffsets(IReadOnlyDictionary<SceneObjectViewModel, Vector3D<float>> offsets, string description)
+    {
+        var commands = new List<IUndoableCommand>();
+        foreach (var pair in offsets)
+        {
+            var vm = pair.Key;
+            if (IsZero(pair.Value)) continue;
+            var t = vm.SceneObject.Transform;
+            var newLocal = vm.LocalPositionForWorld(vm.WorldPosition + pair.Value);
+            if (IsZero(newLocal - t.Position)) continue;
+            commands.Add(new TransformChangeCommand(vm.SceneObject, t.Position, newLocal, t.Rotation, t.Rotation, t.Scale, t.Scale));
+        }
+        if (commands.Count == 0) return false;
+
+        UndoRedoManager.Instance.Execute(commands.Count == 1 ? commands[0] : new CompositeCommand(description, commands));
+        foreach (var vm in offsets.Keys)
+            vm.Refresh();
+        _sceneService.InvalidateRenderCache();
+        _sceneService.Invalidate();
+        IsModified = true;
+        return true;
+    }
+
+    [RelayCommand]
+    private void DropToFloor()
+    {
+        var offsets = new Dictionary<SceneObjectViewModel, Vector3D<float>>();
+        foreach (var target in OperationTargets())
+        {
+            if (target.WorldBounds is { } bounds)
+                offsets[target] = CadPlacement.FloorOffset(bounds);
+        }
+        if (ApplyWorldOffsets(offsets, "Drop to floor"))
+            CameraInfo = string.Format(L["VmDroppedToFloor"], offsets.Count, UnitService.Unit);
+    }
+
+    [RelayCommand]
+    private void CenterOnOrigin()
+    {
+        var targets = OperationTargets();
+        var bounds = new List<Bounds3>();
+        foreach (var t in targets)
+            if (t.WorldBounds is { } b) bounds.Add(b);
+        if (bounds.Count == 0) return;
+        var offset = CadPlacement.CenterXzOffset(CadPlacement.Union(bounds));
+        var offsets = new Dictionary<SceneObjectViewModel, Vector3D<float>>();
+        foreach (var t in targets)
+            if (t.WorldBounds != null) offsets[t] = offset;
+        if (ApplyWorldOffsets(offsets, "Center on origin"))
+            CameraInfo = L["VmCentered"];
+    }
+
+    [RelayCommand]
+    private void AlignObjects(string? spec)
+    {
+        if (string.IsNullOrEmpty(spec) || spec.Length < 4) return;
+        int axis = spec[0] switch { 'X' => 0, 'Y' => 1, 'Z' => 2, _ => -1 };
+        if (axis < 0) return;
+        var edge = spec.Substring(1) switch
+        {
+            "Min" => AlignEdge.Min,
+            "Max" => AlignEdge.Max,
+            _ => AlignEdge.Center
+        };
+        var bounds = new Dictionary<SceneObjectViewModel, Bounds3>();
+        foreach (var t in OperationTargets())
+            if (t.WorldBounds is { } b) bounds[t] = b;
+        if (bounds.Count < 2) return;
+        var union = CadPlacement.Union(bounds.Values.ToList());
+        var offsets = bounds.ToDictionary(p => p.Key, p => CadPlacement.AlignOffset(p.Value, union, axis, edge));
+        if (ApplyWorldOffsets(offsets, "Align objects"))
+            CameraInfo = string.Format(L["VmAligned"], bounds.Count);
+    }
+
+    [RelayCommand]
+    private void DistributeObjects(string? axisSpec)
+    {
+        int axis = (axisSpec ?? "").ToUpperInvariant() switch { "X" => 0, "Y" => 1, "Z" => 2, _ => -1 };
+        if (axis < 0) return;
+        var targets = new List<SceneObjectViewModel>();
+        var bounds = new List<Bounds3>();
+        foreach (var t in OperationTargets())
+        {
+            if (t.WorldBounds is { } b)
+            {
+                targets.Add(t);
+                bounds.Add(b);
+            }
+        }
+        if (targets.Count < 3) return;
+        var offsetsArray = CadPlacement.DistributeOffsets(bounds, axis);
+        var offsets = new Dictionary<SceneObjectViewModel, Vector3D<float>>();
+        for (int i = 0; i < targets.Count; i++)
+            offsets[targets[i]] = offsetsArray[i];
+        if (ApplyWorldOffsets(offsets, "Distribute objects"))
+            CameraInfo = string.Format(L["VmDistributed"], targets.Count);
+    }
+
+    // ======================= CAD: linear / circular arrays =======================
+
+    [ObservableProperty]
+    private float _arrayCount = 3f;
+
+    [ObservableProperty]
+    private float _arraySpacingX;
+
+    [ObservableProperty]
+    private float _arraySpacingY;
+
+    [ObservableProperty]
+    private float _arraySpacingZ;
+
+    [ObservableProperty]
+    private float _arrayTotalAngle = 360f;
+
+    [ObservableProperty]
+    private int _arrayAxisIndex = 1;
+
+    public string[] ArrayAxisNames { get; } = { "X", "Y", "Z" };
+
+    private void CreateArrayClones(Vector3D<float>[] offsets, bool circular, int axis, float[] angles, string description)
+    {
+        var targets = OperationTargets();
+        if (targets.Count == 0 || offsets.Length == 0) return;
+
+        var created = new List<SceneObjectViewModel>();
+        var commands = new List<IUndoableCommand>();
+        var axisUnit = CadArrayMath.AxisUnit(axis);
+        foreach (var source in targets)
+        {
+            var basePos = source.WorldPosition;
+            var baseRot = source.WorldRotation;
+            for (int i = 0; i < offsets.Length; i++)
+            {
+                var clone = source.Clone();
+                clone.Name = $"{source.Name}_{i + 1}";
+                Vector3D<float> newPos;
+                Quaternion<float> newRot;
+                if (circular)
+                {
+                    float angle = angles[i];
+                    newPos = CadArrayMath.RotateAroundAxis(basePos, axis, angle);
+                    // The world-space sweep rotation is applied after the object's own rotation.
+                    newRot = Quaternion<float>.CreateFromAxisAngle(axisUnit, angle) * baseRot;
+                }
+                else
+                {
+                    newPos = basePos + offsets[i];
+                    newRot = baseRot;
+                }
+                // Array copies are added as scene roots, so the target transform is world-space.
+                clone.SceneObject.Transform.Position = newPos;
+                clone.SceneObject.Transform.Rotation = newRot;
+                commands.Add(new AddObjectCommand(_sceneService, clone));
+                created.Add(clone);
+            }
+        }
+        if (commands.Count == 0) return;
+
+        UndoRedoManager.Instance.Execute(new CompositeCommand(description, commands));
+        SetSelection(created);
+        RefreshKeyframes();
+        if (!string.IsNullOrWhiteSpace(SearchFilter))
+            ApplySearchFilter();
+        IsModified = true;
+        CameraInfo = string.Format(L["VmArrayCreated"], created.Count + targets.Count);
+    }
+
+    [RelayCommand]
+    private void CreateLinearArray()
+    {
+        int count = Math.Clamp((int)MathF.Round(ArrayCount), 2, CadArrayMath.MaxInstances);
+        var spacing = new Vector3D<float>(
+            UnitService.FromDisplay(ArraySpacingX), UnitService.FromDisplay(ArraySpacingY), UnitService.FromDisplay(ArraySpacingZ));
+        if (IsZero(spacing))
+        {
+            CameraInfo = L["VmArrayZeroSpacing"];
+            return;
+        }
+        var offsets = CadArrayMath.LinearOffsets(count, spacing);
+        CreateArrayClones(offsets, circular: false, 0, Array.Empty<float>(), "Linear array");
+    }
+
+    [RelayCommand]
+    private void CreateCircularArray()
+    {
+        int count = Math.Clamp((int)MathF.Round(ArrayCount), 2, CadArrayMath.MaxInstances);
+        int axis = Math.Clamp(ArrayAxisIndex, 0, 2);
+        float total = MathF.Abs(ArrayTotalAngle) < 1e-3f ? 360f : ArrayTotalAngle;
+        var angles = CadArrayMath.CircularCopyAngles(count, total);
+        if (angles.Length == 0) return;
+        CreateArrayClones(new Vector3D<float>[angles.Length], circular: true, axis, angles, "Circular array");
+    }
+
+    // ======================= Measurement tool =======================
+
+    public ObservableCollection<MeasurementEntry> Measurements { get; } = new();
+    public bool HasMeasurements => Measurements.Count > 0;
+    public bool HasPendingMeasurement => _sceneService.Measurements.HasPending;
+    public bool ShowMeasureCard => IsMeasureMode || HasMeasurements;
+    public bool ShowEmptyState => HasNoSelectedObject && !ShowMeasureCard;
+
+    [ObservableProperty]
+    private bool _isMeasureMode;
+
+    [ObservableProperty]
+    private string _measureHint = "";
+
+    partial void OnIsMeasureModeChanged(bool value)
+    {
+        if (!value)
+            CancelMeasurePending();
+        UpdateMeasureHint();
+        OnPropertyChanged(nameof(ShowMeasureCard));
+        OnPropertyChanged(nameof(ShowEmptyState));
+        _sceneService.Invalidate();
+    }
+
+    [RelayCommand]
+    private void ToggleMeasureMode() => IsMeasureMode = !IsMeasureMode;
+
+    [RelayCommand]
+    private void CancelMeasure()
+    {
+        if (HasPendingMeasurement)
+        {
+            CancelMeasurePending();
+            return;
+        }
+        if (IsMeasureMode)
+            IsMeasureMode = false;
+    }
+
+    private void CancelMeasurePending()
+    {
+        _sceneService.Measurements.SetPending(null, null);
+        OnPropertyChanged(nameof(HasPendingMeasurement));
+        UpdateMeasureHint();
+    }
+
+    /// <summary>Update the live second-point preview while the cursor moves in measure mode.</summary>
+    public void PreviewMeasurePoint(Vector3D<float>? point, SnapKind? snapKind)
+    {
+        if (!IsMeasureMode) return;
+        _sceneService.Measurements.SetPreview(point);
+        UpdateMeasureHint(snapKind);
+    }
+
+    /// <summary>Handle a snapped viewport click in measure mode. Returns true when a measurement was completed.</summary>
+    public bool CommitMeasurePoint(Vector3D<float> point, SnapKind snapKind)
+    {
+        if (!IsMeasureMode) return false;
+        var overlay = _sceneService.Measurements;
+        if (!overlay.HasPending)
+        {
+            overlay.SetPending(point, point);
+            OnPropertyChanged(nameof(HasPendingMeasurement));
+            UpdateMeasureHint(snapKind);
+            return false;
+        }
+
+        var start = overlay.PendingA!.Value;
+        var entry = new MeasurementEntry(start, point);
+        Measurements.Add(entry);
+        overlay.Add(new MeasurementData(start, point));
+        OnPropertyChanged(nameof(HasMeasurements));
+        OnPropertyChanged(nameof(HasPendingMeasurement));
+        OnPropertyChanged(nameof(ShowMeasureCard));
+        OnPropertyChanged(nameof(ShowEmptyState));
+        UpdateMeasureHint(snapKind);
+        IsModified = true;
+        return true;
+    }
+
+    [RelayCommand]
+    private void DeleteMeasurement(MeasurementEntry? entry)
+    {
+        if (entry == null || !Measurements.Remove(entry)) return;
+        SyncMeasurementOverlay();
+        OnPropertyChanged(nameof(HasMeasurements));
+        OnPropertyChanged(nameof(ShowMeasureCard));
+        OnPropertyChanged(nameof(ShowEmptyState));
+        UpdateMeasureHint();
+        IsModified = true;
+    }
+
+    [RelayCommand]
+    private void ClearMeasurements()
+    {
+        if (Measurements.Count == 0 && !HasPendingMeasurement) return;
+        Measurements.Clear();
+        _sceneService.Measurements.SetAll(Array.Empty<MeasurementData>());
+        OnPropertyChanged(nameof(HasMeasurements));
+        OnPropertyChanged(nameof(HasPendingMeasurement));
+        OnPropertyChanged(nameof(ShowMeasureCard));
+        OnPropertyChanged(nameof(ShowEmptyState));
+        UpdateMeasureHint();
+        IsModified = true;
+    }
+
+    private void SyncMeasurementOverlay()
+        => _sceneService.Measurements.SetAll(Measurements.Select(m => new MeasurementData(m.A, m.B)).ToList());
+
+    private void ClearMeasurementState()
+    {
+        if (Measurements.Count > 0)
+            Measurements.Clear();
+        _sceneService.Measurements.SetAll(Array.Empty<MeasurementData>());
+        OnPropertyChanged(nameof(HasMeasurements));
+        OnPropertyChanged(nameof(HasPendingMeasurement));
+        OnPropertyChanged(nameof(ShowMeasureCard));
+        OnPropertyChanged(nameof(ShowEmptyState));
+        UpdateMeasureHint();
+    }
+
+    private void RestoreMeasurements(IReadOnlyList<ProjectMeasurementData> data)
+    {
+        Measurements.Clear();
+        var segments = new List<MeasurementData>();
+        foreach (var item in data)
+        {
+            if (item?.A == null || item.B == null || item.A.Length < 3 || item.B.Length < 3) continue;
+            var a = new Vector3D<float>(item.A[0], item.A[1], item.A[2]);
+            var b = new Vector3D<float>(item.B[0], item.B[1], item.B[2]);
+            Measurements.Add(new MeasurementEntry(a, b));
+            segments.Add(new MeasurementData(a, b));
+        }
+        _sceneService.Measurements.SetAll(segments);
+        OnPropertyChanged(nameof(HasMeasurements));
+        OnPropertyChanged(nameof(HasPendingMeasurement));
+        OnPropertyChanged(nameof(ShowMeasureCard));
+        OnPropertyChanged(nameof(ShowEmptyState));
+        UpdateMeasureHint();
+    }
+
+    private void UpdateMeasureHint(SnapKind? hoverKind = null)
+    {
+        if (!IsMeasureMode)
+        {
+            MeasureHint = "";
+            return;
+        }
+        string baseText = _sceneService.Measurements.HasPending ? L["MeasureHintSecond"] : L["MeasureHintFirst"];
+        MeasureHint = hoverKind.HasValue ? string.Format(L["MeasureHintSnap"], baseText, SnapLabel(hoverKind.Value)) : baseText;
+    }
+
+    private static string SnapLabel(SnapKind kind) => LocalizationService.Instance[kind switch
+    {
+        SnapKind.Vertex => "SnapVertex",
+        SnapKind.EdgeMidpoint => "SnapEdgeMidpoint",
+        SnapKind.FaceCenter => "SnapFaceCenter",
+        SnapKind.Ground => "SnapGround",
+        _ => "SnapSurface"
+    }];
 
     [RelayCommand]
     private async Task SelectAlbedoMap()
@@ -928,6 +1373,7 @@ public partial class MainViewModel : ViewModelBase
         var selected = SelectedObject;
         UndoRedoManager.Instance.Undo();
         RestoreSelection(selected);
+        _sceneService.InvalidateRenderCache();
         _sceneService.Invalidate();
     }
 
@@ -937,6 +1383,7 @@ public partial class MainViewModel : ViewModelBase
         var selected = SelectedObject;
         UndoRedoManager.Instance.Redo();
         RestoreSelection(selected);
+        _sceneService.InvalidateRenderCache();
         _sceneService.Invalidate();
     }
 
@@ -970,7 +1417,7 @@ public partial class MainViewModel : ViewModelBase
         var files = await topLevel.StorageProvider.OpenFilePickerAsync(new FilePickerOpenOptions
         {
             Title = L["DlgImportModel"],
-            FileTypeFilter = new[] { new FilePickerFileType(L["FtModels"]) { Patterns = new[] { "*.glb", "*.gltf" } } }
+            FileTypeFilter = new[] { new FilePickerFileType(L["FtModels"]) { Patterns = new[] { "*.glb", "*.gltf", "*.stl", "*.obj" } } }
         });
 
         if (files.Count == 0)
@@ -1125,6 +1572,58 @@ public partial class MainViewModel : ViewModelBase
     }
 
     [RelayCommand]
+    private async Task ExportStl()
+    {
+        var topLevel = GetTopLevel();
+        if (topLevel == null) return;
+
+        var file = await topLevel.StorageProvider.SaveFilePickerAsync(new FilePickerSaveOptions
+        {
+            Title = L["DlgExportStl"],
+            SuggestedFileName = "scene.stl",
+            DefaultExtension = "stl",
+            FileTypeChoices = new[] { new FilePickerFileType(L["FtStl"]) { Patterns = new[] { "*.stl" } } }
+        });
+        if (file == null) return;
+
+        try
+        {
+            new ModelExporterService().ExportStl(file.Path.LocalPath, _sceneService.SceneObjects.ToList());
+            CameraInfo = string.Format(L["VmExported"], Path.GetFileName(file.Path.LocalPath));
+        }
+        catch (Exception ex)
+        {
+            await ShowErrorAsync(L["VmExportFailed"], ex.Message);
+        }
+    }
+
+    [RelayCommand]
+    private async Task ExportObj()
+    {
+        var topLevel = GetTopLevel();
+        if (topLevel == null) return;
+
+        var file = await topLevel.StorageProvider.SaveFilePickerAsync(new FilePickerSaveOptions
+        {
+            Title = L["DlgExportObj"],
+            SuggestedFileName = "scene.obj",
+            DefaultExtension = "obj",
+            FileTypeChoices = new[] { new FilePickerFileType(L["FtObj"]) { Patterns = new[] { "*.obj" } } }
+        });
+        if (file == null) return;
+
+        try
+        {
+            new ModelExporterService().ExportObj(file.Path.LocalPath, _sceneService.SceneObjects.ToList());
+            CameraInfo = string.Format(L["VmExported"], Path.GetFileName(file.Path.LocalPath));
+        }
+        catch (Exception ex)
+        {
+            await ShowErrorAsync(L["VmExportFailed"], ex.Message);
+        }
+    }
+
+    [RelayCommand]
     private void ExpandAll()
     {
         foreach (var vm in _sceneService.SceneObjects)
@@ -1157,6 +1656,7 @@ public partial class MainViewModel : ViewModelBase
         try
         {
             _sceneService.Clear();
+            ClearMeasurementState();
             UndoRedoManager.Instance.Clear();
             SetSelectedObject(null);
             RefreshKeyframes();
@@ -1278,7 +1778,7 @@ public partial class MainViewModel : ViewModelBase
         {
             // Parse into a temporary scene first; a bad file must not destroy
             // the user's current scene.
-            var loaded = ProjectService.LoadWithKeyframes(path);
+            var loaded = ProjectService.LoadWithMeasurements(path);
             var roots = loaded.Roots;
 
             _suppressDirty = true;
@@ -1291,6 +1791,7 @@ public partial class MainViewModel : ViewModelBase
                     _sceneService.AddExisting(root);
 
                 RestoreAnimation(loaded.Keyframes, roots);
+                RestoreMeasurements(loaded.Measurements);
 
                 if (!string.IsNullOrWhiteSpace(SearchFilter))
                     ApplySearchFilter();
@@ -1323,7 +1824,7 @@ public partial class MainViewModel : ViewModelBase
     {
         try
         {
-            ProjectService.Save(path, _sceneService.SceneObjects.ToList(), _sceneService.Animation);
+            ProjectService.Save(path, _sceneService.SceneObjects.ToList(), _sceneService.Animation, null, MeasurementDataSnapshot());
             _projectFilePath = path;
             IsModified = false;
             App.SettingsService.AddRecentProject(path);
@@ -1335,6 +1836,9 @@ public partial class MainViewModel : ViewModelBase
             await ShowErrorAsync(L["ErrSaveProjectFailed"], ex.Message);
         }
     }
+
+    private List<ProjectMeasurementData> MeasurementDataSnapshot()
+        => Measurements.Select(m => m.ToData()).ToList();
 
     private void RestoreAnimation(IReadOnlyList<ProjectKeyframeData> keyframes, IReadOnlyList<SceneObjectViewModel> roots)
     {
@@ -1443,6 +1947,65 @@ public sealed class EasingOption
     public string ResourceKey { get; }
     public string Label => LocalizationService.Instance[ResourceKey];
     public override string ToString() => Label;
+}
+
+/// <summary>UI entry for one measurement: world endpoints, formatted read-outs and label position.</summary>
+public sealed partial class MeasurementEntry : ObservableObject
+{
+    public Vector3D<float> A { get; }
+    public Vector3D<float> B { get; }
+
+    [ObservableProperty]
+    private string _label = "";
+
+    [ObservableProperty]
+    private string _deltaText = "";
+
+    [ObservableProperty]
+    private double _screenX;
+
+    [ObservableProperty]
+    private double _screenY;
+
+    [ObservableProperty]
+    private bool _isLabelVisible;
+
+    public MeasurementEntry(Vector3D<float> a, Vector3D<float> b)
+    {
+        A = a;
+        B = b;
+        RefreshLabel();
+    }
+
+    public Vector3D<float> Midpoint => (A + B) * 0.5f;
+
+    public void RefreshLabel()
+    {
+        var d = B - A;
+        Label = UnitService.Format(d.Length);
+        DeltaText = $"ΔX {UnitService.Format(d.X)}  ΔY {UnitService.Format(d.Y)}  ΔZ {UnitService.Format(d.Z)}";
+    }
+
+    public ProjectMeasurementData ToData() => new()
+    {
+        A = new[] { A.X, A.Y, A.Z },
+        B = new[] { B.X, B.Y, B.Z }
+    };
+
+    /// <summary>Place the label near the projected midpoint. Pass null to hide it.</summary>
+    public void UpdateScreen(Vector2D<float>? projectedMidpoint)
+    {
+        if (projectedMidpoint.HasValue)
+        {
+            ScreenX = projectedMidpoint.Value.X + 12;
+            ScreenY = projectedMidpoint.Value.Y - 30;
+            IsLabelVisible = true;
+        }
+        else
+        {
+            IsLabelVisible = false;
+        }
+    }
 }
 
 public sealed class RecentProjectEntry

@@ -97,5 +97,49 @@
             <TextBlock Foreground="{DynamicResource TextSecondaryBrush}" FontSize="10.5"
                        Text="{DynamicResource ViewHint}" HorizontalAlignment="Center"/>
         </Border>
+
+        <!-- Measurement labels anchored to projected segment midpoints -->
+        <ItemsControl ItemsSource="{Binding Measurements}" IsHitTestVisible="False">
+            <ItemsControl.ItemsPanel>
+                <ItemsPanelTemplate>
+                    <Canvas/>
+                </ItemsPanelTemplate>
+            </ItemsControl.ItemsPanel>
+            <ItemsControl.Styles>
+                <Style Selector="ItemsControl > ContentPresenter">
+                    <Setter Property="Canvas.Left" Value="{ReflectionBinding ScreenX}"/>
+                    <Setter Property="Canvas.Top" Value="{ReflectionBinding ScreenY}"/>
+                    <Setter Property="IsVisible" Value="{ReflectionBinding IsLabelVisible}"/>
+                </Style>
+            </ItemsControl.Styles>
+            <ItemsControl.ItemTemplate>
+                <DataTemplate x:DataType="vm:MeasurementEntry">
+                    <Border Background="{DynamicResource GlassBgBrush}" CornerRadius="6" Padding="7,3"
+                            BorderBrush="{DynamicResource HairlineBrush}" BorderThickness="1">
+                        <TextBlock Text="{Binding Label}" FontFamily="Consolas" FontSize="11" FontWeight="SemiBold"
+                                   Foreground="{DynamicResource AccentYellowBrush}"/>
+                    </Border>
+                </DataTemplate>
+            </ItemsControl.ItemTemplate>
+        </ItemsControl>
+
+        <!-- Live preview label while placing the second measurement point -->
+        <Canvas IsHitTestVisible="False">
+            <Border x:Name="MeasurePendingLabel" IsVisible="False" Background="{DynamicResource GlassBgBrush}" CornerRadius="6" Padding="7,3"
+                    BorderBrush="{DynamicResource AccentYellowBrush}" BorderThickness="1">
+                <TextBlock x:Name="MeasurePendingText" FontFamily="Consolas" FontSize="11" FontWeight="SemiBold"
+                           Foreground="{DynamicResource AccentYellowBrush}"/>
+            </Border>
+        </Canvas>
+
+        <!-- Measure mode hint -->
+        <Border VerticalAlignment="Bottom" HorizontalAlignment="Left" Margin="12,0,0,14" Padding="10,5"
+                CornerRadius="7" Background="{DynamicResource GlassBgBrush}" BorderBrush="{DynamicResource HairlineBrush}" BorderThickness="1"
+                IsVisible="{Binding IsMeasureMode}" IsHitTestVisible="False">
+            <StackPanel Orientation="Horizontal" Spacing="6">
+                <helpers:LineIcon Data="{StaticResource IconRuler}" Width="12" Height="12" Foreground="{DynamicResource AccentYellowBrush}" VerticalAlignment="Center"/>
+                <TextBlock Text="{Binding MeasureHint}" FontSize="11" Foreground="{DynamicResource TextPrimaryBrush}" VerticalAlignment="Center"/>
+            </StackPanel>
+        </Border>
     </Grid>
 </UserControl>

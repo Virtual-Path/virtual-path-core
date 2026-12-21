@@ -15,6 +15,8 @@
             <Separator/>
             <MenuItem Header="{DynamicResource MenuImportModel}" Command="{Binding ImportModelCommand}"/>
             <MenuItem Header="{DynamicResource MenuExportModel}" Command="{Binding ExportModelCommand}"/>
+            <MenuItem Header="{DynamicResource MenuExportStl}" Command="{Binding ExportStlCommand}"/>
+            <MenuItem Header="{DynamicResource MenuExportObj}" Command="{Binding ExportObjCommand}"/>
             <Separator/>
             <MenuItem Header="{DynamicResource MenuExportDepth}" Command="{Binding ExportDepthMapCommand}"/>
             <MenuItem Header="{DynamicResource MenuExportIntrinsics}" Command="{Binding ExportCameraIntrinsicsCommand}"/>
@@ -35,6 +37,13 @@
             <MenuItem Header="{DynamicResource MenuAddCylinder}" Command="{Binding AddCylinderCommand}"/>
             <MenuItem Header="{DynamicResource MenuAddCone}" Command="{Binding AddConeCommand}"/>
             <MenuItem Header="{DynamicResource MenuAddTorus}" Command="{Binding AddTorusCommand}"/>
+            <Separator/>
+            <MenuItem Header="{DynamicResource MenuAddParamBox}" Command="{Binding AddParametricBoxCommand}"/>
+            <MenuItem Header="{DynamicResource MenuAddParamCylinder}" Command="{Binding AddParametricCylinderCommand}"/>
+            <MenuItem Header="{DynamicResource MenuAddParamTube}" Command="{Binding AddParametricTubeCommand}"/>
+            <MenuItem Header="{DynamicResource MenuAddParamPrism}" Command="{Binding AddParametricPrismCommand}"/>
+            <Separator/>
+            <MenuItem Header="{DynamicResource ToolMeasure}" Command="{Binding ToggleMeasureModeCommand}"/>
             <Separator/>
             <MenuItem Header="{DynamicResource MenuAddDirectionalLight}" Command="{Binding AddDirectionalLightCommand}"/>
             <MenuItem Header="{DynamicResource MenuAddPointLight}" Command="{Binding AddPointLightCommand}"/>

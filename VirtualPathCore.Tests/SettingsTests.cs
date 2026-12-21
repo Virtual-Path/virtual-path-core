@@ -16,6 +16,12 @@ public class SettingsTests
         Assert.True(new AppSettings().ShowRenderStats);
     }
 
+    [Fact]
+    public void AppSettings_LengthUnit_DefaultsToMillimetres()
+    {
+        Assert.Equal("mm", new AppSettings().LengthUnit);
+    }
+
     [Theory]
     [InlineData(45f, 45f)]
     [InlineData(20f, 20f)]

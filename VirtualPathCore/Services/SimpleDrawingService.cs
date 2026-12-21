@@ -51,6 +51,9 @@ namespace VirtualPathCore.Services
         private bool _batchesDirty = true;
         private MeshBatchPlan? _batchPlan;
         private readonly List<Mesh> _batchMeshes = new();
+        private readonly Dictionary<SceneObject, (MeshData Blueprint, Mesh Gpu)> _uploadedMeshes = new();
+        private Mesh? _measureMesh;
+        private bool _measurementsDirty = true;
 
         /// <summary>Number of mesh / overlay draw calls issued during the last rendered frame (all viewports).</summary>
         public int LastFrameDrawCalls { get; private set; }
@@ -139,7 +142,9 @@ namespace VirtualPathCore.Services
             sceneService.Scene.PropertyChanged += OnScenePropertyChanged;
             sceneService.SceneChanged += OnSceneChangedForBatches;
             sceneService.RenderStateChanged += OnSceneChangedForBatches;
+            sceneService.Measurements.Changed += OnMeasurementsChanged;
             _batchesDirty = true;
+            _measurementsDirty = true;
 
             string shaderPath = Path.Combine(AppContext.BaseDirectory, "Resources", "Shaders");
             try
@@ -611,6 +616,15 @@ namespace VirtualPathCore.Services
 
             foreach (var obj in sceneObjects)
             {
+                // A regenerated parametric mesh replaces MeshBlueprint (and nulls Mesh);
+                // release the old GPU buffers here on the GL thread and upload the new geometry.
+                if (_uploadedMeshes.TryGetValue(obj, out var previous) &&
+                    (!ReferenceEquals(previous.Blueprint, obj.MeshBlueprint) || !ReferenceEquals(previous.Gpu, obj.Mesh)))
+                {
+                    if (!ReferenceEquals(previous.Gpu, obj.Mesh))
+                        previous.Gpu.Dispose();
+                    _uploadedMeshes.Remove(obj);
+                }
                 if (obj.Mesh == null && obj.MeshBlueprint != null)
                 {
                     var mesh = new Mesh(renderer, obj.MeshBlueprint.Vertices, obj.MeshBlueprint.Indices);
@@ -619,9 +633,19 @@ namespace VirtualPathCore.Services
                         _attribCache["In_Tangent"], _attribCache["In_Bitangent"],
                         _attribCache["In_Color"], _attribCache["In_TexCoord"]);
                     obj.Mesh = mesh;
+                    _uploadedMeshes[obj] = (obj.MeshBlueprint, mesh);
                     // Keep MeshBlueprint: duplication, export and project save all
                     // need CPU-side geometry after the GPU upload.
                 }
+            }
+            // Forget objects that left the scene (do not dispose their GPU mesh: undo may
+            // re-add the same SceneObject with its Mesh handle intact).
+            if (_uploadedMeshes.Count > sceneObjects.Count)
+            {
+                var present = new HashSet<SceneObject>(sceneObjects);
+                var stale = _uploadedMeshes.Keys.Where(key => !present.Contains(key)).ToList();
+                foreach (var key in stale)
+                    _uploadedMeshes.Remove(key);
             }
 
             EnsureBatches(sceneObjects);
@@ -678,6 +702,90 @@ namespace VirtualPathCore.Services
         }
 
         private void OnSceneChangedForBatches() => _batchesDirty = true;
+
+        private void OnMeasurementsChanged()
+        {
+            _measurementsDirty = true;
+            RequestRender();
+        }
+
+        /// <summary>Rebuild the overlay line list for committed + pending measurements.</summary>
+        private void EnsureMeasureMesh()
+        {
+            if (!_measurementsDirty || !_gizmoInitialized || gizmoPipeline == null)
+                return;
+            _measurementsDirty = false;
+
+            _measureMesh?.Dispose();
+            _measureMesh = null;
+
+            var overlay = sceneService.Measurements;
+            var vertices = new List<Vertex>();
+            void AddSegment(Vector3D<float> a, Vector3D<float> b)
+            {
+                var white = new Vector4D<float>(1f, 1f, 1f, 1f);
+                vertices.Add(new Vertex(a, color: white));
+                vertices.Add(new Vertex(b, color: white));
+            }
+
+            foreach (var segment in overlay.Segments)
+                AddSegment(segment.A, segment.B);
+            if (overlay.PendingA is { } pendingA && overlay.PreviewB is { } previewB)
+                AddSegment(pendingA, previewB);
+
+            if (vertices.Count == 0)
+                return;
+            var indices = new uint[vertices.Count];
+            for (int i = 0; i < indices.Length; i++)
+                indices[i] = (uint)i;
+            _measureMesh = CreateSimpleMesh(vertices.ToArray(), indices, _gizmoAttribCache);
+        }
+
+        private void DrawMeasurementOverlay(Camera cam, GL gl)
+        {
+            if (!_gizmoInitialized || gizmoPipeline == null) return;
+            EnsureMeasureMesh();
+            var overlay = sceneService.Measurements;
+            if (_measureMesh == null && overlay.Segments.Count == 0 && !overlay.HasPending)
+                return;
+
+            var startColor = new Vector4D<float>(0.35f, 0.85f, 1f, 1f);
+            var endColor = new Vector4D<float>(1f, 0.55f, 0.35f, 1f);
+            gl.Disable(GLEnum.DepthTest);
+            gizmoPipeline.Bind();
+            gizmoPipeline.SetUniform("View", cam.View);
+            gizmoPipeline.SetUniform("Projection", cam.Projection);
+
+            if (_measureMesh != null)
+            {
+                gizmoPipeline.SetUniform("Model", Matrix4X4<float>.Identity);
+                gizmoPipeline.SetUniform("GizmoColor", new Vector4D<float>(1f, 0.82f, 0.20f, 1f));
+                _measureMesh.Draw(GLEnum.Lines);
+                _frameDrawCalls++;
+            }
+
+            if (_axisMesh != null)
+            {
+                void Marker(Vector3D<float> point, Vector4D<float> color)
+                {
+                    gizmoPipeline.SetUniform("Model", Matrix4X4.CreateScale(0.06f, 0.06f, 0.06f) * Matrix4X4.CreateTranslation(point));
+                    gizmoPipeline.SetUniform("GizmoColor", color);
+                    _axisMesh.Draw(GLEnum.Lines);
+                }
+
+                foreach (var segment in overlay.Segments)
+                {
+                    Marker(segment.A, startColor);
+                    Marker(segment.B, endColor);
+                }
+                if (overlay.PendingA is { } a) Marker(a, startColor);
+                if (overlay.PreviewB is { } b) Marker(b, endColor);
+                _frameDrawCalls++;
+            }
+
+            gizmoPipeline.Unbind();
+            gl.Enable(GLEnum.DepthTest);
+        }
 
         /// <summary>
         /// Rebuild the merged draw batches when the scene changed. Selected objects and
@@ -967,6 +1075,8 @@ namespace VirtualPathCore.Services
                 RenderGizmoForCamera(cam, gl);
             }
 
+            DrawMeasurementOverlay(cam, gl);
+
             gl.Disable(GLEnum.ScissorTest);
         }
 
@@ -1042,6 +1152,10 @@ namespace VirtualPathCore.Services
             sceneService.Scene.PropertyChanged -= OnScenePropertyChanged;
             sceneService.SceneChanged -= OnSceneChangedForBatches;
             sceneService.RenderStateChanged -= OnSceneChangedForBatches;
+            sceneService.Measurements.Changed -= OnMeasurementsChanged;
+            _measureMesh?.Dispose();
+            _measureMesh = null;
+            _uploadedMeshes.Clear();
             _isInitialized = false;
         }
 

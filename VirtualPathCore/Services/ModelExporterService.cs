@@ -17,6 +17,14 @@ namespace VirtualPathCore.Services;
 /// </summary>
 public class ModelExporterService
 {
+    /// <summary>Export world-space meshes as a binary STL file (coordinates in millimetres).</summary>
+    public void ExportStl(string filePath, IReadOnlyList<SceneObjectViewModel> objects)
+        => MeshFileService.ExportStl(filePath, objects);
+
+    /// <summary>Export world-space meshes as an OBJ file with an MTL material sidecar (millimetres).</summary>
+    public void ExportObj(string filePath, IReadOnlyList<SceneObjectViewModel> objects)
+        => MeshFileService.ExportObj(filePath, objects);
+
     public void ExportScene(string filePath, IReadOnlyList<SceneObjectViewModel> objects)
     {
         var context = new ExportContext();

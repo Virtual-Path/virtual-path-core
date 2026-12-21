@@ -13,6 +13,13 @@ public class ProjectData
     public DateTime LastModified { get; set; } = DateTime.Now;
     public List<ProjectObjectData> Objects { get; set; } = new();
     public List<ProjectKeyframeData> Keyframes { get; set; } = new();
+    public List<ProjectMeasurementData> Measurements { get; set; } = new();
+}
+
+public class ProjectMeasurementData
+{
+    public float[] A { get; set; } = new[] { 0f, 0f, 0f };
+    public float[] B { get; set; } = new[] { 0f, 0f, 0f };
 }
 
 public class ProjectKeyframeData
@@ -40,6 +47,7 @@ public class ProjectObjectData
     public ProjectMeshData? Mesh { get; set; }
     public ProjectMaterialData? Material { get; set; }
     public ProjectLightData? Light { get; set; }
+    public ParametricPrimitive? Parametric { get; set; }
     public List<ProjectObjectData> Children { get; set; } = new();
 }
 

@@ -9,6 +9,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- **CAD toolkit** — first-tier CAD features for industrial vision scenes:
+  - **Millimetre / metre units** — `UnitService` + **Settings → Length unit** (mm default); inspector position inputs/sliders, bounding-box size read-out, measurement labels, array spacing and parametric-dimension fields all follow the active unit and convert live when switched.
+  - **Bounding-box size & placement** — inspector **Size** card (world-space X × Y × Z) with one-click **Drop to Floor** (lowest point to Y = 0, works for rotated objects and children) and **Center XZ**; both undoable.
+  - **Measure tool (`M`)** — two-click distance measurement in the viewport with pixel-radius snapping to **vertices, edge midpoints, face centres** (hidden back-side features rejected) and the **ground plane**; live preview line/markers and distance label drawn as an overlay, measurement list in the inspector, `Esc` cancels the pending point, measurements persist in `.vpproj`.
+  - **Parametric primitives** — `ParametricPrimitive` (box, cylinder, tube, prism) added from the Add menus; editing dimensions, bevel, wall thickness or segment/side count **regenerates the mesh** (no non-uniform scale hacks), GPU buffers are replaced on the render thread, edits are undoable and parameters persist in `.vpproj` (deep-cloned on duplicate).
+  - **Align, distribute & arrays** — multi-selection (scene tree or `Ctrl`+click in the viewport) can align min/centre/max on X, Y and Z, distribute gaps evenly along X/Y/Z, and create **linear** (count + spacing X/Y/Z) or **circular** (count + sweep + world axis) arrays, each as a single undo step.
+  - **STL / OBJ / MTL import & export** — `MeshFileService` reads binary and ASCII STL and OBJ (quads/n-gons, negative indices, `vt`/`vn`, `mtllib` + `Kd` colours, multiple objects/materials) and writes binary STL and OBJ + MTL with world transforms baked; STL/OBJ coordinates use millimetres (auto-scaled to metres on import); drag-and-drop and **File → Import Model / Export STL / Export OBJ** wired up.
+  - Covered by `CadToolsTests`, `MeasurementTests` and `MeshFileTests` (193 tests total).
 - **Unit tests for `MeshBuilder` primitives** — beveled-box winding and shared positions, lathe cylinder / hollow-tube cap and wall normals, tube-path walls with optional end caps, prism caps and deterministic builds (67 tests total), contributed by [@rajvveer](https://github.com/rajvveer) in #14 / #19.
 - `CONTRIBUTORS.md`, a README **Contributors** section and a **Contributors** link in the About window, crediting everyone whose contributions are merged.
 - **Settings: Default camera FOV** (20°–90°, default 45°) — persisted to `settings.json`, applied immediately and used when the viewport camera is created (#15).

@@ -25,7 +25,8 @@ public static class ProjectService
     };
 
     public static void Save(string path, IReadOnlyList<SceneObjectViewModel> roots,
-        AnimationService? animation = null, string? name = null)
+        AnimationService? animation = null, string? name = null,
+        IReadOnlyList<ProjectMeasurementData>? measurements = null)
     {
         var directory = Path.GetDirectoryName(path);
         if (!string.IsNullOrEmpty(directory))
@@ -72,6 +73,9 @@ public static class ProjectService
             }
         }
 
+        if (measurements != null)
+            data.Measurements.AddRange(measurements);
+
         File.WriteAllText(path, JsonSerializer.Serialize(data, JsonOptions));
     }
 
@@ -79,6 +83,12 @@ public static class ProjectService
         => LoadWithKeyframes(path).Roots;
 
     public static (List<SceneObjectViewModel> Roots, List<ProjectKeyframeData> Keyframes) LoadWithKeyframes(string path)
+    {
+        var loaded = LoadWithMeasurements(path);
+        return (loaded.Roots, loaded.Keyframes);
+    }
+
+    public static (List<SceneObjectViewModel> Roots, List<ProjectKeyframeData> Keyframes, List<ProjectMeasurementData> Measurements) LoadWithMeasurements(string path)
     {
         if (!File.Exists(path))
             throw new FileNotFoundException("Project file not found.", path);
@@ -91,7 +101,7 @@ public static class ProjectService
         foreach (var objectData in data.Objects ?? new List<ProjectObjectData>())
             result.Add(FromData(objectData));
 
-        return (result, data.Keyframes ?? new List<ProjectKeyframeData>());
+        return (result, data.Keyframes ?? new List<ProjectKeyframeData>(), data.Measurements ?? new List<ProjectMeasurementData>());
     }
 
     private static void CollectPaths(SceneObjectViewModel vm, string path, Dictionary<SceneObject, string> paths)
@@ -115,7 +125,8 @@ public static class ProjectService
             Scale = new[] { transform.Scale.X, transform.Scale.Y, transform.Scale.Z },
             Mesh = obj.MeshBlueprint == null ? null : ToData(obj.MeshBlueprint),
             Material = obj.Material == null ? null : ToData(obj.Material),
-            Light = ToData(obj.GetCustomProperty<Light>("Light"))
+            Light = ToData(obj.GetCustomProperty<Light>("Light")),
+            Parametric = obj.GetCustomProperty<ParametricPrimitive>("Parametric")?.Clone()
         };
 
         foreach (var child in vm.Children)
@@ -151,6 +162,15 @@ public static class ProjectService
         var light = FromData(data.Light);
         if (light != null)
             obj.SetCustomProperty("Light", light);
+
+        if (data.Parametric != null)
+        {
+            var parametric = data.Parametric.Clone().Clamp();
+            obj.SetCustomProperty("Parametric", parametric);
+            // Older/hand-edited files may omit the mesh; regenerate it from the parameters.
+            if (obj.MeshBlueprint == null)
+                obj.MeshBlueprint = parametric.BuildMesh();
+        }
 
         var vm = new SceneObjectViewModel(obj);
         foreach (var child in data.Children ?? new List<ProjectObjectData>())

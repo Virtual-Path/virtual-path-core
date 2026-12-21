@@ -122,7 +122,7 @@
     <x:String x:Key="ViewTop">Top</x:String>
     <x:String x:Key="ViewFront">Front</x:String>
     <x:String x:Key="ViewRight">Right</x:String>
-    <x:String x:Key="ViewHint">Orbit: Left-drag · Zoom: Scroll · Pan: Right-drag · Frame: F</x:String>
+    <x:String x:Key="ViewHint">Orbit: Left-drag · Zoom: Scroll · Pan: Right-drag · Frame: F · Measure: M</x:String>
 
     <!-- Startup -->
     <x:String x:Key="StartInitializing">Initializing...</x:String>
@@ -234,7 +234,7 @@
     <x:String x:Key="DlgOpenProject">Open Project</x:String>
     <x:String x:Key="DlgSaveProjectAs">Save Project As</x:String>
     <x:String x:Key="FtImages">Images</x:String>
-    <x:String x:Key="FtModels">3D Models</x:String>
+    <x:String x:Key="FtModels">3D Models (glTF, STL, OBJ)</x:String>
     <x:String x:Key="FtDepthPng">16-bit PNG depth map (mm)</x:String>
     <x:String x:Key="FtIntrinsicsJson">Camera intrinsics JSON</x:String>
     <x:String x:Key="FtGlTF">glTF</x:String>
@@ -319,4 +319,71 @@
     <x:String x:Key="AboutDocs">Documentation</x:String>
     <x:String x:Key="AboutContributors">Contributors</x:String>
     <x:String x:Key="AboutCopyright">© 2026 Virtual Path Core · MIT License</x:String>
+
+    <!-- CAD tools: units, placement, parametric primitives, alignment, arrays, STL/OBJ, measure -->
+    <x:String x:Key="MenuAddParamBox">Parametric Box</x:String>
+    <x:String x:Key="MenuAddParamCylinder">Parametric Cylinder</x:String>
+    <x:String x:Key="MenuAddParamTube">Parametric Tube</x:String>
+    <x:String x:Key="MenuAddParamPrism">Parametric Prism</x:String>
+    <x:String x:Key="MenuExportStl">Export STL...</x:String>
+    <x:String x:Key="MenuExportObj">Export OBJ...</x:String>
+    <x:String x:Key="ToolMeasure">Measure</x:String>
+    <x:String x:Key="TipMeasure">Measure the distance between two snapped points (M)</x:String>
+    <x:String x:Key="GroupSize">SIZE</x:String>
+    <x:String x:Key="GroupParameters">PARAMETERS ({0})</x:String>
+    <x:String x:Key="GroupArrange">ALIGN &amp; ARRAY</x:String>
+    <x:String x:Key="GroupArray">ARRAY</x:String>
+    <x:String x:Key="GroupMeasure">MEASURE</x:String>
+    <x:String x:Key="BtnDropToFloor">Drop to Floor</x:String>
+    <x:String x:Key="BtnCenterXZ">Center XZ</x:String>
+    <x:String x:Key="TipDropToFloor">Move the object so its lowest point rests on the floor (Y = 0)</x:String>
+    <x:String x:Key="TipCenterXZ">Center the selection on the world origin in XZ</x:String>
+    <x:String x:Key="ParamBoxX">Length X</x:String>
+    <x:String x:Key="ParamBoxY">Height Y</x:String>
+    <x:String x:Key="ParamBoxZ">Depth Z</x:String>
+    <x:String x:Key="ParamBevel">Bevel</x:String>
+    <x:String x:Key="ParamRadius">Radius</x:String>
+    <x:String x:Key="ParamOuterRadius">Outer radius</x:String>
+    <x:String x:Key="ParamInnerRadius">Inner radius</x:String>
+    <x:String x:Key="ParamHeight">Height</x:String>
+    <x:String x:Key="ParamCircumRadius">Circumradius</x:String>
+    <x:String x:Key="ParamSegments">Segments</x:String>
+    <x:String x:Key="ParamPrismSides">Sides</x:String>
+    <x:String x:Key="TipAlignMin">Align minimum edges</x:String>
+    <x:String x:Key="TipAlignCenter">Align centers</x:String>
+    <x:String x:Key="TipAlignMax">Align maximum edges</x:String>
+    <x:String x:Key="LabelDistribute">Distribute</x:String>
+    <x:String x:Key="TipDistribute">Equalise gaps between three or more selected objects</x:String>
+    <x:String x:Key="LabelArrayCount">Count</x:String>
+    <x:String x:Key="LabelArraySpacing">Spacing</x:String>
+    <x:String x:Key="LabelArrayAngle">Sweep</x:String>
+    <x:String x:Key="LabelArrayAxis">Axis</x:String>
+    <x:String x:Key="BtnLinearArray">Linear array</x:String>
+    <x:String x:Key="BtnCircularArray">Circular array</x:String>
+    <x:String x:Key="TipLinearArray">Create copies spaced along X/Y/Z (spacing in the active unit)</x:String>
+    <x:String x:Key="TipCircularArray">Create copies rotated around the chosen world axis through the origin</x:String>
+    <x:String x:Key="ClearMeasurements">Clear all measurements</x:String>
+    <x:String x:Key="DeleteMeasurement">Delete measurement</x:String>
+    <x:String x:Key="MeasureHelp">Turn on Measure in the toolbar (M), then click two snapped points in the viewport. The next click starts a new measurement; Esc cancels.</x:String>
+    <x:String x:Key="MeasureHintFirst">Measure: click the first point</x:String>
+    <x:String x:Key="MeasureHintSecond">Measure: click the second point (Esc cancels)</x:String>
+    <x:String x:Key="MeasureHintSnap">{0} · Snap: {1}</x:String>
+    <x:String x:Key="SnapSurface">Surface</x:String>
+    <x:String x:Key="SnapVertex">Vertex</x:String>
+    <x:String x:Key="SnapEdgeMidpoint">Edge midpoint</x:String>
+    <x:String x:Key="SnapFaceCenter">Face center</x:String>
+    <x:String x:Key="SnapGround">Ground</x:String>
+    <x:String x:Key="VmDroppedToFloor">Dropped {0} object(s) to the floor ({1})</x:String>
+    <x:String x:Key="VmCentered">Selection centered on the XZ origin</x:String>
+    <x:String x:Key="VmAligned">Aligned {0} objects</x:String>
+    <x:String x:Key="VmDistributed">Distributed {0} objects</x:String>
+    <x:String x:Key="VmArrayCreated">Array created: {0} objects</x:String>
+    <x:String x:Key="VmArrayZeroSpacing">Array spacing is zero</x:String>
+    <x:String x:Key="DlgExportStl">Export STL</x:String>
+    <x:String x:Key="DlgExportObj">Export OBJ</x:String>
+    <x:String x:Key="FtStl">STL mesh (millimetres)</x:String>
+    <x:String x:Key="FtObj">Wavefront OBJ (millimetres)</x:String>
+    <x:String x:Key="StLengthUnit">Length unit</x:String>
+    <x:String x:Key="StUnitMm">Millimetres (mm)</x:String>
+    <x:String x:Key="StUnitM">Metres (m)</x:String>
 </ResourceDictionary>

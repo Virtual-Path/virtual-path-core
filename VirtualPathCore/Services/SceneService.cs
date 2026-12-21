@@ -18,6 +18,9 @@ public class SceneService
     public Scene Scene => _scene;
     public ObservableCollection<SceneObjectViewModel> SceneObjects { get; } = new();
 
+    /// <summary>Measurement segments and in-progress preview drawn over the viewport.</summary>
+    public MeasurementOverlay Measurements { get; } = new();
+
     private SceneObjectViewModel? _selectedObject;
     public SceneObjectViewModel? SelectedObject
     {
@@ -108,6 +111,14 @@ public class SceneService
         SceneChanged?.Invoke();
     }
 
+    private void OnMeshChanged()
+    {
+        // Regenerated parametric meshes need fresh GPU uploads and rebuilt draw batches.
+        RenderStateChanged?.Invoke();
+        RequestRender();
+        SceneChanged?.Invoke();
+    }
+
     /// <summary>Subscribe a view model (and its descendants) to redraw notifications.</summary>
     public void SubscribeTo(SceneObjectViewModel vm) => Subscribe(vm);
 
@@ -115,8 +126,10 @@ public class SceneService
     {
         vm.PropertyChanged -= OnViewModelChanged;
         vm.TransformChanged -= OnTransformChanged;
+        vm.MeshChanged -= OnMeshChanged;
         vm.PropertyChanged += OnViewModelChanged;
         vm.TransformChanged += OnTransformChanged;
+        vm.MeshChanged += OnMeshChanged;
         foreach (var child in vm.Children)
             Subscribe(child);
     }
@@ -125,6 +138,7 @@ public class SceneService
     {
         vm.PropertyChanged -= OnViewModelChanged;
         vm.TransformChanged -= OnTransformChanged;
+        vm.MeshChanged -= OnMeshChanged;
         foreach (var child in vm.Children)
             Unsubscribe(child);
     }
@@ -297,6 +311,7 @@ public class SceneService
         SelectedObject = null;
         _hoveredObject = null;
         Animation = null;
+        Measurements.Clear();
         RequestRender();
         SceneChanged?.Invoke();
     }
