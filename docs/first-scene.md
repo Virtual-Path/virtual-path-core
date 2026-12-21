@@ -1,0 +1,183 @@
+# Your First Scene — Virtual Path Core Walkthrough
+
+This tutorial takes about 15 minutes and covers the whole editor loop: generate a procedural
+industrial scene, inspect and edit objects, animate them on the timeline, capture the virtual
+camera and export a labelled Vision dataset.
+
+## 1. Install and launch
+
+**Option A — download a release** (no .NET installation needed): grab the package for your OS
+from [GitHub Releases](https://github.com/Virtual-Path/virtual-path-core/releases/latest)
+(`-setup.exe` or portable `.zip` for Windows, `.AppImage` or `.tar.gz` for Linux, `.app`
+zip for macOS).
+
+**Option B — run from source**: install the [.NET 11 SDK](https://dotnet.microsoft.com/download/dotnet/11.0)
+(required by Avalonia 12's compiler; pinned in `global.json`) and the [.NET 8 runtime](https://dotnet.microsoft.com/download/dotnet/8.0),
+then:
+
+```bash
+git clone https://github.com/Virtual-Path/virtual-path-core.git
+cd virtual-path-core
+dotnet run --project VirtualPathCore.Desktop
+```
+
+The editor opens with a dark neutral-graphite theme. The window is organised as:
+
+- **Title bar** — app menu (File / Edit / Scene / Window / Help) and window controls on the right.
+- **Toolbar** — Undo/Redo, gizmo modes (Move / Rotate / Scale), gizmo **World / Local** and **Snap**,
+  camera (Frame / Reset / Top / Front / Right views), add primitives and lights, animation controls
+  (Add Key, playhead slider, Play / Pause / Stop, Timeline), Industrial Scene, Virtual Camera, Export
+  Vision, and Scene / Inspector panel toggles + Settings.
+- **Scene** (left) — hierarchy with search, drag-and-drop reparenting, visibility eye toggles and
+  **Duplicate / Delete** actions.
+- **Viewport** (centre) — real-time OpenGL ES PBR view with a **render stats overlay** (FPS, draw
+  calls, objects, triangles, vertices) under the *Perspective* badge.
+- **Inspector** (right) — transform, rotation, scale, material and light editors.
+- **Timeline dock** (toggle **Timeline** in the toolbar) — three property tracks with a scrubbable ruler.
+- **Status bar** — modified indicator, camera messages, MSAA selector and shortcut hint.
+
+## 2. Generate an industrial scene
+
+1. Click **Industrial Scene** in the toolbar (or **Scene → Generate Industrial Scene**).
+2. Pick a scene type — *Inspection Line* is a good start — and optionally tweak **Seed**,
+   **Workpiece count** and **Include defects**.
+3. Click **Generate into editor**.
+
+The generator builds a detailed scene (Inspection Line: 41 objects, ~26k triangles) with a conveyor,
+vision gantry and ring light, robot arm, safety fences, control cabinet, stack lights, parts, bins
+and a granite inspection table. The camera is framed with the matching scene preset, and the whole
+generation is a **single undo step** (`Ctrl+Z` restores the previous scene).
+
+> With static mesh batching enabled you will see the **Draws** figure in the stats overlay stay far
+> below the object count: active objects that share the same metallic-roughness material are merged
+> into one world-space draw call each.
+
+## 3. Navigate and select
+
+| Action | Input |
+| --- | --- |
+| Orbit | Left-drag in the viewport |
+| Zoom | Mouse wheel (or `+` / `-`) |
+| Pan | Right-drag (or `Q` / `E`, `W A S D` orbits) |
+| Select | Click an object in the viewport or click its row in the Scene tree |
+| Frame selection | Double-click the object, press `F`, or use **Frame** |
+| Clear selection | Click empty space or press `Esc` |
+
+Hovering an object shows a faint white outline; the selected object gets a blue bounding box and
+a transform gizmo. The Scene tree search box filters the hierarchy live — press `Esc` in the box to
+clear the filter.
+
+## 4. Move, rotate and scale with the gizmo
+
+- Switch modes with `1` (Move), `2` (Rotate), `3` (Scale) or the toolbar buttons.
+- **Move** shows red/green/blue axis arrows plus three small square **plane handles** (XY / XZ / YZ):
+  drag an arrow to move along an axis, or drag a square to slide in that plane.
+- **Rotate** shows three rings; **Scale** shows three axis handles with cube knobs.
+- Toggle **Snap** in the toolbar (or hold `Ctrl` while dragging) to snap translation to 0.25 units,
+  rotation to 15° and scale to 0.1 increments.
+- Toggle the gizmo orientation with **World / Local** (shortcut `X`): in **Local** space the gizmo
+  rotates with the object and rotation uses the object's own axes; scale is always local.
+- Every drag is recorded as one undo step; `Ctrl+Y` or `Ctrl+Shift+Z` redoes.
+- For precise values use the **Inspector**: transform/rotation/scale rows have editable number
+  fields beside each slider, plus per-section reset buttons.
+
+## 5. Edit materials, lights and textures
+
+Select a mesh object and scroll to **Material** in the Inspector:
+
+- Pick a preset swatch (steel, aluminium, brass, rubber, plastic, wood) or drag **Metallic** /
+  **Roughness** and the **Albedo R/G/B** channels; the hex readout updates live.
+- **Albedo Map** / **Normal Map** open a file picker for a texture image; the clear (`×`) button
+  removes the texture again. Textured objects are drawn individually rather than batched.
+- Add a **Directional Light** or **Point Light** from **+ Light** in the toolbar; select it to edit
+  intensity and colour in the Inspector.
+
+## 6. Animate with the timeline
+
+1. Toggle **Timeline** in the toolbar to open the dock. It shows three tracks — **Position**,
+   **Rotation**, **Scale** — for the selected object.
+2. With the playhead at `0.00s`, select an object and click **Add Key** to key all three channels
+   (or use the **+ Position / + Rotation / + Scale** buttons to key a single channel).
+3. Scrub the ruler (it magnetically snaps to nearby keyframes) or drag the playhead, move the object
+   with the gizmo, and click **Add Key** again at the new time.
+4. **Drag a keyframe diamond** on any track to retime it (0.1 s snapping); dropping it onto another
+   keyframe merges the channels. Click a diamond to jump the playhead to it.
+5. Change a keyframe's interpolation in the **easing** combo box in the keyframe list: *Linear*,
+   *Ease In*, *Ease Out*, *Ease In-Out* or *Step*.
+6. Press **Play** (triangle) to preview, **Pause** to hold, **Stop** to return to `0.00s`. Objects
+   with keyframes stay unbatched while playing so animation updates every frame.
+
+## 7. Tune settings
+
+Open **Settings** with the gear button or `Ctrl+,`. General preferences are saved to
+`%APPDATA%\VirtualPathCore\settings.json`:
+
+- **Language** — English (default) or 简体中文, switched at runtime.
+- **Appearance** — Follow System, Dark or Light.
+- **Default MSAA** — 1× to 16× anti-aliasing for the viewport.
+- **Show grid on startup** and **Show render stats overlay** toggles.
+- **Default camera FOV** — 20°–90° (default 45°), applied immediately and when the viewport camera
+  is created.
+- **Auto-save** — off, 30 s, 1 min or 5 min to `autosave.vpproj`.
+
+## 8. Virtual camera and exports
+
+- **Virtual Camera** in the toolbar opens a window with the live endpoint URLs
+  (`/cam1`, `/cam1/depth`, `/cam1/rgb`, `/cam1/intrinsics`), a copy button for the headless
+  `--serve` command, a capture summary, and buttons to export the current depth map or intrinsics.
+- **File → Export Depth Map…** writes the current viewport as a 16-bit millimetre PNG;
+  **File → Export Camera Intrinsics…** writes `intrinsics.json`; **Export Vision** / **Export Vision
+  Package…** asks for a folder and writes the complete dataset (`depth.png`, `rgb.png`,
+  `intrinsics.json`, `instances.json`, `manifest.json`, `pointcloud.ply`).
+- For a live camera feed from the command line:
+
+  ```bash
+  # Windows / macOS
+  dotnet run --project VirtualPathCore.CameraBridge -- --serve --scene inspection-line --port 8080
+
+  # Headless Linux (Xvfb + Mesa)
+  xvfb-run -a dotnet run --project VirtualPathCore.CameraBridge -- --serve --scene inspection-line
+  ```
+
+  Then open `http://127.0.0.1:8080/cam1` in OpenCV/virtual-path-vision or fetch single frames:
+
+  ```bash
+  curl -s -o rgb.jpg http://127.0.0.1:8080/cam1/rgb
+  curl -s -o depth.png http://127.0.0.1:8080/cam1/depth
+  ```
+
+- Batch export without the UI:
+
+  ```bash
+  dotnet run --project VirtualPathCore.CameraBridge -- --export-vision ./vision-dataset \
+    --scene palletizing --variants 5 --seed 100
+  ```
+
+See the [CameraBridge API reference](camerabridge-api.md) for every endpoint, CLI option and file schema.
+
+## 9. Save and reopen
+
+- **Ctrl+S** saves the project as `.vpproj` (scene graph, materials, textures, lights, animation
+  keyframes with channels and easing, camera-independent data). **Ctrl+Shift+S** saves a copy.
+- **Ctrl+O** opens a project; you can also drag a `.vpproj`, `.gltf` or `.glb` file onto the window.
+- Recent projects appear in the empty Inspector when nothing is selected.
+- Window layout, open panes and appearance are remembered between sessions (**Window → Reset Window
+  Layout** restores the default).
+
+## Troubleshooting
+
+- **CameraBridge fails on a headless Linux box** — GLFW needs a display: run under
+  `xvfb-run -a` and make sure Mesa is installed (`libgl1-mesa-dri libglx-mesa0 libegl1 libgles2`).
+- **macOS says the app is from an unidentified developer** — release bundles are unsigned unless
+  the optional signing workflow has been run; right-click the app and choose **Open**, or clear the
+  quarantine flag: `xattr -dr com.apple.quarantine "Virtual Path Core.app"`.
+- **Build fails after switching branches** — the solution needs the .NET 11 SDK selected by
+  `global.json` plus the .NET 8 runtime for tests; run `dotnet --version` to confirm `11.0.x`.
+- **Viewport feels slow** — lower **Default MSAA** in Settings, close extra orthographic views, and
+  check the draw-call / triangle numbers in the render stats overlay.
+
+## Next steps
+
+- [CameraBridge API reference](camerabridge-api.md) — endpoints, CLI flags, dataset schemas.
+- [Accessibility](accessibility.md) — shortcuts, screen-reader names and contrast notes.
+- [CONTRIBUTING.md](../CONTRIBUTING.md) — pick a `good first issue` and open your first pull request.

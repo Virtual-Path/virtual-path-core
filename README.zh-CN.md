@@ -32,11 +32,11 @@
 ## 动态演示
 
 <p align="center">
-  <img src="docs/demo/demo.gif" alt="Virtual Path Core 动态演示：一键生成程序化工业场景、实时拖动环绕视口、选中对象、打开时间轴并在检查器中编辑数值属性" width="860"/>
+  <img src="docs/demo/demo.gif" alt="Virtual Path Core 动态演示：一键生成程序化工业场景、选中对象并使用带平面手柄的变换操纵器、切换世界/局部坐标与吸附、在按属性分轨的时间轴上添加关键帧" width="860"/>
 </p>
 
 <p align="center">
-  <sub>生成程序化工业场景 → 实时环绕视口 → 点选对象 → 打开时间轴 → 编辑数值属性</sub>
+  <sub>生成程序化工业场景 → 选中对象 → 平面手柄 / 吸附 / 世界与局部操纵器 → 按属性分轨添加关键帧</sub>
 </p>
 
 <p align="center">
@@ -374,7 +374,13 @@ Virtual Path 徽记由家族共用的地形三角体拉伸而成：等高线场�
 - [x] 运行时本地化：English（默认）与 简体中文
 - [x] 视口拾取、交互式操纵器、时间轴、材质预设、最近项目
 - [x] 带吸附的旋转 / 缩放操纵器增强、平面手柄与世界 / 局部坐标系
-- [x] Linux 与 macOS 打包（tar.gz + AppImage · macOS `.app` 包）及 Windows 安装程序
+- [x] 时间轴深化：按属性分轨、可拖动关键帧、播放头磁吸与缓动
+- [x] 渲染性能：FPS / 绘制调用 / 三角形统计浮层与同材质静态网格合批
+- [x] 跨平台 CameraBridge（托管 JPEG/PNG 编码器、按平台加载 GLFW、Linux CI 冒烟测试）
+- [x] 无障碍改进：键盘焦点环、屏幕阅读器名称与 WCAG 2.1 AA 调色板审计
+- [x] Linux 与 macOS 打包（tar.gz + AppImage · macOS `.app` 包）及 Windows 安装程序；可选 macOS 签名/公证工作流
+- [x] 迁移至 Avalonia 12.2 与 .NET 11 SDK
+- [x] 教程与参考文档（[首个场景教程](docs/first-scene.md)、[CameraBridge API](docs/camerabridge-api.md)）
 
 ---
 
@@ -406,6 +412,8 @@ Virtual Path 徽记由家族共用的地形三角体拉伸而成：等高线场�
 | [CODE_OF_CONDUCT.md](CODE_OF_CONDUCT.md) | 贡献者公约 2.1（Contributor Covenant） |
 | [SECURITY.md](SECURITY.md) | 支持版本与私有漏洞报告流程 |
 | [THIRD-PARTY-NOTICES.md](THIRD-PARTY-NOTICES.md) | 运行时与测试依赖及其许可证 |
+| [docs/first-scene.md](docs/first-scene.md) | 首个场景快速上手教程：生成、编辑、动画、虚拟相机与数据导出 |
+| [docs/camerabridge-api.md](docs/camerabridge-api.md) | CameraBridge API 参考：命令行参数、HTTP 端点、相机内参与数据集格式 |
 | [docs/accessibility.md](docs/accessibility.md) | 键盘操作、屏幕阅读器名称、对比度审计与已知限制 |
 | [docs/brand/](docs/brand/README.md) | Logo、字标、图标与品牌指南 |
 
