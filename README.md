@@ -95,7 +95,7 @@ The editor is designed with an Apple-inspired neutral graphite interface, suppor
 | **Vision Dataset Export** | `depth.png`, `rgb.png`, `intrinsics.json`, `instances.json`, `manifest.json`, `pointcloud.ply` ready for `virtual-path-vision`; CameraBridge supports `--scene`, `--seed`, `--workpieces`, `--no-defects` and batch `--export-vision --variants N` |
 | **Inspector** | Editable numeric fields beside every slider, per-section reset, RGB colour swatch + hex readout, material presets (steel, aluminium, brass, rubber, plastic, wood), texture pickers and clear buttons |
 | **Scene Tree** | Multi-select (Ctrl+click), right-click context menu (rename, focus, duplicate, show/hide, move to root, delete), drag-and-drop reparenting, search with clear / no-results state, eye visibility toggles |
-| **Timeline & Animation** | Collapsible timeline dock with scrubbable ruler, playhead, keyframe markers, per-object keyframe list (jump/delete) and live playback sync |
+| **Timeline & Animation** | Collapsible timeline dock with **per-property tracks** (Position / Rotation / Scale), **draggable keyframes** (0.1 s snapping, merges when dropped onto another key), magnetic **playhead snapping**, per-channel key buttons, keyframe **easing** (Linear, Ease In, Ease Out, Ease In-Out, Step), per-object keyframe list (jump / easing / delete) and live playback sync; channels and easing persist in `.vpproj` |
 | **Bilingual & Themes** | Runtime **English / 简体中文** switching (English default) and **Follow System / Dark / Light** appearance; settings persisted to `%APPDATA%\VirtualPathCore\settings.json` |
 | **Native-feeling UX** | Custom app-drawn title bars and dialogs, fade-in dialog motion, recent-projects list, drag `.vpproj` / `.gltf` / `.glb` onto the window, remembered window layout, `Ctrl+,` settings, About sheet |
 | **Project Files** | `.vpproj` stores the full scene graph (meshes, transforms, hierarchy, materials, textures, lights, animation keyframes); `.gltf` import/export; single-step undo for scene generation and clear |
@@ -210,7 +210,7 @@ flowchart TB
 | MVVM | CommunityToolkit.Mvvm 8.4 source generators |
 | Imaging | StbImageSharp, ImageSharp-free PNG16 writer and JPEG encoder |
 | Model I/O | Custom glTF 2.0 / GLB importer and exporter, `.vpproj` JSON project format |
-| Tests | xUnit — geometry, project round-trips, picking, animation, scene generator (67 tests) |
+| Tests | xUnit — geometry, project round-trips, picking, animation, scene generator (112 tests) |
 
 ---
 
@@ -260,6 +260,7 @@ dotnet publish VirtualPath-EngineClient/VirtualPathCore.Desktop -c Release -r wi
 | **`1` / `2` / `3`** | Switch gizmo mode: Move / Rotate / Scale |
 | **`X`** | Toggle gizmo orientation: World / Local |
 | **Hold `Ctrl` while dragging** | Snap to increments: 0.25 units · 15° · 0.1 (or toggle **Snap** in the toolbar) |
+| **Drag a timeline keyframe** | Retime the keyframe (snaps to 0.1 s; drops onto another keyframe merge the channels); click a keyframe to jump the playhead to it |
 | **`F`** | Frame selected object |
 | **`Esc` / click empty space** | Clear selection; clears the scene-tree search when the search box is focused |
 | **`Delete`** | Delete selected object(s) |
@@ -313,7 +314,7 @@ Virtual-Path-Core/
     │   └── Views/                     # MainWindow, dialogs, About, StartupWindow
     ├── VirtualPathCore.Desktop/       # Desktop host executable (Avalonia)
     ├── VirtualPathCore.CameraBridge/  # Headless MJPEG server + batch dataset export
-    ├── VirtualPathCore.Tests/         # xUnit regression tests (67 tests)
+    ├── VirtualPathCore.Tests/         # xUnit regression tests (112 tests)
     └── VirtualPathCore.sln
 ```
 
@@ -366,7 +367,7 @@ Contributions are welcome! Please read [CONTRIBUTING.md](CONTRIBUTING.md) first:
 
 1. Fork the repository and create a feature branch.
 2. Follow the existing MVVM, service and XAML styling conventions; add new strings to both language dictionaries.
-3. Verify with `dotnet build VirtualPathCore.sln` and `dotnet test VirtualPathCore.sln` (67 tests).
+3. Verify with `dotnet build VirtualPathCore.sln` and `dotnet test VirtualPathCore.sln` (112 tests).
 4. Open a pull request using the PR template, attaching before/after screenshots for UI work.
 
 By participating you agree to our [Code of Conduct](CODE_OF_CONDUCT.md). For security issues, please follow [SECURITY.md](SECURITY.md) and report privately — never in a public issue.

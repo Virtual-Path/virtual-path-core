@@ -22,6 +22,12 @@ public class ProjectKeyframeData
     public float[] Position { get; set; } = new[] { 0f, 0f, 0f };
     public float[] Rotation { get; set; } = new[] { 0f, 0f, 0f, 1f };
     public float[] Scale { get; set; } = new[] { 1f, 1f, 1f };
+
+    /// <summary>Channels keyed by this keyframe; null/empty means all three (legacy files).</summary>
+    public string[]? Channels { get; set; }
+
+    /// <summary>Easing curve name (Linear, EaseIn, EaseOut, EaseInOut, Step); null means Linear.</summary>
+    public string? Easing { get; set; }
 }
 
 public class ProjectObjectData

@@ -699,23 +699,53 @@
         <!-- ===== Timeline dock ===== -->
         <Border Grid.Row="3" Grid.ColumnSpan="3" Background="{DynamicResource PanelBgBrush}" BorderThickness="0,1,0,0" BorderBrush="{DynamicResource DividerBrush}"
                 Padding="14,8,14,8" IsVisible="{Binding IsTimelineVisible}">
-            <Grid ColumnDefinitions="248,*" ColumnSpacing="12" Height="118">
+            <Grid ColumnDefinitions="320,*" ColumnSpacing="12" Height="136">
                 <Border Grid.Column="0" Classes="inspector-card" Padding="10,8">
-                    <Grid RowDefinitions="Auto,*">
+                    <Grid RowDefinitions="Auto,Auto,*">
                         <Grid Grid.ColumnSpan="1" ColumnDefinitions="*,Auto" Margin="0,0,0,4">
                             <TextBlock Grid.Column="0" Text="{DynamicResource TimelineHeader}" Classes="micro-header" VerticalAlignment="Center"/>
                             <TextBlock Grid.Column="1" Text="{Binding SelectedObject.Name}" FontSize="10.5" Foreground="{DynamicResource TextTertiaryBrush}" VerticalAlignment="Center"
-                                       MaxWidth="120" TextTrimming="CharacterEllipsis" IsVisible="{Binding HasSelectedObject}"/>
+                                       MaxWidth="150" TextTrimming="CharacterEllipsis" IsVisible="{Binding HasSelectedObject}"/>
                         </Grid>
-                        <Grid Grid.Row="1">
+                        <StackPanel Grid.Row="1" Orientation="Horizontal" Spacing="4" Margin="0,0,0,4" IsVisible="{Binding HasSelectedObject}">
+                            <Button Classes="secondary" Height="24" MinHeight="24" FontSize="10.5" Padding="7,0"
+                                    Command="{Binding AddPositionKeyframeCommand}" IsEnabled="{Binding HasSelectedObject}"
+                                    ToolTip.Tip="{DynamicResource TimelineAddPositionKey}" AutomationProperties.Name="{DynamicResource TimelineAddPositionKey}">
+                                <StackPanel Orientation="Horizontal" Spacing="3">
+                                    <helpers:LineIcon Data="{StaticResource IconPlus}" Width="9" Height="9"/>
+                                    <TextBlock Text="{DynamicResource TimelineTrackPosition}" VerticalAlignment="Center"/>
+                                </StackPanel>
+                            </Button>
+                            <Button Classes="secondary" Height="24" MinHeight="24" FontSize="10.5" Padding="7,0"
+                                    Command="{Binding AddRotationKeyframeCommand}" IsEnabled="{Binding HasSelectedObject}"
+                                    ToolTip.Tip="{DynamicResource TimelineAddRotationKey}" AutomationProperties.Name="{DynamicResource TimelineAddRotationKey}">
+                                <StackPanel Orientation="Horizontal" Spacing="3">
+                                    <helpers:LineIcon Data="{StaticResource IconPlus}" Width="9" Height="9"/>
+                                    <TextBlock Text="{DynamicResource TimelineTrackRotation}" VerticalAlignment="Center"/>
+                                </StackPanel>
+                            </Button>
+                            <Button Classes="secondary" Height="24" MinHeight="24" FontSize="10.5" Padding="7,0"
+                                    Command="{Binding AddScaleKeyframeCommand}" IsEnabled="{Binding HasSelectedObject}"
+                                    ToolTip.Tip="{DynamicResource TimelineAddScaleKey}" AutomationProperties.Name="{DynamicResource TimelineAddScaleKey}">
+                                <StackPanel Orientation="Horizontal" Spacing="3">
+                                    <helpers:LineIcon Data="{StaticResource IconPlus}" Width="9" Height="9"/>
+                                    <TextBlock Text="{DynamicResource TimelineTrackScale}" VerticalAlignment="Center"/>
+                                </StackPanel>
+                            </Button>
+                        </StackPanel>
+                        <Grid Grid.Row="2">
                             <ListBox x:Name="KeyframeList" ItemsSource="{Binding SelectedKeyframes}" SelectionChanged="KeyframeList_SelectionChanged"
                                      Background="Transparent" BorderThickness="0" Padding="0" Margin="-4,0,-4,0"
                                      ScrollViewer.HorizontalScrollBarVisibility="Disabled">
                                 <ListBox.ItemTemplate>
                                     <DataTemplate x:DataType="vm:KeyframeEntry">
-                                        <Grid ColumnDefinitions="*,Auto">
+                                        <Grid ColumnDefinitions="46,*,Auto" ColumnSpacing="4">
                                             <TextBlock Grid.Column="0" Text="{Binding Label}" FontFamily="Consolas" FontSize="11" Foreground="{DynamicResource TextSecondaryBrush}" VerticalAlignment="Center"/>
-                                            <Button Grid.Column="1" Classes="icon" Width="22" Height="22" MinHeight="22" Padding="0" Click="OnDeleteKeyframeClick"
+                                            <ComboBox Grid.Column="1" ItemsSource="{Binding EasingOptions}" SelectedItem="{Binding SelectedEasing, Mode=TwoWay}"
+                                                      SelectionChanged="OnKeyframeEasingChanged" HorizontalAlignment="Stretch"
+                                                      Height="24" MinHeight="24" FontSize="10.5" Padding="6,0" VerticalAlignment="Center"
+                                                      ToolTip.Tip="{DynamicResource TimelineEasing}" AutomationProperties.Name="{DynamicResource TimelineEasing}"/>
+                                            <Button Grid.Column="2" Classes="icon" Width="22" Height="22" MinHeight="22" Padding="0" Click="OnDeleteKeyframeClick"
                                                     ToolTip.Tip="{DynamicResource TimelineDeleteKey}" AutomationProperties.Name="{DynamicResource TimelineDeleteKey}">
                                                 <helpers:LineIcon Data="{StaticResource IconTrash}" Width="11" Height="11"/>
                                             </Button>
@@ -731,7 +761,14 @@
                 </Border>
                 <Border Grid.Column="1" Classes="inspector-card" Padding="10,4,10,2">
                     <controls:TimelineControl x:Name="Timeline" Time="{Binding AnimationTime, Mode=TwoWay}" MaxTime="{Binding TimelineDuration}"
-                                              Keyframes="{Binding KeyframeTimes}" Height="106" VerticalAlignment="Center"/>
+                                              PositionKeyframes="{Binding PositionKeyframeTimes}"
+                                              RotationKeyframes="{Binding RotationKeyframeTimes}"
+                                              ScaleKeyframes="{Binding ScaleKeyframeTimes}"
+                                              PositionLabel="{DynamicResource TimelineTrackPosition}"
+                                              RotationLabel="{DynamicResource TimelineTrackRotation}"
+                                              ScaleLabel="{DynamicResource TimelineTrackScale}"
+                                              Height="122" VerticalAlignment="Center" KeyframeMoved="OnTimelineKeyframeMoved"
+                                              AutomationProperties.Name="{DynamicResource TimelineHeader}"/>
                 </Border>
             </Grid>
         </Border>

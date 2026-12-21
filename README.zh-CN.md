@@ -95,7 +95,7 @@
 | **视觉数据集导出** | 生成 `depth.png`、`rgb.png`、`intrinsics.json`、`instances.json`、`manifest.json`、`pointcloud.ply`，可直接供 `virtual-path-vision` 使用；CameraBridge 支持 `--scene`、`--seed`、`--workpieces`、`--no-defects` 与批量 `--export-vision --variants N` |
 | **检查器** | 每个滑杆旁都有可编辑数值框、分区重置按钮、RGB 色块 + 十六进制读数、材质预设（钢/铝/黄铜/橡胶/塑料/木材）、贴图选择与清除 |
 | **场景树** | 多选（Ctrl+点击）、右键菜单（重命名/聚焦/复制/显隐/移到根节点/删除）、拖拽调整层级、搜索清除与空结果提示、眼睛显隐开关 |
-| **时间轴与动画** | 可折叠底部时间轴：可拖动刻度尺、播放头、关键帧标记、当前对象关键帧列表（跳转/删除）及播放实时同步 |
+| **时间轴与动画** | 可折叠底部时间轴：**按属性分轨**（位置 / 旋转 / 缩放）、**可拖动关键帧**（0.1 秒吸附，拖到另一关键帧上自动合并）、**播放头磁吸**、分通道添加关键帧按钮、关键帧**缓动**（线性 / 缓入 / 缓出 / 缓入缓出 / 阶梯）、当前对象关键帧列表（跳转 / 缓动 / 删除）及播放实时同步；通道与缓动随 `.vpproj` 持久化 |
 | **双语与主题** | 运行时 **English / 简体中文** 切换（默认英文）、**跟随系统 / 深色 / 浅色** 外观；设置持久化到 `%APPDATA%\VirtualPathCore\settings.json` |
 | **桌面体验** | 自绘标题栏与对话框、弹窗淡入动效、最近项目列表、拖入 `.vpproj` / `.gltf` / `.glb` 打开或导入、记忆窗口布局、`Ctrl+,` 打开设置、关于窗口 |
 | **项目文件** | `.vpproj` 保存完整场景图（网格、变换、层级、材质、贴图、灯光、动画关键帧）；`.gltf` 导入导出；生成/清空场景单步撤销 |
@@ -209,7 +209,7 @@ flowchart TB
 | MVVM | CommunityToolkit.Mvvm 8.4 源生成器 |
 | 图像 | StbImageSharp、自研 PNG16 编码器与 JPEG 编码 |
 | 模型 I/O | 自研 glTF 2.0 / GLB 导入导出，`.vpproj` JSON 项目格式 |
-| 测试 | xUnit —— 几何、项目往返、拾取、动画、场景生成（67 项测试） |
+| 测试 | xUnit —— 几何、项目往返、拾取、动画、场景生成（112 项测试） |
 
 ---
 
@@ -259,6 +259,7 @@ dotnet publish VirtualPath-EngineClient/VirtualPathCore.Desktop -c Release -r wi
 | **`1` / `2` / `3`** | 切换操纵器模式：移动 / 旋转 / 缩放 |
 | **`X`** | 切换操纵器坐标系：世界 / 局部 |
 | **拖拽时按住 `Ctrl`** | 按增量吸附：0.25 单位 · 15° · 0.1（也可在工具栏切换 **吸附**） |
+| **拖动时间轴关键帧** | 调整关键帧时间（按 0.1 秒吸附；拖到另一关键帧上会合并通道）；单击关键帧可将播放头跳到该处 |
 | **`F`** | 聚焦选中对象 |
 | **`Esc` / 点击空白** | 取消选择；搜索框聚焦时清空场景树搜索 |
 | **`Delete`** | 删除选中对象 |
@@ -312,7 +313,7 @@ Virtual-Path-Core/
     │   └── Views/                     # MainWindow、对话框、关于、StartupWindow
     ├── VirtualPathCore.Desktop/       # 桌面宿主可执行项目（Avalonia）
     ├── VirtualPathCore.CameraBridge/  # 无头 MJPEG 服务 + 批量数据集导出
-    ├── VirtualPathCore.Tests/         # xUnit 回归测试（67 项）
+    ├── VirtualPathCore.Tests/         # xUnit 回归测试（112 项）
     └── VirtualPathCore.sln
 ```
 
@@ -365,7 +366,7 @@ Virtual Path 徽记由家族共用的地形三角体拉伸而成：等高线场�
 
 1. Fork 仓库并创建功能分支。
 2. 遵循现有的 MVVM、服务与 XAML 样式约定；新增界面文案需同时写入中英文语言字典。
-3. 使用 `dotnet build VirtualPathCore.sln` 与 `dotnet test VirtualPathCore.sln` 验证（67 项测试）。
+3. 使用 `dotnet build VirtualPathCore.sln` 与 `dotnet test VirtualPathCore.sln` 验证（112 项测试）。
 4. 按 PR 模板提交 Pull Request，UI 改动请附改动前后截图。
 
 参与即表示同意遵守我们的[行为准则](CODE_OF_CONDUCT.md)。如发现安全问题，请按 [SECURITY.md](SECURITY.md) 私下报告，不要公开提交 Issue。
