@@ -567,6 +567,15 @@ namespace VirtualPathCore.Views
             SceneSearchBox.Focus();
         }
 
+        private void OnSearchKeyDown(object? sender, KeyEventArgs e)
+        {
+            if (e.Key != Key.Escape) return;
+            if (DataContext is MainViewModel vm)
+                vm.SearchFilter = "";
+            SceneSearchBox.Focus();
+            e.Handled = true;
+        }
+
         private void OnRecentProjectClick(object? sender, RoutedEventArgs e)
         {
             if (sender is Button { DataContext: RecentProjectEntry entry } && DataContext is MainViewModel vm)
@@ -640,6 +649,7 @@ namespace VirtualPathCore.Views
                 switch (e.Key)
                 {
                     case Key.S: vm.SaveProjectAsCommand.Execute(null); e.Handled = true; break;
+                    case Key.Z: vm.RedoCommand.Execute(null); e.Handled = true; break;
                 }
             }
         }

@@ -284,7 +284,7 @@
 
                 <Grid Grid.Row="1" Margin="12,0,12,10">
                     <TextBox x:Name="SceneSearchBox" Text="{Binding SearchFilter}" Watermark="{DynamicResource SearchWatermark}"
-                             FontSize="12" Padding="30,6,34,6" Height="34"/>
+                             FontSize="12" Padding="30,6,34,6" Height="34" KeyDown="OnSearchKeyDown"/>
                     <helpers:LineIcon Data="{StaticResource IconSearch}" Width="14" Height="14"
                               HorizontalAlignment="Left" VerticalAlignment="Center" Margin="10,0,0,0"
                               IsHitTestVisible="False" Foreground="{DynamicResource TextTertiaryBrush}"/>
@@ -327,7 +327,9 @@
                                          VerticalAlignment="Center" FontSize="12"
                                          KeyDown="OnObjectNameKeyDown"
                                          LostFocus="OnObjectNameLostFocus"/>
-                                <ToggleButton Grid.Column="2" Classes="eye" IsChecked="{Binding IsVisible}" VerticalAlignment="Center" Margin="2,0,0,0">
+                                <ToggleButton Grid.Column="2" Classes="eye" IsChecked="{Binding IsVisible}" VerticalAlignment="Center" Margin="2,0,0,0"
+                                              ToolTip.Tip="{DynamicResource TipToggleVisibility}"
+                                              AutomationProperties.Name="{DynamicResource TipToggleVisibility}">
                                     <helpers:LineIcon Data="{StaticResource IconEye}" Width="13" Height="13" HorizontalAlignment="Center" VerticalAlignment="Center"/>
                                 </ToggleButton>
                             </Grid>

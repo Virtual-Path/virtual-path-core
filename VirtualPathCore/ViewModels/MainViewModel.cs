@@ -106,6 +106,10 @@ public partial class MainViewModel : ViewModelBase
     [ObservableProperty]
     private int _msaaSamples = App.SettingsService?.GetMsaaSamples() ?? 4;
 
+    /// <summary>Default vertical FOV (degrees) used when the viewport camera is created.</summary>
+    [ObservableProperty]
+    private float _defaultFov = App.SettingsService?.GetDefaultFov() ?? SettingsService.DefaultFovValue;
+
     public int[] MsaaOptions { get; } = { 1, 2, 4, 8, 16 };
 
     public bool HasSelectedObject => SelectedObject != null;
@@ -316,6 +320,17 @@ public partial class MainViewModel : ViewModelBase
     {
         App.SettingsService?.SetMsaaSamples(value);
         _sceneService.Invalidate();
+    }
+
+    partial void OnDefaultFovChanged(float value)
+    {
+        float clamped = SettingsService.ClampFov(value);
+        if (MathF.Abs(clamped - value) > 1e-4f)
+        {
+            DefaultFov = clamped;
+            return;
+        }
+        App.SettingsService?.SetDefaultFov(clamped);
     }
 
     partial void OnLightIntensityChanged(float value) => ApplyLightChanges();

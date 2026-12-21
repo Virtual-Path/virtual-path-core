@@ -41,6 +41,8 @@ public partial class SettingsWindow : Window
 
         ShowGridCheckBox.IsChecked = App.SettingsService.GetShowGrid();
 
+        FovBox.Value = App.SettingsService.GetDefaultFov();
+
         AutoSaveCombo.ItemsSource = Array.ConvertAll(AutoSaveKeys, k => L[k]);
         int autoSave = App.SettingsService.GetAutoSaveSeconds();
         int autoIndex = Array.IndexOf(AutoSaveOptions, autoSave);
@@ -71,11 +73,13 @@ public partial class SettingsWindow : Window
         int msaa = MsaaCombo.SelectedIndex >= 0 ? MsaaOptions[Math.Min(MsaaCombo.SelectedIndex, MsaaOptions.Length - 1)] : 4;
         bool showGrid = ShowGridCheckBox.IsChecked == true;
         int autoSave = AutoSaveOptions[Math.Clamp(AutoSaveCombo.SelectedIndex, 0, AutoSaveOptions.Length - 1)];
+        FovBox.CommitEdit();
+        float fov = SettingsService.ClampFov(FovBox.Value);
 
-        App.SettingsService.SaveGeneral(language, msaa, showGrid, theme, autoSave);
+        App.SettingsService.SaveGeneral(language, msaa, showGrid, theme, autoSave, fov);
         LocalizationService.Instance.SetLanguage(language, persist: false);
         ThemeService.Instance.SetTheme(theme, persist: false);
-        ApplyToViewModel(msaa, showGrid);
+        ApplyToViewModel(msaa, showGrid, fov);
         Close();
     }
 
@@ -84,7 +88,7 @@ public partial class SettingsWindow : Window
         App.SettingsService.ResetAll();
         LocalizationService.Instance.SetLanguage("en-US", persist: false);
         ThemeService.Instance.SetTheme("System", persist: false);
-        ApplyToViewModel(App.SettingsService.GetMsaaSamples(), App.SettingsService.GetShowGrid());
+        ApplyToViewModel(App.SettingsService.GetMsaaSamples(), App.SettingsService.GetShowGrid(), App.SettingsService.GetDefaultFov());
         PopulateOptions();
         if (DataContext is MainViewModel vm)
             vm.AutoSaveSeconds = App.SettingsService.GetAutoSaveSeconds();
@@ -92,12 +96,13 @@ public partial class SettingsWindow : Window
         FooterStatus.IsVisible = true;
     }
 
-    private static void ApplyToViewModel(int msaa, bool showGrid)
+    private static void ApplyToViewModel(int msaa, bool showGrid, float fov)
     {
         if (CurrentMainViewModel() is { } vm)
         {
             vm.MsaaSamples = msaa;
             vm.ShowGrid = showGrid;
+            vm.DefaultFov = fov;
         }
     }
 

@@ -90,6 +90,9 @@ public sealed class NumericBox : TextBox
         _updating = false;
     }
 
+    /// <summary>Commit the typed text into <see cref="Value"/> (clamped to the range).</summary>
+    public void CommitEdit() => Commit();
+
     private void Commit()
     {
         if (_updating) return;

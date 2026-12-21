@@ -64,7 +64,8 @@
     <x:String x:Key="ToolInspector">属性</x:String>
     <x:String x:Key="ToolSettings">设置</x:String>
     <x:String x:Key="TipUndo">撤销 (Ctrl+Z)</x:String>
-    <x:String x:Key="TipRedo">重做 (Ctrl+Y)</x:String>
+    <x:String x:Key="TipRedo">重做 (Ctrl+Y / Ctrl+Shift+Z)</x:String>
+    <x:String x:Key="TipToggleVisibility">显示 / 隐藏对象</x:String>
     <x:String x:Key="TipMove">平移操纵器 (1)</x:String>
     <x:String x:Key="TipRotate">旋转操纵器 (2)</x:String>
     <x:String x:Key="TipScale">缩放操纵器 (3)</x:String>
@@ -182,6 +183,7 @@
     <x:String x:Key="StLanguage">界面语言</x:String>
     <x:String x:Key="StMsaa">默认抗锯齿 MSAA</x:String>
     <x:String x:Key="StShowGrid">启动时显示网格</x:String>
+    <x:String x:Key="StDefaultFov">默认相机视场角（FOV）</x:String>
     <x:String x:Key="StStorageHeader">存储</x:String>
     <x:String x:Key="StSettingsPath">设置文件</x:String>
     <x:String x:Key="StSave">保存</x:String>
@@ -266,6 +268,7 @@
     <x:String x:Key="CtxToggleVisible">显示 / 隐藏</x:String>
     <x:String x:Key="CtxDetach">移到根节点</x:String>
     <x:String x:Key="TipClearSearch">清空搜索</x:String>
+    <x:String x:Key="TipCloseView">关闭视图</x:String>
     <x:String x:Key="SearchNoResults">没有匹配的对象</x:String>
 
     <!-- 时间轴 -->

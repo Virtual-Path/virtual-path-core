@@ -112,7 +112,23 @@ public class SettingsService
         Save();
     }
 
-    public void SaveGeneral(string language, int msaaSamples, bool showGrid, string? theme = null, int? autoSaveSeconds = null)
+    public const float MinFov = 20f;
+    public const float MaxFov = 90f;
+    public const float DefaultFovValue = 45f;
+
+    /// <summary>Clamp a camera FOV to the supported range, falling back to 45° for invalid input.</summary>
+    public static float ClampFov(float fov)
+        => float.IsNaN(fov) || fov <= 0f ? DefaultFovValue : Math.Clamp(fov, MinFov, MaxFov);
+
+    public float GetDefaultFov() => ClampFov(_settings.DefaultFov);
+
+    public void SetDefaultFov(float fov)
+    {
+        _settings.DefaultFov = ClampFov(fov);
+        Save();
+    }
+
+    public void SaveGeneral(string language, int msaaSamples, bool showGrid, string? theme = null, int? autoSaveSeconds = null, float? defaultFov = null)
     {
         _settings.Language = language == "zh-CN" ? "zh-CN" : "en-US";
         _settings.MsaaSamples = Math.Clamp(msaaSamples, 1, 16);
@@ -121,6 +137,8 @@ public class SettingsService
             _settings.Theme = theme is "Light" or "Dark" ? theme : "System";
         if (autoSaveSeconds.HasValue)
             _settings.AutoSaveSeconds = Math.Clamp(autoSaveSeconds.Value, 0, 3600);
+        if (defaultFov.HasValue)
+            _settings.DefaultFov = ClampFov(defaultFov.Value);
         Save();
     }
 
@@ -168,6 +186,7 @@ public class AppSettings
     public bool ShowGridByDefault { get; set; } = true;
     public string Theme { get; set; } = "System";
     public int AutoSaveSeconds { get; set; } = 0;
+    public float DefaultFov { get; set; } = 45f;
 
     public bool HasWindowLayout { get; set; }
     public double? WindowX { get; set; }
