@@ -23,7 +23,7 @@ cd virtual-path-core/VirtualPath-EngineClient
 
 dotnet restore VirtualPathCore.sln
 dotnet build VirtualPathCore.sln
-dotnet test  VirtualPathCore.sln            # 146 tests
+dotnet test  VirtualPathCore.sln            # 148 tests
 
 # Desktop editor
 dotnet run --project VirtualPathCore.Desktop

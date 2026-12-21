@@ -31,6 +31,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- **Viewport mouse input** — the OpenGL viewport (`Renderer`) now implements `ICustomHitTest` so it is hit-testable under Avalonia 12 (which only hit-tests controls that draw geometry themselves or opt in). Previously pointer events fell through to the surrounding border, so orbit dragging, wheel zoom, hover highlighting, viewport picking and gizmo dragging did not respond to the mouse. Covered by `RendererInputTests`.
 - Test isolation: xUnit test classes now run sequentially (`VirtualPathCore.Tests/AssemblyInfo.cs`). Editor, picking and procedural scene tests share `UndoRedoManager.Instance` and its `RecordingEnabled` switch, so parallel classes could record onto another test's undo stack and make `EditorRegressionTests.TransformAndMaterialChanges_ShouldBeUndoable` fail intermittently in Release CI.
 
 ## [0.2.0] - 2026-12-18
