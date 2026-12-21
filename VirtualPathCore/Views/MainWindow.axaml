@@ -104,6 +104,19 @@
                                 <TextBlock Text="{DynamicResource ToolScale}" VerticalAlignment="Center"/>
                             </StackPanel>
                         </ToggleButton>
+                        <Border Classes="tool-divider"/>
+                        <Button Classes="tool" AutomationProperties.Name="{DynamicResource ToolGizmoSpace}" Command="{Binding ToggleGizmoSpaceCommand}" ToolTip.Tip="{DynamicResource TipGizmoSpace}">
+                            <StackPanel Orientation="Horizontal" Spacing="6">
+                                <helpers:LineIcon Data="{StaticResource IconGlobe}" Width="13" Height="13"/>
+                                <TextBlock Text="{Binding GizmoSpaceLabel}" VerticalAlignment="Center"/>
+                            </StackPanel>
+                        </Button>
+                        <ToggleButton Classes="tool" AutomationProperties.Name="{DynamicResource ToolSnap}" IsChecked="{Binding GizmoSnapEnabled, Mode=TwoWay}" ToolTip.Tip="{DynamicResource TipSnap}">
+                            <StackPanel Orientation="Horizontal" Spacing="6">
+                                <helpers:LineIcon Data="{StaticResource IconMagnet}" Width="13" Height="13"/>
+                                <TextBlock Text="{DynamicResource ToolSnap}" VerticalAlignment="Center"/>
+                            </StackPanel>
+                        </ToggleButton>
                     </StackPanel>
                 </Border>
 

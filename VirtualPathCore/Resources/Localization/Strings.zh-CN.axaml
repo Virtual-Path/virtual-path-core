@@ -69,6 +69,12 @@
     <x:String x:Key="TipMove">平移操纵器 (1)</x:String>
     <x:String x:Key="TipRotate">旋转操纵器 (2)</x:String>
     <x:String x:Key="TipScale">缩放操纵器 (3)</x:String>
+    <x:String x:Key="ToolGizmoSpace">操纵器坐标系</x:String>
+    <x:String x:Key="GizmoSpaceWorld">世界</x:String>
+    <x:String x:Key="GizmoSpaceLocal">局部</x:String>
+    <x:String x:Key="TipGizmoSpace">切换操纵器坐标系：世界 / 局部 (X)</x:String>
+    <x:String x:Key="ToolSnap">吸附</x:String>
+    <x:String x:Key="TipSnap">按增量吸附：0.25 单位 · 15° · 0.1（拖拽时按住 Ctrl 临时吸附）</x:String>
     <x:String x:Key="TipFrame">聚焦选中对象 (F)</x:String>
     <x:String x:Key="TipReset">复位相机</x:String>
     <x:String x:Key="TipTop">切换俯视正交视口</x:String>

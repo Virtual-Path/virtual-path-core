@@ -38,13 +38,18 @@ public partial class MainView : UserControl
         public SceneObjectViewModel Object = null!;
         public int Axis;
         public GizmoMode Mode;
+        public GizmoSpace Space;
         public Vector3D<float> AxisUnit;
+        public bool IsPlane;
+        public Vector3D<float> PlaneU;
+        public Vector3D<float> PlaneV;
         public Vector3D<float> StartWorldPosition;
         public Vector3D<float> StartLocalPosition;
         public Quaternion<float> StartLocalRotation;
         public Vector3D<float> StartLocalScale;
         public Vector2D<float> OriginScreen;
-        public float AxisPxLength;
+        public Vector2D<float> AxisScreen;
+        public float GizmoScale;
         public float WorldPerPixel;
         public float RotationSign;
         public Quaternion<float>? ParentRotationInverse;
@@ -221,7 +226,7 @@ public partial class MainView : UserControl
 
         if (_gizmoDrag != null)
         {
-            UpdateGizmoDrag(pos);
+            UpdateGizmoDrag(pos, e.KeyModifiers);
             return;
         }
 
@@ -291,6 +296,86 @@ public partial class MainView : UserControl
         if (origin2D == null) return false;
 
         var mode = _sceneService.GizmoMode;
+        var space = _sceneService.GizmoSpace;
+        var axes = GizmoMath.GetAxes(vm.SceneObject.Transform.WorldMatrix, space, mode);
+        float half = 0.5f * scale;
+        var pointer = new Vector2D<float>((float)pos.X, (float)pos.Y);
+
+        Quaternion<float>? parentInv = null;
+        if (vm.Parent != null)
+        {
+            var pm = vm.Parent.SceneObject.Transform.WorldMatrix;
+            var rotM = new Matrix4X4<float>(pm.M11, pm.M12, pm.M13, 0, pm.M21, pm.M22, pm.M23, 0, pm.M31, pm.M32, pm.M33, 0, 0, 0, 0, 1);
+            parentInv = GizmoMath.Invert(Quaternion<float>.CreateFromRotationMatrix(rotM));
+        }
+
+        // Plane handles (translate only) take priority over the axis arrows.
+        if (mode == GizmoMode.Translate)
+        {
+            int[][] planes = { new[] { 0, 1 }, new[] { 0, 2 }, new[] { 1, 2 } };
+            int bestA = -1, bestB = -1;
+            float bestPlaneDistance = 6f;
+            foreach (var plane in planes)
+            {
+                var u = axes[plane[0]];
+                var v = axes[plane[1]];
+                var quad = new List<Vector2D<float>>(4);
+                bool visible = true;
+                foreach (var (su, sv) in new[]
+                         {
+                             (GizmoMath.PlaneInner, GizmoMath.PlaneInner),
+                             (GizmoMath.PlaneOuter, GizmoMath.PlaneInner),
+                             (GizmoMath.PlaneOuter, GizmoMath.PlaneOuter),
+                             (GizmoMath.PlaneInner, GizmoMath.PlaneOuter)
+                         })
+                {
+                    var projected = PickingService.Project(worldPos + u * (su * scale) + v * (sv * scale), camera, ViewWidth, ViewHeight);
+                    if (projected == null)
+                    {
+                        visible = false;
+                        break;
+                    }
+                    quad.Add(projected.Value);
+                }
+                if (!visible) continue;
+                // Edge-on plane handles collapse to a line on screen; ignore them so
+                // they don't steal clicks from the axis arrows they overlap.
+                if (GizmoMath.PolygonArea(quad) < 30f) continue;
+                float d = GizmoMath.PointInPolygon(pointer, quad) ? 0f : GizmoMath.DistanceToPolygon(pointer, quad);
+                if (d < bestPlaneDistance)
+                {
+                    bestPlaneDistance = d;
+                    bestA = plane[0];
+                    bestB = plane[1];
+                }
+            }
+
+            if (bestA >= 0)
+            {
+                _gizmoDrag = new GizmoDragState
+                {
+                    Object = vm,
+                    Axis = bestA,
+                    Mode = mode,
+                    Space = space,
+                    AxisUnit = axes[bestA],
+                    IsPlane = true,
+                    PlaneU = axes[bestA],
+                    PlaneV = axes[bestB],
+                    StartWorldPosition = worldPos,
+                    StartLocalPosition = vm.SceneObject.Transform.Position,
+                    StartLocalRotation = vm.SceneObject.Transform.Rotation,
+                    StartLocalScale = vm.SceneObject.Transform.Scale,
+                    OriginScreen = origin2D.Value,
+                    GizmoScale = scale,
+                    ParentRotationInverse = parentInv
+                };
+                vm.BeginTransformDrag();
+                service.SuspendOrbit(true);
+                return true;
+            }
+        }
+
         int bestAxis = -1;
         float bestDistance = 11f;
         Vector2D<float> bestAxisScreen = default;
@@ -298,12 +383,11 @@ public partial class MainView : UserControl
 
         for (int axis = 0; axis < 3; axis++)
         {
-            var unit = AxisUnit(axis);
             if (mode == GizmoMode.Rotate)
             {
                 float radius = 0.6f * scale;
-                var u = AxisUnit((axis + 1) % 3);
-                var v = AxisUnit((axis + 2) % 3);
+                var u = axes[(axis + 1) % 3];
+                var v = axes[(axis + 2) % 3];
                 const int segments = 40;
                 Vector2D<float>? prev = null;
                 for (int i = 0; i <= segments; i++)
@@ -313,7 +397,7 @@ public partial class MainView : UserControl
                     var p2 = PickingService.Project(p, camera, ViewWidth, ViewHeight);
                     if (p2 != null && prev != null)
                     {
-                        float d = DistanceToSegment(new Vector2D<float>((float)pos.X, (float)pos.Y), prev.Value, p2.Value);
+                        float d = GizmoMath.DistanceToSegment(pointer, prev.Value, p2.Value);
                         if (d < bestDistance)
                         {
                             bestDistance = d;
@@ -325,11 +409,10 @@ public partial class MainView : UserControl
             }
             else
             {
-                var tipWorld = worldPos + unit * (0.5f * scale);
+                var tipWorld = worldPos + axes[axis] * half;
                 var tip2D = PickingService.Project(tipWorld, camera, ViewWidth, ViewHeight);
                 if (tip2D == null) continue;
-                var p = new Vector2D<float>((float)pos.X, (float)pos.Y);
-                float d = DistanceToSegment(p, origin2D.Value, tip2D.Value);
+                float d = GizmoMath.DistanceToSegment(pointer, origin2D.Value, tip2D.Value);
                 if (d < bestDistance)
                 {
                     bestDistance = d;
@@ -342,21 +425,8 @@ public partial class MainView : UserControl
 
         if (bestAxis < 0) return false;
 
-        var axisUnit = AxisUnit(bestAxis);
-        if (mode != GizmoMode.Rotate)
-        {
-            bestAxisScreen = PickingService.Project(worldPos + axisUnit * (0.5f * scale), camera, ViewWidth, ViewHeight)!.Value - origin2D.Value;
-            bestPxLength = MathF.Sqrt(bestAxisScreen.X * bestAxisScreen.X + bestAxisScreen.Y * bestAxisScreen.Y);
-            if (bestPxLength < 0.5f) return false;
-        }
-
-        Quaternion<float>? parentInv = null;
-        if (vm.Parent != null)
-        {
-            var pm = vm.Parent.SceneObject.Transform.WorldMatrix;
-            var rotM = new Matrix4X4<float>(pm.M11, pm.M12, pm.M13, 0, pm.M21, pm.M22, pm.M23, 0, pm.M31, pm.M32, pm.M33, 0, 0, 0, 0, 1);
-            parentInv = InvertQuat(Quaternion<float>.CreateFromRotationMatrix(rotM));
-        }
+        var axisUnit = axes[bestAxis];
+        if (mode != GizmoMode.Rotate && bestPxLength < 0.5f) return false;
 
         float rotationSign = mode == GizmoMode.Rotate ? (Vector3D.Dot(axisUnit, camera.Front) >= 0 ? 1f : -1f) : 1f;
 
@@ -365,14 +435,16 @@ public partial class MainView : UserControl
             Object = vm,
             Axis = bestAxis,
             Mode = mode,
+            Space = space,
             AxisUnit = axisUnit,
             StartWorldPosition = worldPos,
             StartLocalPosition = vm.SceneObject.Transform.Position,
             StartLocalRotation = vm.SceneObject.Transform.Rotation,
             StartLocalScale = vm.SceneObject.Transform.Scale,
             OriginScreen = origin2D.Value,
-            AxisPxLength = mode == GizmoMode.Rotate ? 1f : bestPxLength,
-            WorldPerPixel = mode == GizmoMode.Rotate ? 1f : (0.5f * scale) / bestPxLength,
+            AxisScreen = bestAxisScreen,
+            GizmoScale = scale,
+            WorldPerPixel = mode == GizmoMode.Rotate ? 1f : half / MathF.Max(1e-4f, bestPxLength),
             RotationSign = rotationSign,
             ParentRotationInverse = parentInv
         };
@@ -381,71 +453,69 @@ public partial class MainView : UserControl
         return true;
     }
 
-    private void UpdateGizmoDrag(Point pos)
+    private void UpdateGizmoDrag(Point pos, KeyModifiers modifiers)
     {
         var drag = _gizmoDrag;
         if (drag == null) return;
 
-        float dx = (float)(pos.X - _pressPoint.X);
-        float dy = (float)(pos.Y - _pressPoint.Y);
-        var tipAtScale = PickingService.Project(drag.StartWorldPosition + drag.AxisUnit * (drag.AxisPxLength * drag.WorldPerPixel), DrawingService!.Camera, ViewWidth, ViewHeight);
+        bool snap = (_viewModel?.GizmoSnapEnabled ?? false) || (modifiers & KeyModifiers.Control) != 0;
+        var deltaPx = new Vector2D<float>((float)(pos.X - _pressPoint.X), (float)(pos.Y - _pressPoint.Y));
+        var camera = DrawingService!.Camera;
 
         if (drag.Mode == GizmoMode.Translate)
         {
-            Vector2D<float> axisDir = tipAtScale != null ? tipAtScale.Value - drag.OriginScreen : new Vector2D<float>(1, 0);
-            float len = MathF.Sqrt(axisDir.X * axisDir.X + axisDir.Y * axisDir.Y);
-            if (len < 1e-4f) return;
-            float along = (dx * axisDir.X + dy * axisDir.Y) / len;
-            var newWorld = drag.StartWorldPosition + drag.AxisUnit * (along * drag.WorldPerPixel);
-            var localPos = newWorld;
-            if (drag.Object.Parent != null)
-                localPos = Vector3D.Transform(newWorld, drag.Object.Parent.SceneObject.Transform.WorldMatrix.Invert());
+            Vector3D<float> newWorld;
+            if (drag.IsPlane)
+            {
+                float half = 0.5f * drag.GizmoScale;
+                var pu = PickingService.Project(drag.StartWorldPosition + drag.PlaneU * half, camera, ViewWidth, ViewHeight);
+                var pv = PickingService.Project(drag.StartWorldPosition + drag.PlaneV * half, camera, ViewWidth, ViewHeight);
+                if (pu == null || pv == null) return;
+                if (!GizmoMath.TrySolvePlane(deltaPx, pu.Value - drag.OriginScreen, pv.Value - drag.OriginScreen, out float u, out float v))
+                    return;
+                float du = u * half, dv = v * half;
+                if (snap)
+                {
+                    du = GizmoMath.SnapValue(du, GizmoMath.TranslateSnap);
+                    dv = GizmoMath.SnapValue(dv, GizmoMath.TranslateSnap);
+                }
+                newWorld = drag.StartWorldPosition + drag.PlaneU * du + drag.PlaneV * dv;
+            }
+            else
+            {
+                float along = GizmoMath.ProjectDeltaOnAxis(deltaPx, drag.AxisScreen);
+                float distance = along * drag.WorldPerPixel;
+                if (snap)
+                    distance = GizmoMath.SnapValue(distance, GizmoMath.TranslateSnap);
+                newWorld = drag.StartWorldPosition + drag.AxisUnit * distance;
+            }
+
+            var localPos = drag.Object.Parent != null
+                ? Vector3D.Transform(newWorld, drag.Object.Parent.SceneObject.Transform.WorldMatrix.Invert())
+                : newWorld;
             drag.Object.UpdateTransformDrag(localPos, drag.StartLocalRotation, drag.StartLocalScale);
         }
         else if (drag.Mode == GizmoMode.Scale)
         {
-            Vector2D<float> axisDir = tipAtScale != null ? tipAtScale.Value - drag.OriginScreen : new Vector2D<float>(1, 0);
-            float len = MathF.Sqrt(axisDir.X * axisDir.X + axisDir.Y * axisDir.Y);
+            float len = MathF.Sqrt(drag.AxisScreen.X * drag.AxisScreen.X + drag.AxisScreen.Y * drag.AxisScreen.Y);
             if (len < 1e-4f) return;
-            float along = (dx * axisDir.X + dy * axisDir.Y) / len;
-            float factor = Math.Clamp(1f + along / MathF.Max(1f, len), 0.05f, 100f);
-            var s = drag.StartLocalScale;
-            if (drag.Axis == 0) s = new Vector3D<float>(drag.StartLocalScale.X * factor, s.Y, s.Z);
-            else if (drag.Axis == 1) s = new Vector3D<float>(s.X, drag.StartLocalScale.Y * factor, s.Z);
-            else s = new Vector3D<float>(s.X, s.Y, drag.StartLocalScale.Z * factor);
+            float along = GizmoMath.ProjectDeltaOnAxis(deltaPx, drag.AxisScreen);
+            float factor = 1f + along / MathF.Max(1f, len);
+            var s = GizmoMath.ScaleAxis(drag.StartLocalScale, drag.Axis, factor, snap);
             drag.Object.UpdateTransformDrag(drag.StartLocalPosition, drag.StartLocalRotation, s);
         }
         else
         {
             float startAngle = MathF.Atan2((float)_pressPoint.Y - drag.OriginScreen.Y, (float)_pressPoint.X - drag.OriginScreen.X);
             float currentAngle = MathF.Atan2((float)pos.Y - drag.OriginScreen.Y, (float)pos.X - drag.OriginScreen.X);
-            float delta = (currentAngle - startAngle) * drag.RotationSign;
-            var qDelta = Quaternion<float>.CreateFromAxisAngle(drag.AxisUnit, delta);
-            var localRot = drag.StartLocalRotation;
-            if (drag.ParentRotationInverse is { } parentInv)
-                localRot = drag.StartLocalRotation * parentInv * qDelta * InvertQuat(parentInv);
-            else
-                localRot = drag.StartLocalRotation * qDelta;
+            float delta = GizmoMath.RotationDelta(startAngle, currentAngle, drag.RotationSign, snap);
+            var localRot = GizmoMath.ComputeLocalRotation(
+                drag.StartLocalRotation, drag.Axis, drag.AxisUnit, delta, drag.Space, drag.ParentRotationInverse);
             drag.Object.UpdateTransformDrag(drag.StartLocalPosition, localRot, drag.StartLocalScale);
         }
 
         _sceneService?.Invalidate();
         glRenderer1.RequestRender();
-    }
-
-    private static Vector3D<float> AxisUnit(int axis) => axis == 0 ? Vector3D<float>.UnitX : axis == 1 ? Vector3D<float>.UnitY : Vector3D<float>.UnitZ;
-
-    private static Quaternion<float> InvertQuat(Quaternion<float> q) => new(-q.X, -q.Y, -q.Z, q.W);
-
-    private static float DistanceToSegment(Vector2D<float> p, Vector2D<float> a, Vector2D<float> b)
-    {
-        float abx = b.X - a.X, aby = b.Y - a.Y;
-        float len2 = abx * abx + aby * aby;
-        if (len2 < 1e-6f) return MathF.Sqrt((p.X - a.X) * (p.X - a.X) + (p.Y - a.Y) * (p.Y - a.Y));
-        float t = ((p.X - a.X) * abx + (p.Y - a.Y) * aby) / len2;
-        t = Math.Clamp(t, 0f, 1f);
-        float cx = a.X + abx * t, cy = a.Y + aby * t;
-        return MathF.Sqrt((p.X - cx) * (p.X - cx) + (p.Y - cy) * (p.Y - cy));
     }
 
     /// <summary>Capture the current viewport depth buffer and camera intrinsics for export/inspection.</summary>

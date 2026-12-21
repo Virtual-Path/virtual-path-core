@@ -623,6 +623,7 @@ namespace VirtualPathCore.Views
                     case Key.D1: vm.SetGizmoTranslateCommand.Execute(null); e.Handled = true; break;
                     case Key.D2: vm.SetGizmoRotateCommand.Execute(null); e.Handled = true; break;
                     case Key.D3: vm.SetGizmoScaleCommand.Execute(null); e.Handled = true; break;
+                    case Key.X: vm.ToggleGizmoSpaceCommand.Execute(null); e.Handled = true; break;
                     case Key.Escape: vm.SetSelectedObject(null); e.Handled = true; break;
                     case Key.W:
                         drawingService?.Orbit(0, -2); e.Handled = true; break;
