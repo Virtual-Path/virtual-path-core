@@ -17,7 +17,24 @@ public class SceneService
 
     public Scene Scene => _scene;
     public ObservableCollection<SceneObjectViewModel> SceneObjects { get; } = new();
-    public SceneObjectViewModel? SelectedObject { get; set; }
+
+    private SceneObjectViewModel? _selectedObject;
+    public SceneObjectViewModel? SelectedObject
+    {
+        get => _selectedObject;
+        set
+        {
+            if (ReferenceEquals(_selectedObject, value)) return;
+            _selectedObject = value;
+            RenderStateChanged?.Invoke();
+        }
+    }
+
+    /// <summary>Raised when state that affects render batching changes (selection, animation tracks).</summary>
+    public event Action? RenderStateChanged;
+
+    /// <summary>Ask the renderer to rebuild cached draw batches (e.g. after keyframe edits).</summary>
+    public void InvalidateRenderCache() => RenderStateChanged?.Invoke();
 
     private SceneObjectViewModel? _hoveredObject;
 
@@ -34,7 +51,18 @@ public class SceneService
     }
     public GizmoMode GizmoMode { get; set; } = GizmoMode.Translate;
     public GizmoSpace GizmoSpace { get; set; } = GizmoSpace.World;
-    public AnimationService? Animation { get; set; }
+
+    private AnimationService? _animation;
+    public AnimationService? Animation
+    {
+        get => _animation;
+        set
+        {
+            if (ReferenceEquals(_animation, value)) return;
+            _animation = value;
+            RenderStateChanged?.Invoke();
+        }
+    }
 
     /// <summary>Raised when the scene contents or an object property changes.</summary>
     public event Action? SceneChanged;

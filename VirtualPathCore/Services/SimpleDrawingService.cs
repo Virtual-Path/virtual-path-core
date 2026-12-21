@@ -48,6 +48,9 @@ namespace VirtualPathCore.Services
 
         private bool _isInitialized;
         private int _frameDrawCalls;
+        private bool _batchesDirty = true;
+        private MeshBatchPlan? _batchPlan;
+        private readonly List<Mesh> _batchMeshes = new();
 
         /// <summary>Number of mesh / overlay draw calls issued during the last rendered frame (all viewports).</summary>
         public int LastFrameDrawCalls { get; private set; }
@@ -134,6 +137,9 @@ namespace VirtualPathCore.Services
             sceneService.Scene.MainCamera = camera;
 
             sceneService.Scene.PropertyChanged += OnScenePropertyChanged;
+            sceneService.SceneChanged += OnSceneChangedForBatches;
+            sceneService.RenderStateChanged += OnSceneChangedForBatches;
+            _batchesDirty = true;
 
             string shaderPath = Path.Combine(AppContext.BaseDirectory, "Resources", "Shaders");
             try
@@ -618,6 +624,8 @@ namespace VirtualPathCore.Services
                 }
             }
 
+            EnsureBatches(sceneObjects);
+
             int w = SurfaceWidth;
             int h = SurfaceHeight;
             int total = TotalViewCount();
@@ -667,6 +675,43 @@ namespace VirtualPathCore.Services
                 RenderScene(halfW, 0, halfW, halfH, _camRight, sceneObjects, gl);
             }
             LastFrameDrawCalls = _frameDrawCalls;
+        }
+
+        private void OnSceneChangedForBatches() => _batchesDirty = true;
+
+        /// <summary>
+        /// Rebuild the merged draw batches when the scene changed. Selected objects and
+        /// objects with animation tracks are kept unbatched so they can move freely.
+        /// </summary>
+        private void EnsureBatches(IReadOnlyList<SceneObject> sceneObjects)
+        {
+            if (!_batchesDirty && _batchPlan != null)
+                return;
+
+            foreach (var mesh in _batchMeshes)
+                mesh.Dispose();
+            _batchMeshes.Clear();
+
+            var selected = sceneService.SelectedObject?.SceneObject;
+            var animated = sceneService.Animation?.Keyframes;
+            _batchPlan = MeshBatcher.BuildPlan(sceneObjects, obj =>
+            {
+                if (ReferenceEquals(obj, selected))
+                    return true;
+                return animated != null && animated.TryGetValue(obj, out var frames) && frames.Count > 0;
+            });
+
+            foreach (var batch in _batchPlan.Batches)
+            {
+                var mesh = new Mesh(renderer, batch.Vertices, batch.Indices);
+                mesh.SetupAttributes(
+                    _attribCache["In_Position"], _attribCache["In_Normal"],
+                    _attribCache["In_Tangent"], _attribCache["In_Bitangent"],
+                    _attribCache["In_Color"], _attribCache["In_TexCoord"]);
+                _batchMeshes.Add(mesh);
+            }
+
+            _batchesDirty = false;
         }
 
         private void OnScenePropertyChanged(object? sender, System.ComponentModel.PropertyChangedEventArgs e)
@@ -838,7 +883,31 @@ namespace VirtualPathCore.Services
             pbrPipeline.SetUniform("CameraPos", cam.Position);
             pbrPipeline.SetUniform("AmbientIntensity", Math.Clamp(lighting.Ambient.Intensity * 0.3f, 0f, 1f));
 
-            foreach (var obj in sceneObjects)
+            // Static same-material geometry is merged into world-space batches: one draw call per batch.
+            if (_batchPlan != null && _batchPlan.Batches.Count > 0)
+            {
+                var identity = Matrix4X4<float>.Identity;
+                pbrPipeline.SetUniform("Model", identity);
+                pbrPipeline.SetUniform("View", cam.View);
+                pbrPipeline.SetUniform("Projection", cam.Projection);
+                pbrPipeline.SetUniform("ObjectToWorld", identity);
+                pbrPipeline.SetUniform("ObjectToClip", cam.View * cam.Projection);
+                pbrPipeline.SetUniform("WorldToObject", identity);
+                pbrPipeline.SetUniform("HasAlbedoMap", 0);
+                pbrPipeline.SetUniform("HasNormalMap", 0);
+                int batchCount = Math.Min(_batchPlan.Batches.Count, _batchMeshes.Count);
+                for (int i = 0; i < batchCount; i++)
+                {
+                    var batch = _batchPlan.Batches[i];
+                    pbrPipeline.SetUniform("Albedo", batch.Material.Albedo);
+                    pbrPipeline.SetUniform("Metallic", batch.Material.Metallic);
+                    pbrPipeline.SetUniform("Roughness", batch.Material.Roughness);
+                    _batchMeshes[i].Draw();
+                    _frameDrawCalls++;
+                }
+            }
+
+            foreach (var obj in _batchPlan?.Unbatched ?? sceneObjects)
             {
                 if (!obj.Active || obj.Mesh == null) continue;
 
@@ -960,11 +1029,19 @@ namespace VirtualPathCore.Services
             _selectionBoxMesh?.Dispose();
             _selectionBoxMesh = null;
 
+            foreach (var mesh in _batchMeshes)
+                mesh.Dispose();
+            _batchMeshes.Clear();
+            _batchPlan = null;
+            _batchesDirty = true;
+
             foreach (var texture in _textureCache.Values)
                 texture.Dispose();
             _textureCache.Clear();
 
             sceneService.Scene.PropertyChanged -= OnScenePropertyChanged;
+            sceneService.SceneChanged -= OnSceneChangedForBatches;
+            sceneService.RenderStateChanged -= OnSceneChangedForBatches;
             _isInitialized = false;
         }
 
