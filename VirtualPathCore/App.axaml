@@ -222,16 +222,16 @@
             <Setter Property="Background" Value="{DynamicResource PressedBgBrush}"/>
         </Style>
         <Style Selector="Button.tool.accent">
-            <Setter Property="Background" Value="{DynamicResource AccentBlueBrush}"/>
+            <Setter Property="Background" Value="{DynamicResource AccentButtonBrush}"/>
             <Setter Property="Foreground" Value="White"/>
             <Setter Property="FontWeight" Value="SemiBold"/>
         </Style>
         <Style Selector="Button.tool.accent:pointerover">
-            <Setter Property="Background" Value="{DynamicResource AccentBlueHoverBrush}"/>
+            <Setter Property="Background" Value="{DynamicResource AccentButtonHoverBrush}"/>
             <Setter Property="Foreground" Value="White"/>
         </Style>
         <Style Selector="Button.tool.accent:pressed">
-            <Setter Property="Background" Value="{DynamicResource AccentBluePressedBrush}"/>
+            <Setter Property="Background" Value="{DynamicResource AccentButtonPressedBrush}"/>
             <Setter Property="Foreground" Value="White"/>
         </Style>
         <Style Selector="Button.tool:disabled">
@@ -240,7 +240,7 @@
 
         <!-- Prominent / secondary / ghost / destructive actions -->
         <Style Selector="Button.primary">
-            <Setter Property="Background" Value="{DynamicResource AccentBlueBrush}"/>
+            <Setter Property="Background" Value="{DynamicResource AccentButtonBrush}"/>
             <Setter Property="Foreground" Value="White"/>
             <Setter Property="FontWeight" Value="SemiBold"/>
             <Setter Property="Padding" Value="16,0"/>
@@ -248,11 +248,11 @@
             <Setter Property="MinHeight" Value="32"/>
         </Style>
         <Style Selector="Button.primary:pointerover">
-            <Setter Property="Background" Value="{DynamicResource AccentBlueHoverBrush}"/>
+            <Setter Property="Background" Value="{DynamicResource AccentButtonHoverBrush}"/>
             <Setter Property="Foreground" Value="White"/>
         </Style>
         <Style Selector="Button.primary:pressed">
-            <Setter Property="Background" Value="{DynamicResource AccentBluePressedBrush}"/>
+            <Setter Property="Background" Value="{DynamicResource AccentButtonPressedBrush}"/>
         </Style>
         <Style Selector="Button.secondary">
             <Setter Property="Background" Value="{DynamicResource ControlBgBrush}"/>
@@ -298,7 +298,7 @@
             <Setter Property="Background" Value="{DynamicResource DangerSoftBrush}"/>
         </Style>
         <Style Selector="Button.destructive">
-            <Setter Property="Background" Value="{DynamicResource AccentRedBrush}"/>
+            <Setter Property="Background" Value="{DynamicResource DangerButtonBrush}"/>
             <Setter Property="Foreground" Value="White"/>
             <Setter Property="FontWeight" Value="SemiBold"/>
             <Setter Property="Padding" Value="14,0"/>
@@ -306,7 +306,11 @@
             <Setter Property="MinHeight" Value="32"/>
         </Style>
         <Style Selector="Button.destructive:pointerover">
-            <Setter Property="Background" Value="#FF6259"/>
+            <Setter Property="Background" Value="{DynamicResource DangerButtonHoverBrush}"/>
+            <Setter Property="Foreground" Value="White"/>
+        </Style>
+        <Style Selector="Button.destructive:pressed">
+            <Setter Property="Background" Value="{DynamicResource DangerButtonPressedBrush}"/>
             <Setter Property="Foreground" Value="White"/>
         </Style>
         <Style Selector="Button.icon">
@@ -545,6 +549,35 @@
         </Style>
         <Style Selector="TreeViewItem:selected /template/ Border#PART_LayoutRoot">
             <Setter Property="Background" Value="{DynamicResource SelectedBgBrush}"/>
+        </Style>
+
+        <!-- ============ Keyboard focus rings ============ -->
+        <Style Selector="Button:focus-visible">
+            <Setter Property="BorderBrush" Value="{DynamicResource FocusRingBrush}"/>
+            <Setter Property="BorderThickness" Value="2"/>
+        </Style>
+        <Style Selector="ToggleButton:focus-visible">
+            <Setter Property="BorderBrush" Value="{DynamicResource FocusRingBrush}"/>
+            <Setter Property="BorderThickness" Value="2"/>
+        </Style>
+        <Style Selector="ComboBox:focus-visible">
+            <Setter Property="BorderBrush" Value="{DynamicResource FocusRingBrush}"/>
+            <Setter Property="BorderThickness" Value="2"/>
+        </Style>
+        <Style Selector="CheckBox:focus-visible">
+            <Setter Property="BorderBrush" Value="{DynamicResource FocusRingBrush}"/>
+            <Setter Property="BorderThickness" Value="2"/>
+        </Style>
+        <Style Selector="Slider:focus-visible">
+            <Setter Property="BorderBrush" Value="{DynamicResource FocusRingBrush}"/>
+        </Style>
+        <Style Selector="TreeViewItem:focus-visible /template/ Border#PART_LayoutRoot">
+            <Setter Property="BorderBrush" Value="{DynamicResource FocusRingBrush}"/>
+            <Setter Property="BorderThickness" Value="1"/>
+        </Style>
+        <Style Selector="ListBoxItem:focus-visible /template/ ContentPresenter">
+            <Setter Property="BorderBrush" Value="{DynamicResource FocusRingBrush}"/>
+            <Setter Property="BorderThickness" Value="1"/>
         </Style>
 
         <!-- ============ Menus ============ -->
