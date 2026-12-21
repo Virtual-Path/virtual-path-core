@@ -227,7 +227,7 @@ flowchart TB
 | MVVM | CommunityToolkit.Mvvm 8.4 source generators |
 | Imaging | StbImageSharp, ImageSharp-free PNG16 writer and JPEG encoder |
 | Model I/O | Custom glTF 2.0 / GLB importer and exporter, `.vpproj` JSON project format |
-| Tests | xUnit — geometry, project round-trips, picking, animation, scene generator (135 tests) |
+| Tests | xUnit — geometry, project round-trips, picking, animation, scene generator (146 tests) |
 
 ---
 
@@ -289,6 +289,15 @@ dotnet publish VirtualPath-EngineClient/VirtualPathCore.Desktop -c Release -r wi
 
 ---
 
+## Accessibility
+
+- **Keyboard first** — visible `:focus-visible` focus rings in both themes, full shortcut coverage (see [Controls](#controls)), keyboard-accessible scene tree with `Esc` to clear search, and default primary actions in custom dialogs.
+- **Screen readers** — every icon-only button (title-bar controls, playback, panels, scene-tree visibility toggle, quad-view close buttons, inspector resets, keyframe actions, timeline) declares a localized `AutomationProperties.Name` and a matching tooltip.
+- **WCAG 2.1 AA contrast** — body text ≥ 4.5:1 on every surface, accent text/icons ≥ 4.5:1, white text on filled accent/danger buttons ≥ 4.5:1 (dedicated `AccentButtonBrush` / `DangerButtonBrush` colours) and focus rings ≥ 3:1. The palette is audited automatically by `ThemeContrastTests`, which parses both theme dictionaries.
+- Details and current limitations: [`docs/accessibility.md`](docs/accessibility.md).
+
+---
+
 ## Settings & storage
 
 All preferences are stored in `%APPDATA%\VirtualPathCore\settings.json`:
@@ -332,7 +341,7 @@ Virtual-Path-Core/
     │   └── Views/                     # MainWindow, dialogs, About, StartupWindow
     ├── VirtualPathCore.Desktop/       # Desktop host executable (Avalonia)
     ├── VirtualPathCore.CameraBridge/  # Headless MJPEG server + batch dataset export
-    ├── VirtualPathCore.Tests/         # xUnit regression tests (135 tests)
+    ├── VirtualPathCore.Tests/         # xUnit regression tests (146 tests)
     └── VirtualPathCore.sln
 ```
 
@@ -385,7 +394,7 @@ Contributions are welcome! Please read [CONTRIBUTING.md](CONTRIBUTING.md) first:
 
 1. Fork the repository and create a feature branch.
 2. Follow the existing MVVM, service and XAML styling conventions; add new strings to both language dictionaries.
-3. Verify with `dotnet build VirtualPathCore.sln` and `dotnet test VirtualPathCore.sln` (135 tests).
+3. Verify with `dotnet build VirtualPathCore.sln` and `dotnet test VirtualPathCore.sln` (146 tests).
 4. Open a pull request using the PR template, attaching before/after screenshots for UI work.
 
 By participating you agree to our [Code of Conduct](CODE_OF_CONDUCT.md). For security issues, please follow [SECURITY.md](SECURITY.md) and report privately — never in a public issue.
@@ -398,6 +407,7 @@ By participating you agree to our [Code of Conduct](CODE_OF_CONDUCT.md). For sec
 | [CODE_OF_CONDUCT.md](CODE_OF_CONDUCT.md) | Contributor Covenant 2.1 |
 | [SECURITY.md](SECURITY.md) | Supported versions and private vulnerability reporting |
 | [THIRD-PARTY-NOTICES.md](THIRD-PARTY-NOTICES.md) | Runtime and test dependencies with licenses |
+| [docs/accessibility.md](docs/accessibility.md) | Keyboard, screen-reader names, contrast audit and known limitations |
 | [docs/brand/](docs/brand/README.md) | Logo, wordmark, icon and brand guide |
 
 ---

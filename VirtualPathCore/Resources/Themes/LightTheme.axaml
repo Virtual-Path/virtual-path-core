@@ -23,19 +23,28 @@
     <Color x:Key="DividerColor">#DADADE</Color>
     <Color x:Key="TextPrimary">#1C1C1E</Color>
     <Color x:Key="TextSecondary">#5F5F66</Color>
-    <Color x:Key="TextTertiary">#86868B</Color>
-    <Color x:Key="TextDisabled">#B0B0B6</Color>
-    <Color x:Key="AccentBlue">#007AFF</Color>
-    <Color x:Key="AccentBlueHover">#2E90FF</Color>
-    <Color x:Key="AccentBluePressed">#0063D1</Color>
-    <Color x:Key="AccentBlueDark">#0055C4</Color>
-    <Color x:Key="AccentSoft">#1A007AFF</Color>
-    <Color x:Key="AccentGreen">#34C759</Color>
-    <Color x:Key="AccentOrange">#FF9500</Color>
-    <Color x:Key="AccentRed">#FF3B30</Color>
-    <Color x:Key="AccentPurple">#AF52DE</Color>
-    <Color x:Key="AccentYellow">#FFCC00</Color>
-    <Color x:Key="AccentCyan">#32ADE6</Color>
+    <Color x:Key="TextTertiary">#68686D</Color>
+    <Color x:Key="TextDisabled">#8E8E93</Color>
+    <!-- Accent colours tuned for ≥ 4.5:1 contrast as text/icons on light surfaces. -->
+    <Color x:Key="AccentBlue">#0066CC</Color>
+    <Color x:Key="AccentBlueHover">#1477DD</Color>
+    <Color x:Key="AccentBluePressed">#0055AD</Color>
+    <Color x:Key="AccentBlueDark">#004C9E</Color>
+    <Color x:Key="AccentSoft">#1A0066CC</Color>
+    <Color x:Key="AccentGreen">#146C33</Color>
+    <Color x:Key="AccentOrange">#A85400</Color>
+    <Color x:Key="AccentRed">#C42B22</Color>
+    <Color x:Key="AccentPurple">#8E44AD</Color>
+    <Color x:Key="AccentYellow">#8A6100</Color>
+    <Color x:Key="AccentCyan">#0071A4</Color>
+    <!-- Filled accent buttons: white text meets 4.5:1 on these backgrounds. -->
+    <Color x:Key="AccentButton">#0066CC</Color>
+    <Color x:Key="AccentButtonHover">#005EB8</Color>
+    <Color x:Key="AccentButtonPressed">#0055AD</Color>
+    <Color x:Key="DangerButton">#C42B22</Color>
+    <Color x:Key="DangerButtonHover">#D1281E</Color>
+    <Color x:Key="DangerButtonPressed">#A8231B</Color>
+    <Color x:Key="FocusRing">#005FCC</Color>
     <Color x:Key="SelectionHighlight">#DDE8FA</Color>
     <Color x:Key="OverlayBg">#99000000</Color>
     <Color x:Key="ViewportBg">#1C1C1E</Color>
@@ -44,7 +53,7 @@
     <Color x:Key="WarningSoft">#FFF4D6</Color>
 
     <!-- Fluent theme accent overrides -->
-    <Color x:Key="SystemAccentColor">#007AFF</Color>
+    <Color x:Key="SystemAccentColor">#0066CC</Color>
     <Color x:Key="SystemAccentColorDark1">#0063D1</Color>
     <Color x:Key="SystemAccentColorDark2">#0055C4</Color>
     <Color x:Key="SystemAccentColorDark3">#0047A8</Color>
@@ -79,6 +88,13 @@
     <SolidColorBrush x:Key="AccentBlueBrush" Color="{StaticResource AccentBlue}"/>
     <SolidColorBrush x:Key="AccentBlueHoverBrush" Color="{StaticResource AccentBlueHover}"/>
     <SolidColorBrush x:Key="AccentBluePressedBrush" Color="{StaticResource AccentBluePressed}"/>
+    <SolidColorBrush x:Key="AccentButtonBrush" Color="{StaticResource AccentButton}"/>
+    <SolidColorBrush x:Key="AccentButtonHoverBrush" Color="{StaticResource AccentButtonHover}"/>
+    <SolidColorBrush x:Key="AccentButtonPressedBrush" Color="{StaticResource AccentButtonPressed}"/>
+    <SolidColorBrush x:Key="DangerButtonBrush" Color="{StaticResource DangerButton}"/>
+    <SolidColorBrush x:Key="DangerButtonHoverBrush" Color="{StaticResource DangerButtonHover}"/>
+    <SolidColorBrush x:Key="DangerButtonPressedBrush" Color="{StaticResource DangerButtonPressed}"/>
+    <SolidColorBrush x:Key="FocusRingBrush" Color="{StaticResource FocusRing}"/>
     <SolidColorBrush x:Key="AccentBlueDarkBrush" Color="{StaticResource AccentBlueDark}"/>
     <SolidColorBrush x:Key="AccentSoftBrush" Color="{StaticResource AccentSoft}"/>
     <SolidColorBrush x:Key="AccentGreenBrush" Color="{StaticResource AccentGreen}"/>

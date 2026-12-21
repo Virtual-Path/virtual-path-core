@@ -226,7 +226,7 @@ flowchart TB
 | MVVM | CommunityToolkit.Mvvm 8.4 源生成器 |
 | 图像 | StbImageSharp、自研 PNG16 编码器与 JPEG 编码 |
 | 模型 I/O | 自研 glTF 2.0 / GLB 导入导出，`.vpproj` JSON 项目格式 |
-| 测试 | xUnit —— 几何、项目往返、拾取、动画、场景生成（135 项测试） |
+| 测试 | xUnit —— 几何、项目往返、拾取、动画、场景生成（146 项测试） |
 
 ---
 
@@ -288,6 +288,15 @@ dotnet publish VirtualPath-EngineClient/VirtualPathCore.Desktop -c Release -r wi
 
 ---
 
+## 无障碍
+
+- **键盘优先** —— 两套主题均提供清晰的 `:focus-visible` 焦点环、完整快捷键（见[操作与快捷键](#操作与快捷键)）、可用键盘操作的场景树（`Esc` 清空搜索）以及自定义对话框中默认聚焦的主操作按钮。
+- **屏幕阅读器** —— 所有仅图标按钮（标题栏窗口控制、播放控制、面板开关、场景树显隐眼睛按钮、四视图关闭按钮、检查器重置、关键帧操作、时间轴等）都带有本地化的 `AutomationProperties.Name` 与对应 Tooltip。
+- **WCAG 2.1 AA 对比度** —— 所有表面上的正文 ≥ 4.5:1，强调色文字/图标 ≥ 4.5:1，填充强调/危险按钮上的白色文字 ≥ 4.5:1（使用专用的 `AccentButtonBrush` / `DangerButtonBrush` 颜色），焦点环 ≥ 3:1；`ThemeContrastTests` 会自动解析两套主题字典完成审计。
+- 详细说明与已知限制见 [`docs/accessibility.md`](docs/accessibility.md)。
+
+---
+
 ## 设置与存储
 
 所有偏好保存在 `%APPDATA%\VirtualPathCore\settings.json`：
@@ -331,7 +340,7 @@ Virtual-Path-Core/
     │   └── Views/                     # MainWindow、对话框、关于、StartupWindow
     ├── VirtualPathCore.Desktop/       # 桌面宿主可执行项目（Avalonia）
     ├── VirtualPathCore.CameraBridge/  # 无头 MJPEG 服务 + 批量数据集导出
-    ├── VirtualPathCore.Tests/         # xUnit 回归测试（135 项）
+    ├── VirtualPathCore.Tests/         # xUnit 回归测试（146 项）
     └── VirtualPathCore.sln
 ```
 
@@ -384,7 +393,7 @@ Virtual Path 徽记由家族共用的地形三角体拉伸而成：等高线场�
 
 1. Fork 仓库并创建功能分支。
 2. 遵循现有的 MVVM、服务与 XAML 样式约定；新增界面文案需同时写入中英文语言字典。
-3. 使用 `dotnet build VirtualPathCore.sln` 与 `dotnet test VirtualPathCore.sln` 验证（135 项测试）。
+3. 使用 `dotnet build VirtualPathCore.sln` 与 `dotnet test VirtualPathCore.sln` 验证（146 项测试）。
 4. 按 PR 模板提交 Pull Request，UI 改动请附改动前后截图。
 
 参与即表示同意遵守我们的[行为准则](CODE_OF_CONDUCT.md)。如发现安全问题，请按 [SECURITY.md](SECURITY.md) 私下报告，不要公开提交 Issue。
@@ -397,6 +406,7 @@ Virtual Path 徽记由家族共用的地形三角体拉伸而成：等高线场�
 | [CODE_OF_CONDUCT.md](CODE_OF_CONDUCT.md) | 贡献者公约 2.1（Contributor Covenant） |
 | [SECURITY.md](SECURITY.md) | 支持版本与私有漏洞报告流程 |
 | [THIRD-PARTY-NOTICES.md](THIRD-PARTY-NOTICES.md) | 运行时与测试依赖及其许可证 |
+| [docs/accessibility.md](docs/accessibility.md) | 键盘操作、屏幕阅读器名称、对比度审计与已知限制 |
 | [docs/brand/](docs/brand/README.md) | Logo、字标、图标与品牌指南 |
 
 ---
