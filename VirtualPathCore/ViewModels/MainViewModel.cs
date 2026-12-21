@@ -465,6 +465,7 @@ public partial class MainViewModel : ViewModelBase
         _sceneService.Animation.RemoveKeyframe(SelectedObject.SceneObject, entry.Time);
         RefreshKeyframes();
         _sceneService.Invalidate();
+        _sceneService.InvalidateRenderCache();
         IsModified = true;
     }
 
@@ -482,6 +483,7 @@ public partial class MainViewModel : ViewModelBase
         RefreshKeyframes();
         _sceneService.Animation.Seek(AnimationTime);
         _sceneService.Invalidate();
+        _sceneService.InvalidateRenderCache();
         IsModified = true;
     }
 
@@ -493,6 +495,7 @@ public partial class MainViewModel : ViewModelBase
         entry.Easing = easing;
         _sceneService.Animation.Seek(AnimationTime);
         _sceneService.Invalidate();
+        _sceneService.InvalidateRenderCache();
         IsModified = true;
     }
 
@@ -803,6 +806,7 @@ public partial class MainViewModel : ViewModelBase
             SelectedObject.SceneObject.Transform.Rotation,
             SelectedObject.SceneObject.Transform.Scale);
         _sceneService.Invalidate();
+        _sceneService.InvalidateRenderCache();
         IsModified = true;
         RefreshKeyframes();
     }
@@ -815,6 +819,7 @@ public partial class MainViewModel : ViewModelBase
         _sceneService.Animation.AddChannelKeyframe(
             SelectedObject.SceneObject, channel, AnimationTime, t.Position, t.Rotation, t.Scale);
         _sceneService.Invalidate();
+        _sceneService.InvalidateRenderCache();
         IsModified = true;
         RefreshKeyframes();
     }
