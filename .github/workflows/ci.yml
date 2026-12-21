@@ -27,7 +27,11 @@ jobs:
 
       - uses: actions/setup-dotnet@v6
         with:
-          dotnet-version: 8.0.x
+          # Avalonia 12 source generators need the Roslyn 4.14+ compiler (SDK 11);
+          # the projects still target net8.0, so the .NET 8 runtime is installed too.
+          dotnet-version: |
+            11.0.x
+            8.0.x
 
       - name: Cache NuGet packages
         uses: actions/cache@v6

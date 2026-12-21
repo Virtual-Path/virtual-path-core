@@ -2,6 +2,7 @@ using System;
 using System.Text.Json;
 using Avalonia.Controls;
 using Avalonia.Input;
+using Avalonia.Input.Platform;
 using Avalonia.Interactivity;
 using VirtualPathCore.Services;
 using VirtualPathCore.ViewModels;

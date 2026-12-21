@@ -24,8 +24,7 @@
   </PropertyGroup>
 
   <ItemGroup>
-    <PackageReference Include="Avalonia.Desktop" Version="11.3.24" />
-    <PackageReference Include="Tmds.DBus.Protocol" Version="0.92.0" />
+    <PackageReference Include="Avalonia.Desktop" Version="12.2.2" />
   </ItemGroup>
 
   <ItemGroup>

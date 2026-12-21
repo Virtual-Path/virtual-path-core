@@ -41,7 +41,7 @@
 
 <p align="center">
   <img src="https://img.shields.io/badge/.NET-8.0-512BD4?style=for-the-badge&logo=dotnet&logoColor=white" alt=".NET 8"/>
-  <img src="https://img.shields.io/badge/Avalonia-11.3-8B5CF6?style=for-the-badge&logo=avalonia&logoColor=white" alt="Avalonia 11.3"/>
+  <img src="https://img.shields.io/badge/Avalonia-12.2-8B5CF6?style=for-the-badge&logo=avalonia&logoColor=white" alt="Avalonia 12.2"/>
   <img src="https://img.shields.io/badge/OpenGL_ES-3.00-5586A4?style=for-the-badge&logo=opengl&logoColor=white" alt="OpenGL ES 3.0"/>
   <img src="https://img.shields.io/badge/平台-Windows_·_Linux_·_macOS-0A84FF?style=for-the-badge" alt="跨平台"/>
   <img src="https://img.shields.io/badge/许可证-MIT-green?style=for-the-badge" alt="MIT License"/>
@@ -203,9 +203,9 @@ flowchart TB
 
 | 层级 | 技术选型 |
 | --- | --- |
-| UI 框架 | Avalonia UI 11.3（Fluent 主题 + 自研中性石墨灰设计系统） |
-| 语言 | C# 12 / .NET 8（可空引用类型） |
-| 图形 | OpenGL ES 3.0（Silk.NET 2.22），自研 PBR / Grid / Gizmo / Canvas 着色器 |
+| UI 框架 | Avalonia UI 12.2（Fluent 主题 + 自研中性石墨灰设计系统） |
+| 语言 | C# 12 / .NET 8（可空引用类型；使用 `global.json` 锁定的 .NET 11 SDK 构建） |
+| 图形 | OpenGL ES 3.0（Silk.NET 2.23），自研 PBR / Grid / Gizmo / Canvas 着色器 |
 | MVVM | CommunityToolkit.Mvvm 8.4 源生成器 |
 | 图像 | StbImageSharp、自研 PNG16 编码器与 JPEG 编码 |
 | 模型 I/O | 自研 glTF 2.0 / GLB 导入导出，`.vpproj` JSON 项目格式 |
@@ -217,7 +217,7 @@ flowchart TB
 
 ### 环境要求
 
-- [.NET 8.0 SDK](https://dotnet.microsoft.com/download/dotnet/8.0) 或更高版本
+- [.NET 11 SDK](https://dotnet.microsoft.com/download/dotnet/11.0)（`global.json` 锁定；Avalonia 12 需要其 Roslyn 4.14+ 编译器）以及 [.NET 8 运行时](https://dotnet.microsoft.com/download/dotnet/8.0)（项目目标框架仍为 `net8.0`）
 - 支持 OpenGL ES 3.0 的 GPU（集显或独显）
 
 ### 构建、测试与运行

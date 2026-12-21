@@ -49,8 +49,8 @@ public unsafe class Renderer : OpenGlControlBase, IGraphicsHost<GL>, IRenderSurf
     public event DeltaAction? OnRender;
     public event SizeAction? OnResize;
 
-    public int PixelWidth => (int)(Bounds.Width * (VisualRoot?.RenderScaling ?? 1.0));
-    public int PixelHeight => (int)(Bounds.Height * (VisualRoot?.RenderScaling ?? 1.0));
+    public int PixelWidth => (int)(Bounds.Width * (TopLevel.GetTopLevel(this)?.RenderScaling ?? 1.0));
+    public int PixelHeight => (int)(Bounds.Height * (TopLevel.GetTopLevel(this)?.RenderScaling ?? 1.0));
 
     public int SurfaceWidth => PixelWidth;
     public int SurfaceHeight => PixelHeight;
