@@ -47,6 +47,11 @@ namespace VirtualPathCore.Services
         private readonly Dictionary<string, int> _gizmoAttribCache = new();
 
         private bool _isInitialized;
+        private int _frameDrawCalls;
+
+        /// <summary>Number of mesh / overlay draw calls issued during the last rendered frame (all viewports).</summary>
+        public int LastFrameDrawCalls { get; private set; }
+
         private bool _isMouseDown;
         private float _lastMouseX, _lastMouseY;
         private bool _gizmoInitialized;
@@ -213,6 +218,7 @@ namespace VirtualPathCore.Services
         {
             if (vm == null || !_gizmoInitialized || gizmoPipeline == null || _selectionBoxMesh == null) return;
             if (!PickingService.TryGetWorldBounds(vm, out var min, out var max)) return;
+            _frameDrawCalls++;
             var center = new Vector3D<float>((min.X + max.X) * 0.5f, (min.Y + max.Y) * 0.5f, (min.Z + max.Z) * 0.5f);
             var size = new Vector3D<float>(MathF.Max(max.X - min.X, 0.001f), MathF.Max(max.Y - min.Y, 0.001f), MathF.Max(max.Z - min.Z, 0.001f));
             gl.Disable(GLEnum.DepthTest);
@@ -592,6 +598,7 @@ namespace VirtualPathCore.Services
         {
             if (!_isInitialized) return;
 
+            _frameDrawCalls = 0;
             GL gl = renderer.GetContext();
             var sceneObjects = new List<SceneObject>();
             CollectSceneObjects(sceneService.Scene.Objects, sceneObjects);
@@ -620,6 +627,7 @@ namespace VirtualPathCore.Services
                 RenderScene(0, 0, w, h, camera, sceneObjects, gl);
                 if (gizmoPipeline != null && _axisMesh != null)
                     RenderAxisIndicator(gl, 0, 0);
+                LastFrameDrawCalls = _frameDrawCalls;
                 return;
             }
 
@@ -658,6 +666,7 @@ namespace VirtualPathCore.Services
                 RenderScene(0, 0, halfW, halfH, _camFront, sceneObjects, gl);
                 RenderScene(halfW, 0, halfW, halfH, _camRight, sceneObjects, gl);
             }
+            LastFrameDrawCalls = _frameDrawCalls;
         }
 
         private void OnScenePropertyChanged(object? sender, System.ComponentModel.PropertyChangedEventArgs e)
@@ -688,6 +697,7 @@ namespace VirtualPathCore.Services
 
             int ax = vpOriginX + margin;
             int ay = vpOriginY + margin;
+            _frameDrawCalls++;
 
             gl.Viewport(ax, ay, (uint)size, (uint)size);
             gl.Scissor(ax, ay, (uint)size, (uint)size);
@@ -750,6 +760,7 @@ namespace VirtualPathCore.Services
                 // degenerate slivers spanning unrelated vertices -- that is the
                 // ragged grey blob the floor used to render as.
                 gridMesh.Draw(GLEnum.Lines);
+                _frameDrawCalls++;
                 gridPipeline.Unbind();
 
                 gl.Disable(GLEnum.Blend);
@@ -776,6 +787,7 @@ namespace VirtualPathCore.Services
                 pbrPipeline.SetUniform("Light0Intensity", 1.2f);
                 pbrPipeline.SetUniform("PointLightCount", 0);
                 _originMarkerMesh.Draw();
+                _frameDrawCalls++;
                 pbrPipeline.Unbind();
             }
 
@@ -870,6 +882,7 @@ namespace VirtualPathCore.Services
                     pbrPipeline.SetUniform("NormalMap", 1, normalTexture);
 
                 obj.Mesh.Draw();
+                _frameDrawCalls++;
             }
 
             pbrPipeline.Unbind();
@@ -966,6 +979,7 @@ namespace VirtualPathCore.Services
             float dist = Vector3D.Distance(cam.Position, pos);
             float scale = dist * 0.15f;
 
+            _frameDrawCalls++;
             var gizmoMode = sceneService.GizmoMode;
             // Local space (and the scale gizmo, which always scales local axes) rotates
             // the gizmo with the object; world space keeps it aligned to global axes.

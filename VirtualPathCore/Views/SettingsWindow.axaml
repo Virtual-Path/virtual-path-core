@@ -69,6 +69,13 @@
                             <Border Classes="hairline" Margin="14,0"/>
                             <Border Padding="14,10">
                                 <Grid ColumnDefinitions="160,*" ColumnSpacing="10">
+                                    <TextBlock Grid.Column="0" Text="{DynamicResource StShowStats}" FontSize="13" Foreground="{DynamicResource TextPrimaryBrush}" VerticalAlignment="Center"/>
+                                    <CheckBox x:Name="ShowStatsCheckBox" Grid.Column="1" IsChecked="True"/>
+                                </Grid>
+                            </Border>
+                            <Border Classes="hairline" Margin="14,0"/>
+                            <Border Padding="14,10">
+                                <Grid ColumnDefinitions="160,*" ColumnSpacing="10">
                                     <TextBlock Grid.Column="0" Text="{DynamicResource StDefaultFov}" FontSize="13" Foreground="{DynamicResource TextPrimaryBrush}" VerticalAlignment="Center"/>
                                     <controls:NumericBox x:Name="FovBox" Grid.Column="1" HorizontalAlignment="Left" Width="120" VerticalAlignment="Center"
                                                         Format="0" Suffix="°" Minimum="20" Maximum="90" Increment="1"/>

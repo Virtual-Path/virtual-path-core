@@ -88,7 +88,7 @@
 
 | 模块 | 亮点 |
 | --- | --- |
-| **PBR 3D 视口** | Cook-Torrance 金属度-粗糙度管线、实时深度缓冲捕获、MSAA 1×–16×、多视口（透视 + 俯视 / 前视 / 右视）、网格与坐标轴指示 |
+| **PBR 3D 视口** | Cook-Torrance 金属度-粗糙度管线、实时深度缓冲捕获、MSAA 1×–16×、多视口（透视 + 俯视 / 前视 / 右视）、网格与坐标轴指示、可开关的渲染统计浮层（帧率 / 帧耗时、绘制调用、可见对象、三角形、顶点） |
 | **视口交互** | CPU 射线三角形拾取、悬停轮廓、蓝色选中包围框、双击聚焦、可拖拽的移动 / 旋转 / 缩放操纵器（`1` `2` `3` 切换），支持平面手柄（XY / XZ / YZ）、吸附（0.25 单位 · 15° · 0.1，可切换或按住 `Ctrl`）、世界 / 局部坐标系（`X`）与始终置顶的操纵器绘制，每次拖拽合并为一步撤销 |
 | **程序化工业场景** | 6 种精细场景，由倒角网格、车削体、管线和拉伸体构成：带视觉龙门架/机械臂/安全围栏/控制柜/信号灯的输送线、加强筋钢制料框、木托盘与贴带纸箱、机加工零件、花岗岩平台、V 型块、百分表、检测灯条 |
 | **虚拟相机** | 桌面窗口 + 无头 `VirtualPathCore.CameraBridge`：`/cam1` MJPEG 流、`/cam1/depth`（16 位 PNG，毫米）、`/cam1/rgb`（JPEG）、`/cam1/intrinsics`（JSON） |
@@ -209,7 +209,7 @@ flowchart TB
 | MVVM | CommunityToolkit.Mvvm 8.4 源生成器 |
 | 图像 | StbImageSharp、自研 PNG16 编码器与 JPEG 编码 |
 | 模型 I/O | 自研 glTF 2.0 / GLB 导入导出，`.vpproj` JSON 项目格式 |
-| 测试 | xUnit —— 几何、项目往返、拾取、动画、场景生成（112 项测试） |
+| 测试 | xUnit —— 几何、项目往返、拾取、动画、场景生成（117 项测试） |
 
 ---
 
@@ -282,6 +282,7 @@ dotnet publish VirtualPath-EngineClient/VirtualPathCore.Desktop -c Release -r wi
 | 默认 MSAA | 1×、2×、4×、8×、16× | 立即生效 |
 | 默认相机 FOV | 20°–90°（默认 45°） | 立即生效，并用于创建视口相机；工业场景预设可覆盖 |
 | 启动时显示网格 | 开 / 关 | 下次启动恢复 |
+| 显示渲染统计浮层 | 开 / 关（默认开） | 视口浮层显示帧率、帧耗时、绘制调用、对象数、三角形与顶点数 |
 | 自动保存 | 关闭、30 秒、1 分钟、5 分钟 | 写入 `%APPDATA%\VirtualPathCore\autosave.vpproj` |
 | 窗口布局 | 位置、大小、最大化、侧栏 | 启动时恢复；**窗口 → 重置窗口布局** 可还原 |
 | 最近项目 | 最近 10 个项目 | 在空白检查器中一键打开 |
@@ -313,7 +314,7 @@ Virtual-Path-Core/
     │   └── Views/                     # MainWindow、对话框、关于、StartupWindow
     ├── VirtualPathCore.Desktop/       # 桌面宿主可执行项目（Avalonia）
     ├── VirtualPathCore.CameraBridge/  # 无头 MJPEG 服务 + 批量数据集导出
-    ├── VirtualPathCore.Tests/         # xUnit 回归测试（112 项）
+    ├── VirtualPathCore.Tests/         # xUnit 回归测试（117 项）
     └── VirtualPathCore.sln
 ```
 
@@ -366,7 +367,7 @@ Virtual Path 徽记由家族共用的地形三角体拉伸而成：等高线场�
 
 1. Fork 仓库并创建功能分支。
 2. 遵循现有的 MVVM、服务与 XAML 样式约定；新增界面文案需同时写入中英文语言字典。
-3. 使用 `dotnet build VirtualPathCore.sln` 与 `dotnet test VirtualPathCore.sln` 验证（112 项测试）。
+3. 使用 `dotnet build VirtualPathCore.sln` 与 `dotnet test VirtualPathCore.sln` 验证（117 项测试）。
 4. 按 PR 模板提交 Pull Request，UI 改动请附改动前后截图。
 
 参与即表示同意遵守我们的[行为准则](CODE_OF_CONDUCT.md)。如发现安全问题，请按 [SECURITY.md](SECURITY.md) 私下报告，不要公开提交 Issue。

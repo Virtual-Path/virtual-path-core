@@ -190,6 +190,12 @@
     <x:String x:Key="StMsaa">Default MSAA</x:String>
     <x:String x:Key="StShowGrid">Show grid on startup</x:String>
     <x:String x:Key="StDefaultFov">Default camera FOV</x:String>
+    <x:String x:Key="StShowStats">Show render stats overlay</x:String>
+    <x:String x:Key="StatsIdle">Idle</x:String>
+    <x:String x:Key="StatsDraws">Draws</x:String>
+    <x:String x:Key="StatsTris">Tris</x:String>
+    <x:String x:Key="StatsVerts">Verts</x:String>
+    <x:String x:Key="StatsObjects">Objects</x:String>
     <x:String x:Key="StStorageHeader">STORAGE</x:String>
     <x:String x:Key="StSettingsPath">Settings file</x:String>
     <x:String x:Key="StSave">Save</x:String>

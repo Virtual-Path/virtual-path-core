@@ -19,6 +19,15 @@
             <TextBlock Text="{DynamicResource ViewPerspective}" Foreground="{DynamicResource TextPrimaryBrush}" FontSize="11" FontWeight="Medium"/>
         </Border>
 
+        <!-- Render stats overlay (below perspective badge) -->
+        <Border x:Name="StatsOverlay" Background="{DynamicResource GlassBgBrush}" CornerRadius="7" Padding="10,6"
+                BorderBrush="{DynamicResource HairlineBrush}" BorderThickness="1"
+                VerticalAlignment="Top" HorizontalAlignment="Left" Margin="12,44,0,0"
+                IsVisible="{Binding ShowRenderStats}" IsHitTestVisible="False">
+            <TextBlock x:Name="RenderStatsText" Text="{Binding RenderStatsText}" FontFamily="Consolas" FontSize="10"
+                       Foreground="{DynamicResource TextSecondaryBrush}" LineHeight="15"/>
+        </Border>
+
         <!-- Quad viewport overlay labels -->
         <Grid Margin="0">
             <Grid.RowDefinitions>
