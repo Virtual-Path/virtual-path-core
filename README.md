@@ -32,11 +32,11 @@
 ## Live Demo
 
 <p align="center">
-  <img src="docs/demo/demo.gif" alt="Virtual Path Core live demo: generate a procedural industrial scene, orbit the viewport, pick an object, open the timeline and edit its transform in the inspector" width="860"/>
+  <img src="docs/demo/demo.gif" alt="Virtual Path Core live demo: generate a procedural industrial scene, select an object with the transform gizmo and plane handles, toggle World/Local and Snap, then add keyframes on the per-property timeline" width="860"/>
 </p>
 
 <p align="center">
-  <sub>Generate a procedural industrial scene → orbit in real time → pick an object → open the timeline → edit numeric properties</sub>
+  <sub>Generate a procedural industrial scene → pick an object → plane handles, snapping and World/Local gizmo → keyframes on per-property timeline tracks</sub>
 </p>
 
 <p align="center">
@@ -375,7 +375,13 @@ The deterministic Sigilgen scenes, SVG sources, PNG exports and full rationale l
 - [x] Runtime localisation: English (default) and 简体中文
 - [x] Viewport picking, interactive gizmo, timeline dock, material presets, recent projects
 - [x] Rotation & scale viewport gizmos with snapping, plane handles and World / Local orientation
-- [x] Linux & macOS packaging (tar.gz + AppImage · macOS `.app` bundles) and Windows installer
+- [x] Timeline depth: per-property tracks, draggable keyframes, magnetic playhead snapping and easing
+- [x] Render performance: FPS / draw-call / triangle stats overlay and static same-material mesh batching
+- [x] Cross-platform CameraBridge (managed JPEG/PNG encoders, per-platform GLFW loading, Linux CI smoke test)
+- [x] Accessibility pass: keyboard focus rings, screen-reader names and WCAG 2.1 AA palette audit
+- [x] Linux & macOS packaging (tar.gz + AppImage · macOS `.app` bundles) and Windows installer; optional macOS signing/notarization workflow
+- [x] Avalonia 12.2 migration on the .NET 11 SDK
+- [x] Tutorials and reference docs ([first-scene walkthrough](docs/first-scene.md), [CameraBridge API](docs/camerabridge-api.md))
 
 ---
 
@@ -407,6 +413,8 @@ By participating you agree to our [Code of Conduct](CODE_OF_CONDUCT.md). For sec
 | [CODE_OF_CONDUCT.md](CODE_OF_CONDUCT.md) | Contributor Covenant 2.1 |
 | [SECURITY.md](SECURITY.md) | Supported versions and private vulnerability reporting |
 | [THIRD-PARTY-NOTICES.md](THIRD-PARTY-NOTICES.md) | Runtime and test dependencies with licenses |
+| [docs/first-scene.md](docs/first-scene.md) | First-scene walkthrough tutorial: generate, edit, animate, capture and export |
+| [docs/camerabridge-api.md](docs/camerabridge-api.md) | CameraBridge API reference: CLI flags, HTTP endpoints, intrinsics and dataset schemas |
 | [docs/accessibility.md](docs/accessibility.md) | Keyboard, screen-reader names, contrast audit and known limitations |
 | [docs/brand/](docs/brand/README.md) | Logo, wordmark, icon and brand guide |
 
