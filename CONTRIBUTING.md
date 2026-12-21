@@ -15,7 +15,7 @@ process. By participating you agree to follow our [Code of Conduct](CODE_OF_COND
 
 ## Development setup
 
-Requirements: [.NET 11 SDK](https://dotnet.microsoft.com/download/dotnet/11.0) (pinned in `global.json`; Avalonia 12 requires its Roslyn 4.14+ compiler) plus the [.NET 8 runtime](https://dotnet.microsoft.com/download/dotnet/8.0) since the projects target `net8.0`, a GPU with OpenGL ES 3.0 support and Windows for the desktop/CameraBridge hosts.
+Requirements: [.NET 11 SDK](https://dotnet.microsoft.com/download/dotnet/11.0) (pinned in `global.json`; Avalonia 12 requires its Roslyn 4.14+ compiler) plus the [.NET 8 runtime](https://dotnet.microsoft.com/download/dotnet/8.0) since the projects target `net8.0`, a GPU with OpenGL ES 3.0 support, Windows for the desktop host, and (for headless CameraBridge on Linux) Xvfb + Mesa.
 
 ```bash
 git clone https://github.com/Virtual-Path/virtual-path-core.git
@@ -23,7 +23,7 @@ cd virtual-path-core/VirtualPath-EngineClient
 
 dotnet restore VirtualPathCore.sln
 dotnet build VirtualPathCore.sln
-dotnet test  VirtualPathCore.sln            # 117 tests
+dotnet test  VirtualPathCore.sln            # 129 tests
 
 # Desktop editor
 dotnet run --project VirtualPathCore.Desktop

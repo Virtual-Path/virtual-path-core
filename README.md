@@ -139,6 +139,8 @@ dotnet run --project VirtualPathCore.CameraBridge -- --export-vision ./vision-da
 
 Pairing with **virtual-path-vision**: choose source *Network Stream*, host `127.0.0.1`, port `8080`, path `/cam1`; the 3D panel consumes `/cam1/depth`, `/cam1/rgb` and `/cam1/intrinsics` from the same base URL.
 
+**Cross-platform**: CameraBridge runs on Windows, Linux and macOS — JPEG frames are encoded by the managed baseline `JpegEncoder` and PNGs by the managed `Png16Writer` (no `System.Drawing` dependency), and the GLFW native library is resolved per platform. On headless Linux servers run it under a virtual display with Mesa, e.g. `xvfb-run -a dotnet run --project VirtualPathCore.CameraBridge -- --serve --port 8080` (CI runs this smoke test on Ubuntu with Xvfb + Mesa llvmpipe).
+
 ### Desktop export commands
 
 In the editor, **File → Export Depth Map...** and **File → Export Camera Intrinsics...** save the current viewport capture directly; **File → Export Vision Package...** writes the full `virtual-path-vision`-ready folder.
@@ -210,7 +212,7 @@ flowchart TB
 | MVVM | CommunityToolkit.Mvvm 8.4 source generators |
 | Imaging | StbImageSharp, ImageSharp-free PNG16 writer and JPEG encoder |
 | Model I/O | Custom glTF 2.0 / GLB importer and exporter, `.vpproj` JSON project format |
-| Tests | xUnit — geometry, project round-trips, picking, animation, scene generator (117 tests) |
+| Tests | xUnit — geometry, project round-trips, picking, animation, scene generator (129 tests) |
 
 ---
 
@@ -315,7 +317,7 @@ Virtual-Path-Core/
     │   └── Views/                     # MainWindow, dialogs, About, StartupWindow
     ├── VirtualPathCore.Desktop/       # Desktop host executable (Avalonia)
     ├── VirtualPathCore.CameraBridge/  # Headless MJPEG server + batch dataset export
-    ├── VirtualPathCore.Tests/         # xUnit regression tests (117 tests)
+    ├── VirtualPathCore.Tests/         # xUnit regression tests (129 tests)
     └── VirtualPathCore.sln
 ```
 
@@ -368,7 +370,7 @@ Contributions are welcome! Please read [CONTRIBUTING.md](CONTRIBUTING.md) first:
 
 1. Fork the repository and create a feature branch.
 2. Follow the existing MVVM, service and XAML styling conventions; add new strings to both language dictionaries.
-3. Verify with `dotnet build VirtualPathCore.sln` and `dotnet test VirtualPathCore.sln` (117 tests).
+3. Verify with `dotnet build VirtualPathCore.sln` and `dotnet test VirtualPathCore.sln` (129 tests).
 4. Open a pull request using the PR template, attaching before/after screenshots for UI work.
 
 By participating you agree to our [Code of Conduct](CODE_OF_CONDUCT.md). For security issues, please follow [SECURITY.md](SECURITY.md) and report privately — never in a public issue.

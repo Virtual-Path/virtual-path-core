@@ -20,7 +20,6 @@ project for the full license text and copyright notices.
 | Microsoft.Extensions.DependencyModel (transitive via Silk.NET.Core) | 9.0.9 | MIT | https://github.com/dotnet/runtime |
 | Ultz.Native.GLFW (transitive via Silk.NET.GLFW) | 3.4.0 | MIT | https://github.com/Ultz/GLFW |
 | StbImageSharp | 2.30.16 | MIT | https://github.com/StbSharp/StbImageSharp |
-| System.Drawing.Common (CameraBridge) | 8.0.34 | MIT | https://github.com/dotnet/runtime |
 | System.Text.Json | 9.0.23 | MIT | https://github.com/dotnet/runtime |
 | Tmds.DBus.Protocol (transitive via Avalonia.FreeDesktop) | 0.94.1 | MIT | https://github.com/tmds/Tmds.DBus |
 | SkiaSharp / HarfBuzzSharp / ANGLE (transitive via Avalonia) | 3.119.4 / 8.3.1.3 / 2.1.27548.20260419 | MIT | https://github.com/mono/SkiaSharp |

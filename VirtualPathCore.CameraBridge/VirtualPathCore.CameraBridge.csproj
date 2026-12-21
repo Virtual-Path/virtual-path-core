@@ -8,11 +8,9 @@
     <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
     <RootNamespace>VirtualPathCore.CameraBridge</RootNamespace>
     <AssemblyName>VirtualPathCore.CameraBridge</AssemblyName>
-    <!-- 需要 RID，GLFW 等原生库才会被复制到输出目录 -->
-    <RuntimeIdentifier>win-x64</RuntimeIdentifier>
+    <!-- RID-agnostic framework-dependent host: GLFW native assets for Windows, Linux and macOS
+         are resolved at runtime from the resolver in GlfwNative. -->
     <SelfContained>false</SelfContained>
-    <!-- 本工程是 Windows 桌面工具；它同时加入 solution，确保 CI/本地构建都会编译它。 -->
-    <NoWarn>$(NoWarn);CA1416</NoWarn>
     <IsPackable>false</IsPackable>
   </PropertyGroup>
 
@@ -20,7 +18,6 @@
     <!-- 唯一的外部依赖：提供无窗口的 GL 上下文（引擎此前完全依赖 Avalonia 供给上下文）。
          Silk.NET.GLFW 会传递引入 Ultz.Native.GLFW（提供 glfw3.dll）。 -->
     <PackageReference Include="Silk.NET.GLFW" Version="2.23.0" />
-    <PackageReference Include="System.Drawing.Common" Version="8.0.34" />
   </ItemGroup>
 
   <ItemGroup>

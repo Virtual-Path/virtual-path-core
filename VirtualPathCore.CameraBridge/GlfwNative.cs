@@ -1,3 +1,5 @@
+using System.IO;
+using System.Reflection;
 using System.Runtime.InteropServices;
 using Silk.NET.GLFW;
 
@@ -51,15 +53,74 @@ internal static unsafe class GlfwNative
     private static nint _window;
     private static bool _initialized;
 
+    static GlfwNative()
+    {
+        NativeLibrary.SetDllImportResolver(typeof(GlfwNative).Assembly, ResolveGlfwLibrary);
+    }
+
+    /// <summary>
+    /// Locate the GLFW native library across platforms. Ultz.Native.GLFW ships
+    /// platform-specific names (glfw3.dll, libglfw.so.3, libglfw.3.dylib), while the
+    /// P/Invoke above uses the logical name "glfw3".
+    /// </summary>
+    private static nint ResolveGlfwLibrary(string libraryName, Assembly assembly, DllImportSearchPath? searchPath)
+    {
+        if (libraryName != Lib)
+            return nint.Zero;
+
+        string rid;
+        string[] candidates;
+        if (OperatingSystem.IsWindows())
+        {
+            rid = "win-x64";
+            candidates = new[] { "glfw3.dll" };
+        }
+        else if (OperatingSystem.IsMacOS())
+        {
+            rid = RuntimeInformation.ProcessArchitecture == Architecture.Arm64 ? "osx-arm64" : "osx-x64";
+            candidates = new[] { "libglfw.3.dylib", "libglfw3.dylib", "glfw3.dylib" };
+        }
+        else
+        {
+            rid = RuntimeInformation.ProcessArchitecture == Architecture.Arm64 ? "linux-arm64" : "linux-x64";
+            candidates = new[] { "libglfw.so.3", "libglfw3.so", "libglfw.so" };
+        }
+
+        var searchDirectories = new[]
+        {
+            Path.Combine(AppContext.BaseDirectory, "runtimes", rid, "native"),
+            AppContext.BaseDirectory
+        };
+        foreach (var directory in searchDirectories)
+        {
+            foreach (var name in candidates)
+            {
+                var path = Path.Combine(directory, name);
+                if (File.Exists(path) && NativeLibrary.TryLoad(path, out var handle))
+                    return handle;
+            }
+        }
+
+        foreach (var name in candidates)
+        {
+            if (NativeLibrary.TryLoad(name, assembly, searchPath, out var handle))
+                return handle;
+        }
+        return nint.Zero;
+    }
+
     /// <summary>创建不可见窗口并把 GL 上下文设为当前，返回窗口句柄。</summary>
     public static nint CreateHiddenContext(int width, int height)
     {
         if (!_initialized)
         {
             if (glfwInit() == 0)
-                throw new InvalidOperationException("glfwInit() failed.");
+                throw new InvalidOperationException("glfwInit() failed. On Linux run under a display server (for example xvfb-run) with Mesa OpenGL installed.");
             _initialized = true;
-            _opengl32 = LoadLibraryA("opengl32.dll");
+            // The opengl32.dll fallback only exists on Windows; on Linux/macOS
+            // glfwGetProcAddress (GLX / EGL / NSGL) resolves every entry point.
+            if (OperatingSystem.IsWindows())
+                _opengl32 = LoadLibraryA("opengl32.dll");
         }
 
         // 用 Silk.NET.GLFW 的枚举取值（其成员值即 GLFW 原始 hint 常量），避免魔法数字
