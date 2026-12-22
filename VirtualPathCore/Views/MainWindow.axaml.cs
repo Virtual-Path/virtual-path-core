@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.ComponentModel;
 using System.Linq;
 using Avalonia;
+using Avalonia.Automation;
 using Avalonia.Controls;
 using Avalonia.Controls.Primitives;
 using Avalonia.Input;
@@ -30,6 +31,9 @@ namespace VirtualPathCore.Views
         private bool _dragging;
         private bool _scenePaneOpen = true;
         private bool _inspectorPaneOpen = true;
+        private bool _toolbarVisible = true;
+        private bool _sceneSectionOpen = true;
+        private bool _sceneToolsOpen = true;
         private bool _compactLayout;
         private bool _syncingSelection;
         private MainViewModel? _subscribedVm;
@@ -45,6 +49,7 @@ namespace VirtualPathCore.Views
             InitializeComponent();
             RestoreWindowLayout();
             UpdateMaximizeButton();
+            UpdateToolbarToggle();
             UpdateTitleBarInsets();
 
             KeyDown += OnKeyDown;
@@ -65,6 +70,7 @@ namespace VirtualPathCore.Views
             };
             DataContextChanged += OnDataContextChanged;
             LocalizationService.Instance.LanguageChanged += UpdateMaximizeButton;
+            LocalizationService.Instance.LanguageChanged += UpdateToolbarToggle;
             Closed += OnWindowClosed;
 
             MainViewControl.RendererReady += NotifyRendererReady;
@@ -140,6 +146,11 @@ namespace VirtualPathCore.Views
             Height = 800;
             WindowStartupLocation = WindowStartupLocation.CenterScreen;
             WindowState = WindowState.Maximized;
+            _toolbarVisible = true;
+            _sceneSectionOpen = true;
+            _sceneToolsOpen = true;
+            ApplyToolbarVisibility();
+            ApplySidebarSections();
             ApplyPaneLayout();
             UpdateTitleBarInsets();
         }
@@ -147,6 +158,7 @@ namespace VirtualPathCore.Views
         private void OnWindowClosed(object? sender, EventArgs e)
         {
             LocalizationService.Instance.LanguageChanged -= UpdateMaximizeButton;
+            LocalizationService.Instance.LanguageChanged -= UpdateToolbarToggle;
             if (_subscribedVm != null)
                 _subscribedVm.PropertyChanged -= OnViewModelPropertyChanged;
 
@@ -750,6 +762,64 @@ namespace VirtualPathCore.Views
             _inspectorPaneOpen = !_inspectorPaneOpen;
             if (_inspectorPaneOpen && _compactLayout) _scenePaneOpen = false;
             ApplyPaneLayout();
+        }
+
+        private void ToggleToolbar(object? sender, RoutedEventArgs e)
+        {
+            _toolbarVisible = !_toolbarVisible;
+            ApplyToolbarVisibility();
+        }
+
+        private void ApplyToolbarVisibility()
+        {
+            if (ToolbarContent != null)
+                ToolbarContent.IsVisible = _toolbarVisible;
+            if (ToolbarChevronUp != null)
+                ToolbarChevronUp.IsVisible = _toolbarVisible;
+            if (ToolbarChevronDown != null)
+                ToolbarChevronDown.IsVisible = !_toolbarVisible;
+            UpdateToolbarToggle();
+        }
+
+        private void UpdateToolbarToggle()
+        {
+            if (ToolbarCollapseButton == null) return;
+            var L = LocalizationService.Instance;
+            string key = _toolbarVisible ? "TipToolbarCollapse" : "TipToolbarExpand";
+            ToolTip.SetTip(ToolbarCollapseButton, L[key]);
+            AutomationProperties.SetName(ToolbarCollapseButton, L[key]);
+        }
+
+        private void ToggleSceneSection(object? sender, RoutedEventArgs e)
+        {
+            _sceneSectionOpen = !_sceneSectionOpen;
+            ApplySidebarSections();
+        }
+
+        private void ToggleSceneToolsSection(object? sender, RoutedEventArgs e)
+        {
+            _sceneToolsOpen = !_sceneToolsOpen;
+            ApplySidebarSections();
+        }
+
+        private void ApplySidebarSections()
+        {
+            if (SceneTreeSection != null)
+                SceneTreeSection.IsVisible = _sceneSectionOpen;
+            if (SceneSectionToggle != null)
+                SceneSectionToggle.IsChecked = _sceneSectionOpen;
+            if (SceneChevronDown != null)
+                SceneChevronDown.IsVisible = _sceneSectionOpen;
+            if (SceneChevronRight != null)
+                SceneChevronRight.IsVisible = !_sceneSectionOpen;
+            if (SceneToolsSection != null)
+                SceneToolsSection.IsVisible = _sceneToolsOpen;
+            if (ToolsSectionToggle != null)
+                ToolsSectionToggle.IsChecked = _sceneToolsOpen;
+            if (ToolsChevronDown != null)
+                ToolsChevronDown.IsVisible = _sceneToolsOpen;
+            if (ToolsChevronRight != null)
+                ToolsChevronRight.IsVisible = !_sceneToolsOpen;
         }
     }
 }

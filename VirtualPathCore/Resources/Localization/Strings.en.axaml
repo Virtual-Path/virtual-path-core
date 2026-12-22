@@ -679,4 +679,41 @@
     <x:String x:Key="LensSensor1_1_8">1/1.8"</x:String>
     <x:String x:Key="LensSensor2_3">2/3"</x:String>
     <x:String x:Key="LensSensor1">1"</x:String>
+
+    <!-- Settings: graphics quality & workspace -->
+    <x:String x:Key="StAppearanceHeader">APPEARANCE</x:String>
+    <x:String x:Key="StGraphicsHeader">GRAPHICS &amp; PERFORMANCE</x:String>
+    <x:String x:Key="StGraphicsPreset">Quality preset</x:String>
+    <x:String x:Key="StPresetPerformance">Performance</x:String>
+    <x:String x:Key="StPresetBalanced">Balanced</x:String>
+    <x:String x:Key="StPresetHigh">High</x:String>
+    <x:String x:Key="StPresetUltra">Ultra</x:String>
+    <x:String x:Key="StPresetCustom">Custom</x:String>
+    <x:String x:Key="StGraphicsPresetHint">Presets adjust render scale, MSAA, shadows, post-processing and procedural detail. Changing any option switches to Custom.</x:String>
+    <x:String x:Key="StRenderScale">Render scale</x:String>
+    <x:String x:Key="StShadowQuality">Shadows</x:String>
+    <x:String x:Key="StShadowOff">Off</x:String>
+    <x:String x:Key="StShadowLow">Low (512 px)</x:String>
+    <x:String x:Key="StShadowMedium">Medium (1024 px)</x:String>
+    <x:String x:Key="StShadowHigh">High (2048 px)</x:String>
+    <x:String x:Key="StPostProcessing">Post-processing (bloom + vignette)</x:String>
+    <x:String x:Key="StProceduralDetail">Procedural surface detail</x:String>
+    <x:String x:Key="StWorkspaceHeader">SCENE &amp; WORKSPACE</x:String>
+
+    <!-- Toolbar, sidebar sections & menu consolidation -->
+    <x:String x:Key="ToolAdd">Add</x:String>
+    <x:String x:Key="ToolTools">Tools</x:String>
+    <x:String x:Key="MenuExport">Export</x:String>
+    <x:String x:Key="MenuInspect">Inspect</x:String>
+    <x:String x:Key="MenuView">View</x:String>
+    <x:String x:Key="MenuTools">Tools</x:String>
+    <x:String x:Key="MenuToggleToolbar">Toggle Toolbar</x:String>
+    <x:String x:Key="MenuAddPrimitives">Primitives</x:String>
+    <x:String x:Key="MenuAddParametric">Parametric primitives</x:String>
+    <x:String x:Key="MenuAddLights">Lights</x:String>
+    <x:String x:Key="TipToolbarCollapse">Collapse toolbar</x:String>
+    <x:String x:Key="TipToolbarExpand">Expand toolbar</x:String>
+    <x:String x:Key="SidebarToolsHeader">QUICK TOOLS</x:String>
+    <x:String x:Key="TipSceneSection">Collapse / expand scene hierarchy</x:String>
+    <x:String x:Key="TipToolsSection">Collapse / expand quick tools</x:String>
 </ResourceDictionary>

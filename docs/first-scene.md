@@ -23,13 +23,17 @@ dotnet run --project VirtualPathCore.Desktop
 
 The editor opens with a dark neutral-graphite theme. The window is organised as:
 
-- **Title bar** — app menu (File / Edit / Scene / Window / Help) and window controls on the right.
-- **Toolbar** — Undo/Redo, gizmo modes (Move / Rotate / Scale), gizmo **World / Local** and **Snap**,
-  camera (Frame / Reset / Top / Front / Right views), add primitives and lights, animation controls
-  (Add Key, playhead slider, Play / Pause / Stop, Timeline), Industrial Scene, Virtual Camera, Export
-  Vision, and Scene / Inspector panel toggles + Settings.
-- **Scene** (left) — hierarchy with search, drag-and-drop reparenting, visibility eye toggles and
-  **Duplicate / Delete** actions.
+- **Title bar** — app menu (File / Edit / Scene / View / Tools / Window / Help), pane toggles, Settings
+  and window controls on the right.
+- **Toolbar** — a compact, collapsible single row: icon-only Undo / Redo and Move / Rotate / Scale,
+  gizmo **World / Local** and **Snap**, camera (Frame / Reset / Top / Front / Right views), a grouped
+  **Add** flyout (primitives, parametric bodies, lights, parts), animation controls (Add Key,
+  playhead chip, Play / Pause / Stop, Timeline), **Industrial Scene**, a **Tools** flyout (Node Graph,
+  Virtual Camera, Measure, Dimensions, section plane, interference check, Export Vision) and a
+  chevron that collapses / expands the toolbar.
+- **Scene** (left) — collapsible **Scene** section (search, hierarchy, drag-and-drop reparenting,
+  visibility eye toggles) plus a collapsible **Quick Tools** grid (Industrial Scene, Node Graph,
+  Virtual Camera, Measure, Dimensions, Export Vision) and pinned **Duplicate / Delete** actions.
 - **Viewport** (centre) — real-time OpenGL ES PBR view with a **render stats overlay** (FPS, draw
   calls, objects, triangles, vertices) under the *Perspective* badge.
 - **Inspector** (right) — transform, rotation, scale, material and light editors.
@@ -38,7 +42,8 @@ The editor opens with a dark neutral-graphite theme. The window is organised as:
 
 ## 2. Generate an industrial scene
 
-1. Click **Industrial Scene** in the toolbar (or **Scene → Generate Industrial Scene**).
+1. Click **Industrial Scene** in the toolbar (also available in **Quick Tools** on the sidebar and
+   **Tools → Industrial Scene** / **Scene → Generate Industrial Scene...**).
 2. Pick a scene type — *Inspection Line* is a good start — and optionally tweak **Seed**,
    **Workpiece count** and **Include defects**.
 3. Click **Generate into editor**.
@@ -66,6 +71,27 @@ generation is a **single undo step** (`Ctrl+Z` restores the previous scene).
 Hovering an object shows a faint white outline; the selected object gets a blue bounding box and
 a transform gizmo. The Scene tree search box filters the hierarchy live — press `Esc` in the box to
 clear the filter.
+
+## 3b. Sidebar, toolbar & menus
+
+- **Sidebar sections** — click the chevron beside **SCENE** to fold or unfold the search box and
+  hierarchy; click the chevron beside **QUICK TOOLS** to fold the six shortcut buttons. The
+  **Duplicate / Delete** bar stays pinned at the bottom.
+- **Quick Tools** — one click opens **Industrial Scene**, **Node Graph** or **Virtual Camera**,
+  toggles **Measure** or **Dimensions**, or starts **Export Vision**.
+- **Collapsible toolbar** — the chevron at the far right folds the toolbar to a slim bar and expands
+  it again (also **View → Toggle Toolbar** / **Window → Toggle Toolbar**). Icon-only buttons keep
+  tooltips and accessible names.
+- **Grouped Add flyout** — the toolbar **Add** button opens submenus for **Primitives**,
+  **Parametric primitives**, **Lights** and the **Parts Library**.
+- **Tools flyout** — Node Graph, Virtual Camera, Measure, Dimensions, section plane, interference
+  check and Export Vision live in one toolbar menu; **Quick Tools** and the **Tools** menu mirror the
+  most-used entries.
+- **Menus** — **File → Export** collects model, STL, OBJ, BOM, depth, intrinsics and Vision package
+  exports; **Scene → Add / Inspect** groups creation and inspection commands; **Edit** adds
+  Duplicate / Delete; **View** toggles grid, render stats and the toolbar; **Tools** opens the
+  node graph, virtual camera, industrial scene generator and Vision export; **Window** toggles the
+  Scene / Inspector / toolbar and resets the layout.
 
 ## 4. Move, rotate and scale with the gizmo
 
@@ -109,17 +135,30 @@ Select a mesh object and scroll to **Material** in the Inspector:
 
 ## 7. Tune settings
 
-Open **Settings** with the gear button or `Ctrl+,`. General preferences are saved to
+Open **Settings** with the gear button or `Ctrl+,`. Preferences are grouped into **Appearance**,
+**Graphics & Performance**, **Scene & Workspace** and **Storage** cards and saved to
 `%APPDATA%\VirtualPathCore\settings.json`:
 
-- **Language** — English (default) or 简体中文, switched at runtime.
-- **Appearance** — Follow System, Dark or Light.
-- **Default MSAA** — 1× to 16× anti-aliasing for the viewport.
-- **Show grid on startup** and **Show render stats overlay** toggles.
-- **Default camera FOV** — 20°–90° (default 45°), applied immediately and when the viewport camera
-  is created.
-- **Length unit** — millimetres (default) or metres for all length inputs and read-outs.
-- **Auto-save** — off, 30 s, 1 min or 5 min to `autosave.vpproj`.
+- **Appearance** — **Language** (English or 简体中文, switched at runtime) and **Appearance**
+  (Follow System, Dark or Light).
+- **Graphics & Performance** — a **Quality preset** (Performance / Balanced / High / Ultra / Custom)
+  that resolves to concrete values for:
+  - **Render scale** — 50% / 65% / 75% / 100% / 150% internal 3D resolution (presentation still
+    fills the viewport; depth / RGB captures use the scaled resolution).
+  - **Default MSAA** — 1× to 16× anti-aliasing for the viewport.
+  - **Shadows** — Off / Low (512 px) / Medium (1024 px) / High (2048 px) directional shadow map.
+  - **Post-processing (bloom + vignette)** — display-only presentation pass; exports stay clean.
+  - **Procedural surface detail** — brushed metal, epoxy floor joints, cardboard, wood and glass
+    micro-detail.
+  - **Show render stats overlay** — FPS / draw-call / geometry overlay in the viewport.
+  Changing any individual option switches the preset to **Custom**; the default **High** preset is
+  100% render scale, MSAA 4, Medium (1024 px) shadows, post-processing and detail on.
+- **Scene & Workspace** — **Show grid on startup**, **Length unit** (millimetres or metres for all
+  length inputs and read-outs), **Default camera FOV** (20°–90°, applied immediately and when the
+  viewport camera is created) and **Auto-save** (off, 30 s, 1 min or 5 min to `autosave.vpproj`).
+- **Storage** — shows the path of the settings file.
+- **Reset Defaults** restores every option (including graphics quality) to the defaults; **Save**
+  applies the graphics settings to the live viewport immediately.
 
 ## 7b. CAD tools
 
@@ -226,6 +265,9 @@ the `.vpproj` project:
 - **Performance** — shadow and post passes are skipped/cached when nothing changes, static
   same-material geometry is still merged by full material key (including detail and emissive), and
   the renderer remains on-demand: it only draws when the scene, camera or UI requests a frame.
+  **Settings → Graphics & Performance** exposes presets (Performance / Balanced / High / Ultra),
+  render scale 50–150%, shadow resolution, bloom / vignette and procedural-detail toggles; turning
+  an effect off skips its pass entirely.
 
 ## 8. Virtual camera and exports
 
@@ -287,8 +329,10 @@ See the [CameraBridge API reference](camerabridge-api.md) for every endpoint, CL
   quarantine flag: `xattr -dr com.apple.quarantine "Virtual Path Core.app"`.
 - **Build fails after switching branches** — the solution needs the .NET 11 SDK selected by
   `global.json` plus the .NET 8 runtime for tests; run `dotnet --version` to confirm `11.0.x`.
-- **Viewport feels slow** — lower **Default MSAA** in Settings, close extra orthographic views, and
-  check the draw-call / triangle numbers in the render stats overlay.
+- **Viewport feels slow** — choose the **Performance** or **Balanced** preset in **Settings →
+  Graphics & Performance** (or lower **Render scale**, turn shadows off, disable post-processing /
+  procedural detail or lower **Default MSAA**), close extra orthographic views, and check the
+  draw-call / triangle numbers in the render stats overlay.
 
 ## Next steps
 

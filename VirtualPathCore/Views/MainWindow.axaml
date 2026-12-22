@@ -38,8 +38,10 @@
                 <components:AppMenu Grid.Column="2" VerticalAlignment="Center"
                                     ToggleSidebarClicked="ToggleSidebar"
                                     ToggleDockClicked="ToggleDock"
+                                    ToggleToolbarClicked="ToggleToolbar"
                                     VirtualCameraClicked="OpenVirtualCamera"
                                     IndustrialSceneClicked="OpenIndustrialScene"
+                                    NodeGraphClicked="OpenNodeGraph"
                                     SettingsClicked="OpenSettings"
                                     AboutClicked="OpenAbout"
                                     ResetLayoutClicked="ResetWindowLayoutMenu"/>
@@ -78,233 +80,212 @@
             </Grid>
         </Border>
 
-        <!-- ===== Toolbar (wraps on narrow windows) ===== -->
+        <!-- ===== Toolbar (compact single row, collapsible) ===== -->
         <Border Grid.Row="1" Grid.ColumnSpan="3" Background="{DynamicResource ToolbarBgBrush}" Padding="10,8,10,4"
                 BorderThickness="0,0,0,1" BorderBrush="{DynamicResource DividerBrush}">
-            <WrapPanel Orientation="Horizontal">
-                <!-- History + transform gizmo -->
-                <Border Classes="toolgroup" Margin="0,0,6,4">
-                    <StackPanel Orientation="Horizontal" Spacing="2">
-                        <Button Classes="tool" AutomationProperties.Name="{DynamicResource ToolUndo}" Command="{Binding UndoCommand}" IsEnabled="{Binding CanUndo}" ToolTip.Tip="{DynamicResource TipUndo}">
-                            <StackPanel Orientation="Horizontal" Spacing="6">
+            <Grid ColumnDefinitions="*,Auto" ColumnSpacing="4">
+                <WrapPanel x:Name="ToolbarContent" Grid.Column="0" Orientation="Horizontal">
+                    <!-- History + transform gizmo -->
+                    <Border Classes="toolgroup" Margin="0,0,6,4">
+                        <StackPanel Orientation="Horizontal" Spacing="2">
+                            <Button Classes="tool" Padding="8,0" AutomationProperties.Name="{DynamicResource ToolUndo}" Command="{Binding UndoCommand}" IsEnabled="{Binding CanUndo}" ToolTip.Tip="{DynamicResource TipUndo}">
                                 <helpers:LineIcon Data="{StaticResource IconUndo}" Width="14" Height="14"/>
-                                <TextBlock Text="{DynamicResource ToolUndo}" VerticalAlignment="Center"/>
-                            </StackPanel>
-                        </Button>
-                        <Button Classes="tool" AutomationProperties.Name="{DynamicResource ToolRedo}" Command="{Binding RedoCommand}" IsEnabled="{Binding CanRedo}" ToolTip.Tip="{DynamicResource TipRedo}">
-                            <StackPanel Orientation="Horizontal" Spacing="6">
+                            </Button>
+                            <Button Classes="tool" Padding="8,0" AutomationProperties.Name="{DynamicResource ToolRedo}" Command="{Binding RedoCommand}" IsEnabled="{Binding CanRedo}" ToolTip.Tip="{DynamicResource TipRedo}">
                                 <helpers:LineIcon Data="{StaticResource IconRedo}" Width="14" Height="14"/>
-                                <TextBlock Text="{DynamicResource ToolRedo}" VerticalAlignment="Center"/>
-                            </StackPanel>
-                        </Button>
-                        <Border Classes="tool-divider"/>
-                        <ToggleButton Classes="tool" AutomationProperties.Name="{DynamicResource ToolMove}" IsChecked="{Binding IsMoveMode, Mode=OneWay}" Command="{Binding SetGizmoTranslateCommand}" ToolTip.Tip="{DynamicResource TipMove}">
-                            <StackPanel Orientation="Horizontal" Spacing="6">
+                            </Button>
+                            <Border Classes="tool-divider"/>
+                            <ToggleButton Classes="tool" Padding="8,0" AutomationProperties.Name="{DynamicResource ToolMove}" IsChecked="{Binding IsMoveMode, Mode=OneWay}" Command="{Binding SetGizmoTranslateCommand}" ToolTip.Tip="{DynamicResource TipMove}">
                                 <helpers:LineIcon Data="{StaticResource IconMove}" Width="14" Height="14"/>
-                                <TextBlock Text="{DynamicResource ToolMove}" VerticalAlignment="Center"/>
-                            </StackPanel>
-                        </ToggleButton>
-                        <ToggleButton Classes="tool" AutomationProperties.Name="{DynamicResource ToolRotate}" IsChecked="{Binding IsRotateMode, Mode=OneWay}" Command="{Binding SetGizmoRotateCommand}" ToolTip.Tip="{DynamicResource TipRotate}">
-                            <StackPanel Orientation="Horizontal" Spacing="6">
+                            </ToggleButton>
+                            <ToggleButton Classes="tool" Padding="8,0" AutomationProperties.Name="{DynamicResource ToolRotate}" IsChecked="{Binding IsRotateMode, Mode=OneWay}" Command="{Binding SetGizmoRotateCommand}" ToolTip.Tip="{DynamicResource TipRotate}">
                                 <helpers:LineIcon Data="{StaticResource IconRotate}" Width="14" Height="14"/>
-                                <TextBlock Text="{DynamicResource ToolRotate}" VerticalAlignment="Center"/>
-                            </StackPanel>
-                        </ToggleButton>
-                        <ToggleButton Classes="tool" AutomationProperties.Name="{DynamicResource ToolScale}" IsChecked="{Binding IsScaleMode, Mode=OneWay}" Command="{Binding SetGizmoScaleCommand}" ToolTip.Tip="{DynamicResource TipScale}">
-                            <StackPanel Orientation="Horizontal" Spacing="6">
+                            </ToggleButton>
+                            <ToggleButton Classes="tool" Padding="8,0" AutomationProperties.Name="{DynamicResource ToolScale}" IsChecked="{Binding IsScaleMode, Mode=OneWay}" Command="{Binding SetGizmoScaleCommand}" ToolTip.Tip="{DynamicResource TipScale}">
                                 <helpers:LineIcon Data="{StaticResource IconScale}" Width="14" Height="14"/>
-                                <TextBlock Text="{DynamicResource ToolScale}" VerticalAlignment="Center"/>
-                            </StackPanel>
-                        </ToggleButton>
-                        <Border Classes="tool-divider"/>
-                        <Button Classes="tool" AutomationProperties.Name="{DynamicResource ToolGizmoSpace}" Command="{Binding ToggleGizmoSpaceCommand}" ToolTip.Tip="{DynamicResource TipGizmoSpace}">
-                            <StackPanel Orientation="Horizontal" Spacing="6">
-                                <helpers:LineIcon Data="{StaticResource IconGlobe}" Width="13" Height="13"/>
-                                <TextBlock Text="{Binding GizmoSpaceLabel}" VerticalAlignment="Center"/>
-                            </StackPanel>
-                        </Button>
-                        <ToggleButton Classes="tool" AutomationProperties.Name="{DynamicResource ToolSnap}" IsChecked="{Binding GizmoSnapEnabled, Mode=TwoWay}" ToolTip.Tip="{DynamicResource TipSnap}">
-                            <StackPanel Orientation="Horizontal" Spacing="6">
-                                <helpers:LineIcon Data="{StaticResource IconMagnet}" Width="13" Height="13"/>
-                                <TextBlock Text="{DynamicResource ToolSnap}" VerticalAlignment="Center"/>
-                            </StackPanel>
-                        </ToggleButton>
-                    </StackPanel>
-                </Border>
+                            </ToggleButton>
+                            <Border Classes="tool-divider"/>
+                            <Button Classes="tool" AutomationProperties.Name="{DynamicResource ToolGizmoSpace}" Command="{Binding ToggleGizmoSpaceCommand}" ToolTip.Tip="{DynamicResource TipGizmoSpace}">
+                                <StackPanel Orientation="Horizontal" Spacing="5">
+                                    <helpers:LineIcon Data="{StaticResource IconGlobe}" Width="13" Height="13"/>
+                                    <TextBlock Text="{Binding GizmoSpaceLabel}" VerticalAlignment="Center"/>
+                                </StackPanel>
+                            </Button>
+                            <ToggleButton Classes="tool" AutomationProperties.Name="{DynamicResource ToolSnap}" IsChecked="{Binding GizmoSnapEnabled, Mode=TwoWay}" ToolTip.Tip="{DynamicResource TipSnap}">
+                                <StackPanel Orientation="Horizontal" Spacing="5">
+                                    <helpers:LineIcon Data="{StaticResource IconMagnet}" Width="13" Height="13"/>
+                                    <TextBlock Text="{DynamicResource ToolSnap}" VerticalAlignment="Center"/>
+                                </StackPanel>
+                            </ToggleButton>
+                        </StackPanel>
+                    </Border>
 
-                <!-- Camera -->
-                <Border Classes="toolgroup" Margin="0,0,6,4">
-                    <StackPanel Orientation="Horizontal" Spacing="2">
-                        <Button Classes="tool" AutomationProperties.Name="{DynamicResource ToolFrame}" Command="{Binding FrameSelectedCommand}" ToolTip.Tip="{DynamicResource TipFrame}">
-                            <StackPanel Orientation="Horizontal" Spacing="6">
-                                <helpers:LineIcon Data="{StaticResource IconFrame}" Width="14" Height="14"/>
-                                <TextBlock Text="{DynamicResource ToolFrame}" VerticalAlignment="Center"/>
-                            </StackPanel>
-                        </Button>
-                        <Button Classes="tool" AutomationProperties.Name="{DynamicResource ToolReset}" Command="{Binding ResetCameraCommand}" ToolTip.Tip="{DynamicResource TipReset}">
-                            <StackPanel Orientation="Horizontal" Spacing="6">
-                                <helpers:LineIcon Data="{StaticResource IconReset}" Width="14" Height="14"/>
-                                <TextBlock Text="{DynamicResource ToolReset}" VerticalAlignment="Center"/>
-                            </StackPanel>
-                        </Button>
-                        <Border Classes="tool-divider"/>
-                        <ToggleButton Classes="tool" Padding="8,0" AutomationProperties.Name="{DynamicResource ToolTop}" IsChecked="{Binding ShowTopView}" ToolTip.Tip="{DynamicResource TipTop}">
-                            <helpers:LineIcon Data="{StaticResource IconView}" Width="13" Height="13"/>
-                        </ToggleButton>
-                        <ToggleButton Classes="tool" Padding="8,0" AutomationProperties.Name="{DynamicResource ToolFront}" IsChecked="{Binding ShowFrontView}" ToolTip.Tip="{DynamicResource TipFront}">
-                            <helpers:LineIcon Data="{StaticResource IconView}" Width="13" Height="13"/>
-                        </ToggleButton>
-                        <ToggleButton Classes="tool" Padding="8,0" AutomationProperties.Name="{DynamicResource ToolRight}" IsChecked="{Binding ShowRightView}" ToolTip.Tip="{DynamicResource TipRight}">
-                            <helpers:LineIcon Data="{StaticResource IconView}" Width="13" Height="13"/>
-                        </ToggleButton>
-                    </StackPanel>
-                </Border>
+                    <!-- Camera -->
+                    <Border Classes="toolgroup" Margin="0,0,6,4">
+                        <StackPanel Orientation="Horizontal" Spacing="2">
+                            <Button Classes="tool" AutomationProperties.Name="{DynamicResource ToolFrame}" Command="{Binding FrameSelectedCommand}" ToolTip.Tip="{DynamicResource TipFrame}">
+                                <StackPanel Orientation="Horizontal" Spacing="5">
+                                    <helpers:LineIcon Data="{StaticResource IconFrame}" Width="14" Height="14"/>
+                                    <TextBlock Text="{DynamicResource ToolFrame}" VerticalAlignment="Center"/>
+                                </StackPanel>
+                            </Button>
+                            <Button Classes="tool" AutomationProperties.Name="{DynamicResource ToolReset}" Command="{Binding ResetCameraCommand}" ToolTip.Tip="{DynamicResource TipReset}">
+                                <StackPanel Orientation="Horizontal" Spacing="5">
+                                    <helpers:LineIcon Data="{StaticResource IconReset}" Width="14" Height="14"/>
+                                    <TextBlock Text="{DynamicResource ToolReset}" VerticalAlignment="Center"/>
+                                </StackPanel>
+                            </Button>
+                            <Border Classes="tool-divider"/>
+                            <ToggleButton Classes="tool" Padding="8,0" AutomationProperties.Name="{DynamicResource ToolTop}" IsChecked="{Binding ShowTopView}" ToolTip.Tip="{DynamicResource TipTop}">
+                                <helpers:LineIcon Data="{StaticResource IconView}" Width="13" Height="13"/>
+                            </ToggleButton>
+                            <ToggleButton Classes="tool" Padding="8,0" AutomationProperties.Name="{DynamicResource ToolFront}" IsChecked="{Binding ShowFrontView}" ToolTip.Tip="{DynamicResource TipFront}">
+                                <helpers:LineIcon Data="{StaticResource IconView}" Width="13" Height="13"/>
+                            </ToggleButton>
+                            <ToggleButton Classes="tool" Padding="8,0" AutomationProperties.Name="{DynamicResource ToolRight}" IsChecked="{Binding ShowRightView}" ToolTip.Tip="{DynamicResource TipRight}">
+                                <helpers:LineIcon Data="{StaticResource IconView}" Width="13" Height="13"/>
+                            </ToggleButton>
+                        </StackPanel>
+                    </Border>
 
-                <!-- CAD + node graph -->
-                <Border Classes="toolgroup" Margin="0,0,6,4">
-                    <StackPanel Orientation="Horizontal" Spacing="2">
-                        <ToggleButton Classes="tool" AutomationProperties.Name="{DynamicResource ToolMeasure}" IsChecked="{Binding IsMeasureMode, Mode=TwoWay}" ToolTip.Tip="{DynamicResource TipMeasure}">
-                            <StackPanel Orientation="Horizontal" Spacing="6">
-                                <helpers:LineIcon Data="{StaticResource IconRuler}" Width="14" Height="14"/>
-                                <TextBlock Text="{DynamicResource ToolMeasure}" VerticalAlignment="Center"/>
-                            </StackPanel>
-                        </ToggleButton>
-                        <ToggleButton Classes="tool" Padding="8,0" AutomationProperties.Name="{DynamicResource ToolDimensions}" IsChecked="{Binding ShowDimensions, Mode=TwoWay}" ToolTip.Tip="{DynamicResource TipDimensions}">
-                            <helpers:LineIcon Data="{StaticResource IconDimension}" Width="14" Height="14"/>
-                        </ToggleButton>
-                        <Button Classes="tool" AutomationProperties.Name="{DynamicResource ToolNodeGraph}" Click="OpenNodeGraph" ToolTip.Tip="{DynamicResource TipNodeGraph}">
-                            <StackPanel Orientation="Horizontal" Spacing="6">
-                                <helpers:LineIcon Data="{StaticResource IconNodes}" Width="14" Height="14"/>
-                                <TextBlock Text="{DynamicResource ToolNodeGraph}" VerticalAlignment="Center"/>
-                            </StackPanel>
-                        </Button>
-                    </StackPanel>
-                </Border>
-
-                <!-- Add -->
-                <Border Classes="toolgroup" Margin="0,0,6,4">
-                    <StackPanel Orientation="Horizontal" Spacing="2">
-                        <Button Classes="tool" AutomationProperties.Name="{DynamicResource ToolAddPrimitive}" ToolTip.Tip="{DynamicResource MenuAddCube}">
+                    <!-- Consolidated add menu -->
+                    <Border Classes="toolgroup" Margin="0,0,6,4">
+                        <Button Classes="tool" AutomationProperties.Name="{DynamicResource ToolAdd}" ToolTip.Tip="{DynamicResource ToolAdd}">
                             <Button.Flyout>
                                 <MenuFlyout Placement="BottomEdgeAlignedLeft">
-                                    <MenuItem Header="{DynamicResource MenuAddCube}" Command="{Binding AddCubeCommand}"/>
-                                    <MenuItem Header="{DynamicResource MenuAddSphere}" Command="{Binding AddSphereCommand}"/>
-                                    <MenuItem Header="{DynamicResource MenuAddCylinder}" Command="{Binding AddCylinderCommand}"/>
-                                    <MenuItem Header="{DynamicResource MenuAddCone}" Command="{Binding AddConeCommand}"/>
-                                    <MenuItem Header="{DynamicResource MenuAddTorus}" Command="{Binding AddTorusCommand}"/>
+                                    <MenuItem Header="{DynamicResource MenuAddPrimitives}">
+                                        <MenuItem Header="{DynamicResource MenuAddCube}" Command="{Binding AddCubeCommand}"/>
+                                        <MenuItem Header="{DynamicResource MenuAddSphere}" Command="{Binding AddSphereCommand}"/>
+                                        <MenuItem Header="{DynamicResource MenuAddCylinder}" Command="{Binding AddCylinderCommand}"/>
+                                        <MenuItem Header="{DynamicResource MenuAddCone}" Command="{Binding AddConeCommand}"/>
+                                        <MenuItem Header="{DynamicResource MenuAddTorus}" Command="{Binding AddTorusCommand}"/>
+                                    </MenuItem>
+                                    <MenuItem Header="{DynamicResource MenuAddParametric}">
+                                        <MenuItem Header="{DynamicResource MenuAddParamBox}" Command="{Binding AddParametricBoxCommand}"/>
+                                        <MenuItem Header="{DynamicResource MenuAddParamCylinder}" Command="{Binding AddParametricCylinderCommand}"/>
+                                        <MenuItem Header="{DynamicResource MenuAddParamTube}" Command="{Binding AddParametricTubeCommand}"/>
+                                        <MenuItem Header="{DynamicResource MenuAddParamPrism}" Command="{Binding AddParametricPrismCommand}"/>
+                                    </MenuItem>
+                                    <MenuItem Header="{DynamicResource MenuAddLights}">
+                                        <MenuItem Header="{DynamicResource MenuAddDirectionalLight}" Command="{Binding AddDirectionalLightCommand}"/>
+                                        <MenuItem Header="{DynamicResource MenuAddPointLight}" Command="{Binding AddPointLightCommand}"/>
+                                    </MenuItem>
                                     <Separator/>
-                                    <MenuItem Header="{DynamicResource MenuAddParamBox}" Command="{Binding AddParametricBoxCommand}"/>
-                                    <MenuItem Header="{DynamicResource MenuAddParamCylinder}" Command="{Binding AddParametricCylinderCommand}"/>
-                                    <MenuItem Header="{DynamicResource MenuAddParamTube}" Command="{Binding AddParametricTubeCommand}"/>
-                                    <MenuItem Header="{DynamicResource MenuAddParamPrism}" Command="{Binding AddParametricPrismCommand}"/>
+                                    <MenuItem Header="{DynamicResource MenuPartsLibrary}">
+                                        <MenuItem Header="{DynamicResource PartPallet}" Command="{Binding AddPartCommand}" CommandParameter="pallet"/>
+                                        <MenuItem Header="{DynamicResource PartCarton}" Command="{Binding AddPartCommand}" CommandParameter="carton"/>
+                                        <MenuItem Header="{DynamicResource PartBolt}" Command="{Binding AddPartCommand}" CommandParameter="bolt"/>
+                                        <MenuItem Header="{DynamicResource PartFlange}" Command="{Binding AddPartCommand}" CommandParameter="flange"/>
+                                        <MenuItem Header="{DynamicResource PartBracket}" Command="{Binding AddPartCommand}" CommandParameter="bracket"/>
+                                        <MenuItem Header="{DynamicResource PartSensorPost}" Command="{Binding AddPartCommand}" CommandParameter="sensor-post"/>
+                                        <MenuItem Header="{DynamicResource PartGear}" Command="{Binding AddPartCommand}" CommandParameter="gear"/>
+                                        <MenuItem Header="{DynamicResource PartRoller}" Command="{Binding AddPartCommand}" CommandParameter="roller"/>
+                                    </MenuItem>
                                 </MenuFlyout>
                             </Button.Flyout>
-                            <StackPanel Orientation="Horizontal" Spacing="6">
+                            <StackPanel Orientation="Horizontal" Spacing="5">
                                 <helpers:LineIcon Data="{StaticResource IconPlus}" Width="13" Height="13"/>
-                                <TextBlock Text="{DynamicResource ToolAddPrimitive}" VerticalAlignment="Center"/>
+                                <TextBlock Text="{DynamicResource ToolAdd}" VerticalAlignment="Center"/>
                                 <helpers:LineIcon Data="{StaticResource IconChevronDown}" Width="11" Height="11" Opacity="0.7"/>
                             </StackPanel>
                         </Button>
-                        <Button Classes="tool" AutomationProperties.Name="{DynamicResource ToolAddLight}" ToolTip.Tip="{DynamicResource MenuAddPointLight}">
-                            <Button.Flyout>
-                                <MenuFlyout Placement="BottomEdgeAlignedLeft">
-                                    <MenuItem Header="{DynamicResource MenuAddDirectionalLight}" Command="{Binding AddDirectionalLightCommand}"/>
-                                    <MenuItem Header="{DynamicResource MenuAddPointLight}" Command="{Binding AddPointLightCommand}"/>
-                                </MenuFlyout>
-                            </Button.Flyout>
-                            <StackPanel Orientation="Horizontal" Spacing="6">
-                                <helpers:LineIcon Data="{StaticResource IconLight}" Width="13" Height="13"/>
-                                <TextBlock Text="{DynamicResource ToolAddLight}" VerticalAlignment="Center"/>
-                                <helpers:LineIcon Data="{StaticResource IconChevronDown}" Width="11" Height="11" Opacity="0.7"/>
-                            </StackPanel>
-                        </Button>
-                        <Button Classes="tool" AutomationProperties.Name="{DynamicResource ToolParts}" ToolTip.Tip="{DynamicResource TipParts}">
-                            <Button.Flyout>
-                                <MenuFlyout Placement="BottomEdgeAlignedLeft">
-                                    <MenuItem Header="{DynamicResource PartPallet}" Command="{Binding AddPartCommand}" CommandParameter="pallet"/>
-                                    <MenuItem Header="{DynamicResource PartCarton}" Command="{Binding AddPartCommand}" CommandParameter="carton"/>
-                                    <MenuItem Header="{DynamicResource PartBolt}" Command="{Binding AddPartCommand}" CommandParameter="bolt"/>
-                                    <MenuItem Header="{DynamicResource PartFlange}" Command="{Binding AddPartCommand}" CommandParameter="flange"/>
-                                    <MenuItem Header="{DynamicResource PartBracket}" Command="{Binding AddPartCommand}" CommandParameter="bracket"/>
-                                    <MenuItem Header="{DynamicResource PartSensorPost}" Command="{Binding AddPartCommand}" CommandParameter="sensor-post"/>
-                                    <MenuItem Header="{DynamicResource PartGear}" Command="{Binding AddPartCommand}" CommandParameter="gear"/>
-                                    <MenuItem Header="{DynamicResource PartRoller}" Command="{Binding AddPartCommand}" CommandParameter="roller"/>
-                                </MenuFlyout>
-                            </Button.Flyout>
-                            <StackPanel Orientation="Horizontal" Spacing="6">
-                                <helpers:LineIcon Data="{StaticResource IconPackage}" Width="13" Height="13"/>
-                                <TextBlock Text="{DynamicResource ToolParts}" VerticalAlignment="Center"/>
-                                <helpers:LineIcon Data="{StaticResource IconChevronDown}" Width="11" Height="11" Opacity="0.7"/>
-                            </StackPanel>
-                        </Button>
-                    </StackPanel>
-                </Border>
+                    </Border>
 
-                <!-- Animation -->
-                <Border Classes="toolgroup" Margin="0,0,6,4">
-                    <StackPanel Orientation="Horizontal" Spacing="4">
-                        <Button Classes="tool" AutomationProperties.Name="{DynamicResource ToolAddKey}" Command="{Binding AddKeyframeCommand}" IsEnabled="{Binding HasSelectedObject}" ToolTip.Tip="{DynamicResource ToolAddKey}">
-                            <StackPanel Orientation="Horizontal" Spacing="6">
-                                <helpers:LineIcon Data="{StaticResource IconKey}" Width="14" Height="14"/>
-                                <TextBlock Text="{DynamicResource ToolAddKey}" VerticalAlignment="Center"/>
-                            </StackPanel>
-                        </Button>
-                        <Border Classes="tool-divider"/>
-                        <Border Classes="value-chip" MinWidth="46" Padding="5,2" Margin="2,0,2,0">
-                            <TextBlock Classes="value-text" Text="{Binding AnimationTime, StringFormat={}{0:F2}s}"/>
-                        </Border>
-                        <ToggleButton Classes="tool" Padding="8,0" AutomationProperties.Name="{DynamicResource ToolPlay}" IsChecked="{Binding IsAnimating, Mode=OneWay}" IsEnabled="{Binding CanPlay}" Command="{Binding PlayAnimationCommand}" ToolTip.Tip="{DynamicResource ToolPlay}">
-                            <helpers:LineIcon Data="{StaticResource IconPlay}" Width="13" Height="13" Foreground="{DynamicResource AccentGreenBrush}"/>
-                        </ToggleButton>
-                        <Button Classes="tool" Padding="8,0" AutomationProperties.Name="{DynamicResource ToolPause}" IsEnabled="{Binding CanPause}" Command="{Binding PauseAnimationCommand}" ToolTip.Tip="{DynamicResource ToolPause}">
-                            <helpers:LineIcon Data="{StaticResource IconPause}" Width="13" Height="13"/>
-                        </Button>
-                        <Button Classes="tool" Padding="8,0" AutomationProperties.Name="{DynamicResource ToolStop}" Command="{Binding StopAnimationCommand}" ToolTip.Tip="{DynamicResource ToolStop}">
-                            <helpers:LineIcon Data="{StaticResource IconStop}" Width="12" Height="12"/>
-                        </Button>
-                        <Border Classes="tool-divider"/>
-                        <ToggleButton Classes="tool" IsChecked="{Binding IsTimelineVisible, Mode=TwoWay}" AutomationProperties.Name="{DynamicResource ToolTimeline}" ToolTip.Tip="{DynamicResource ToolTimeline}">
-                            <StackPanel Orientation="Horizontal" Spacing="6">
-                                <helpers:LineIcon Data="{StaticResource IconTimeline}" Width="14" Height="14"/>
-                                <TextBlock Text="{DynamicResource ToolTimeline}" VerticalAlignment="Center"/>
-                            </StackPanel>
-                        </ToggleButton>
-                    </StackPanel>
-                </Border>
+                    <!-- Animation -->
+                    <Border Classes="toolgroup" Margin="0,0,6,4">
+                        <StackPanel Orientation="Horizontal" Spacing="3">
+                            <Button Classes="tool" AutomationProperties.Name="{DynamicResource ToolAddKey}" Command="{Binding AddKeyframeCommand}" IsEnabled="{Binding HasSelectedObject}" ToolTip.Tip="{DynamicResource ToolAddKey}">
+                                <StackPanel Orientation="Horizontal" Spacing="5">
+                                    <helpers:LineIcon Data="{StaticResource IconKey}" Width="14" Height="14"/>
+                                    <TextBlock Text="{DynamicResource ToolAddKey}" VerticalAlignment="Center"/>
+                                </StackPanel>
+                            </Button>
+                            <Border Classes="tool-divider"/>
+                            <Border Classes="value-chip" MinWidth="46" Padding="5,2" Margin="2,0,2,0">
+                                <TextBlock Classes="value-text" Text="{Binding AnimationTime, StringFormat={}{0:F2}s}"/>
+                            </Border>
+                            <ToggleButton Classes="tool" Padding="8,0" AutomationProperties.Name="{DynamicResource ToolPlay}" IsChecked="{Binding IsAnimating, Mode=OneWay}" IsEnabled="{Binding CanPlay}" Command="{Binding PlayAnimationCommand}" ToolTip.Tip="{DynamicResource ToolPlay}">
+                                <helpers:LineIcon Data="{StaticResource IconPlay}" Width="13" Height="13" Foreground="{DynamicResource AccentGreenBrush}"/>
+                            </ToggleButton>
+                            <Button Classes="tool" Padding="8,0" AutomationProperties.Name="{DynamicResource ToolPause}" IsEnabled="{Binding CanPause}" Command="{Binding PauseAnimationCommand}" ToolTip.Tip="{DynamicResource ToolPause}">
+                                <helpers:LineIcon Data="{StaticResource IconPause}" Width="13" Height="13"/>
+                            </Button>
+                            <Button Classes="tool" Padding="8,0" AutomationProperties.Name="{DynamicResource ToolStop}" Command="{Binding StopAnimationCommand}" ToolTip.Tip="{DynamicResource ToolStop}">
+                                <helpers:LineIcon Data="{StaticResource IconStop}" Width="12" Height="12"/>
+                            </Button>
+                            <Border Classes="tool-divider"/>
+                            <ToggleButton Classes="tool" IsChecked="{Binding IsTimelineVisible, Mode=TwoWay}" AutomationProperties.Name="{DynamicResource ToolTimeline}" ToolTip.Tip="{DynamicResource ToolTimeline}">
+                                <StackPanel Orientation="Horizontal" Spacing="5">
+                                    <helpers:LineIcon Data="{StaticResource IconTimeline}" Width="14" Height="14"/>
+                                    <TextBlock Text="{DynamicResource ToolTimeline}" VerticalAlignment="Center"/>
+                                </StackPanel>
+                            </ToggleButton>
+                        </StackPanel>
+                    </Border>
 
-                <!-- Industrial tools -->
-                <Border Classes="toolgroup" Margin="0,0,6,4">
-                    <StackPanel Orientation="Horizontal" Spacing="2">
-                        <Button Classes="tool accent" AutomationProperties.Name="{DynamicResource ToolIndustrialScene}" Click="OpenIndustrialScene" ToolTip.Tip="{DynamicResource TipIndustrial}">
-                            <StackPanel Orientation="Horizontal" Spacing="6">
-                                <helpers:LineIcon Data="{StaticResource IconFactory}" Width="14" Height="14" Foreground="White"/>
-                                <TextBlock Text="{DynamicResource ToolIndustrialScene}" VerticalAlignment="Center"/>
-                            </StackPanel>
-                        </Button>
-                        <Button Classes="tool" AutomationProperties.Name="{DynamicResource ToolVirtualCamera}" Click="OpenVirtualCamera" ToolTip.Tip="{DynamicResource TipVirtualCamera}">
-                            <StackPanel Orientation="Horizontal" Spacing="6">
-                                <helpers:LineIcon Data="{StaticResource IconCamera}" Width="14" Height="14"/>
-                                <TextBlock Text="{DynamicResource ToolVirtualCamera}" VerticalAlignment="Center"/>
-                            </StackPanel>
-                        </Button>
-                    </StackPanel>
-                </Border>
+                    <!-- Industrial scene + overflow tools -->
+                    <Border Classes="toolgroup" Margin="0,0,6,4">
+                        <StackPanel Orientation="Horizontal" Spacing="2">
+                            <Button Classes="tool accent" AutomationProperties.Name="{DynamicResource ToolIndustrialScene}" Click="OpenIndustrialScene" ToolTip.Tip="{DynamicResource TipIndustrial}">
+                                <StackPanel Orientation="Horizontal" Spacing="6">
+                                    <helpers:LineIcon Data="{StaticResource IconFactory}" Width="14" Height="14" Foreground="White"/>
+                                    <TextBlock Text="{DynamicResource ToolIndustrialScene}" VerticalAlignment="Center"/>
+                                </StackPanel>
+                            </Button>
+                            <Button Classes="tool" AutomationProperties.Name="{DynamicResource ToolTools}" ToolTip.Tip="{DynamicResource ToolTools}">
+                                <Button.Flyout>
+                                    <MenuFlyout Placement="BottomEdgeAlignedLeft">
+                                        <MenuItem Header="{DynamicResource ToolNodeGraph}" Click="OpenNodeGraph"/>
+                                        <MenuItem Header="{DynamicResource ToolVirtualCamera}" Click="OpenVirtualCamera"/>
+                                        <Separator/>
+                                        <MenuItem Header="{DynamicResource ToolMeasure}" Command="{Binding ToggleMeasureModeCommand}"/>
+                                        <MenuItem Header="{DynamicResource ToolDimensions}" Command="{Binding ToggleDimensionsCommand}"/>
+                                        <MenuItem Header="{DynamicResource SectionEnable}" Command="{Binding ToggleSectionPlaneCommand}"/>
+                                        <MenuItem Header="{DynamicResource BtnCheckInterference}" Command="{Binding RunInterferenceCheckCommand}"/>
+                                        <Separator/>
+                                        <MenuItem Header="{DynamicResource MenuExportVision}" Command="{Binding ExportVisionPackageCommand}"/>
+                                    </MenuFlyout>
+                                </Button.Flyout>
+                                <StackPanel Orientation="Horizontal" Spacing="5">
+                                    <helpers:LineIcon Data="{StaticResource IconSliders}" Width="13" Height="13"/>
+                                    <TextBlock Text="{DynamicResource ToolTools}" VerticalAlignment="Center"/>
+                                    <helpers:LineIcon Data="{StaticResource IconChevronDown}" Width="11" Height="11" Opacity="0.7"/>
+                                </StackPanel>
+                            </Button>
+                        </StackPanel>
+                    </Border>
+                </WrapPanel>
 
-            </WrapPanel>
+                <Button x:Name="ToolbarCollapseButton" Grid.Column="1" Classes="tool" Padding="7,0" VerticalAlignment="Top"
+                        Click="ToggleToolbar" ToolTip.Tip="{DynamicResource TipToolbarCollapse}" AutomationProperties.Name="{DynamicResource TipToolbarCollapse}">
+                    <Grid Width="14" Height="14">
+                        <helpers:LineIcon x:Name="ToolbarChevronUp" Data="{StaticResource IconChevronUp}" Width="14" Height="14"/>
+                        <helpers:LineIcon x:Name="ToolbarChevronDown" Data="{StaticResource IconChevronDown}" Width="14" Height="14" IsVisible="False"/>
+                    </Grid>
+                </Button>
+            </Grid>
         </Border>
 
-        <!-- ===== Scene Hierarchy ===== -->
+        <!-- ===== Scene Hierarchy + Quick Tools sidebar ===== -->
         <Border x:Name="SidebarBorder" Grid.Row="2" Grid.Column="0" Background="{DynamicResource SidebarBgBrush}" BorderThickness="0,0,1,0" BorderBrush="{DynamicResource DividerBrush}">
-            <Grid RowDefinitions="Auto,Auto,*,Auto">
-                <Border Grid.Row="0" Padding="14,12,12,8">
-                    <Grid ColumnDefinitions="*,Auto">
-                        <StackPanel Grid.Column="0" Orientation="Horizontal" Spacing="7">
+            <Grid RowDefinitions="Auto,*,Auto,Auto">
+                <!-- Scene header -->
+                <Border Grid.Row="0" Padding="8,10,10,8" BorderThickness="0,0,0,1" BorderBrush="{DynamicResource HairlineBrush}">
+                    <Grid ColumnDefinitions="Auto,*,Auto">
+                        <ToggleButton x:Name="SceneSectionToggle" Grid.Column="0" Classes="tool" Width="26" Padding="0" IsChecked="True"
+                                      Click="ToggleSceneSection" ToolTip.Tip="{DynamicResource TipSceneSection}" AutomationProperties.Name="{DynamicResource TipSceneSection}">
+                            <Grid Width="14" Height="14">
+                                <helpers:LineIcon x:Name="SceneChevronDown" Data="{StaticResource IconChevronDown}" Width="14" Height="14"/>
+                                <helpers:LineIcon x:Name="SceneChevronRight" Data="{StaticResource IconChevronRight}" Width="14" Height="14" IsVisible="False"/>
+                            </Grid>
+                        </ToggleButton>
+                        <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="7" VerticalAlignment="Center" Margin="4,0,0,0">
                             <TextBlock Text="{DynamicResource SceneHeader}" Classes="micro-header" VerticalAlignment="Center"/>
                             <Border Background="{DynamicResource FillSubtleBrush}" CornerRadius="8" Padding="7,1" VerticalAlignment="Center">
                                 <TextBlock Text="{Binding SceneObjects.Count}" FontSize="10.5" FontWeight="Medium" Foreground="{DynamicResource TextTertiaryBrush}"/>
                             </Border>
                         </StackPanel>
-                        <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="2">
+                        <StackPanel Grid.Column="2" Orientation="Horizontal" Spacing="2">
                             <Button Classes="icon" AutomationProperties.Name="{DynamicResource TipExpandAll}" Command="{Binding ExpandAllCommand}" ToolTip.Tip="{DynamicResource TipExpandAll}">
                                 <helpers:LineIcon Data="{StaticResource IconExpand}" Width="14" Height="14"/>
                             </Button>
@@ -315,65 +296,123 @@
                     </Grid>
                 </Border>
 
-                <Grid Grid.Row="1" Margin="12,0,12,10">
-                    <TextBox x:Name="SceneSearchBox" Text="{Binding SearchFilter}" PlaceholderText="{DynamicResource SearchWatermark}"
-                             FontSize="12" Padding="30,6,34,6" Height="34" KeyDown="OnSearchKeyDown"/>
-                    <helpers:LineIcon Data="{StaticResource IconSearch}" Width="14" Height="14"
-                              HorizontalAlignment="Left" VerticalAlignment="Center" Margin="10,0,0,0"
-                              IsHitTestVisible="False" Foreground="{DynamicResource TextTertiaryBrush}"/>
-                    <Button Classes="icon" Width="24" Height="24" MinHeight="24" Padding="0"
-                            HorizontalAlignment="Right" VerticalAlignment="Center" Margin="0,0,4,0"
-                            Click="OnClearSearch" IsVisible="{Binding HasSearchFilter}"
-                            ToolTip.Tip="{DynamicResource TipClearSearch}" AutomationProperties.Name="{DynamicResource TipClearSearch}">
-                        <helpers:LineIcon Data="{StaticResource IconClose}" Width="11" Height="11"/>
-                    </Button>
+                <!-- Collapsible scene tree -->
+                <Grid x:Name="SceneTreeSection" Grid.Row="1" RowDefinitions="Auto,*">
+                    <Grid Grid.Row="0" Margin="12,10,12,8">
+                        <TextBox x:Name="SceneSearchBox" Text="{Binding SearchFilter}" PlaceholderText="{DynamicResource SearchWatermark}"
+                                 FontSize="12" Padding="30,6,34,6" Height="34" KeyDown="OnSearchKeyDown"/>
+                        <helpers:LineIcon Data="{StaticResource IconSearch}" Width="14" Height="14"
+                                  HorizontalAlignment="Left" VerticalAlignment="Center" Margin="10,0,0,0"
+                                  IsHitTestVisible="False" Foreground="{DynamicResource TextTertiaryBrush}"/>
+                        <Button Classes="icon" Width="24" Height="24" MinHeight="24" Padding="0"
+                                HorizontalAlignment="Right" VerticalAlignment="Center" Margin="0,0,4,0"
+                                Click="OnClearSearch" IsVisible="{Binding HasSearchFilter}"
+                                ToolTip.Tip="{DynamicResource TipClearSearch}" AutomationProperties.Name="{DynamicResource TipClearSearch}">
+                            <helpers:LineIcon Data="{StaticResource IconClose}" Width="11" Height="11"/>
+                        </Button>
+                    </Grid>
+
+                    <TreeView Grid.Row="1" x:Name="SceneObjectTree"
+                              ItemsSource="{Binding SceneObjects}"
+                              SelectionMode="Multiple"
+                              Background="Transparent" BorderThickness="0"
+                              Margin="4,0,4,0"
+                              ScrollViewer.HorizontalScrollBarVisibility="Disabled"
+                              DragDrop.AllowDrop="True"
+                              DragDrop.DragOver="SceneObjectTree_DragOver"
+                              DragDrop.Drop="SceneObjectTree_Drop"
+                              SelectionChanged="SceneObjectTree_SelectionChanged"
+                              PointerMoved="SceneObjectTree_PointerMoved">
+                        <TreeView.Styles>
+                            <Style Selector="TreeViewItem">
+                                <Setter Property="IsExpanded" Value="{ReflectionBinding IsExpanded, Mode=TwoWay}"/>
+                                <Setter Property="IsVisible" Value="{ReflectionBinding IsVisibleInTree}"/>
+                            </Style>
+                        </TreeView.Styles>
+                        <TreeView.ItemTemplate>
+                            <TreeDataTemplate x:DataType="vm:SceneObjectViewModel" ItemsSource="{Binding Children}">
+                                <Grid ColumnDefinitions="Auto,*,Auto" Margin="2,0" Height="28">
+                                    <helpers:LineIcon Grid.Column="0" Data="{StaticResource IconCube}" Width="13" Height="13" Foreground="{DynamicResource TextTertiaryBrush}"
+                                              Margin="1,0,8,0" VerticalAlignment="Center"
+                                              IsVisible="{Binding IsLight, Converter={x:Static helpers:BoolConverters.Not}}"/>
+                                    <helpers:LineIcon Grid.Column="0" Data="{StaticResource IconLight}" Width="13" Height="13" Foreground="{DynamicResource AccentYellowBrush}"
+                                              Margin="1,0,8,0" VerticalAlignment="Center"
+                                              IsVisible="{Binding IsLight}"/>
+                                    <TextBox Grid.Column="1" Classes="borderless" Text="{Binding Name}"
+                                             Foreground="{DynamicResource TextPrimaryBrush}"
+                                             VerticalAlignment="Center" FontSize="12"
+                                             KeyDown="OnObjectNameKeyDown"
+                                             LostFocus="OnObjectNameLostFocus"/>
+                                    <ToggleButton Grid.Column="2" Classes="eye" IsChecked="{Binding IsVisible}" VerticalAlignment="Center" Margin="2,0,0,0"
+                                                  ToolTip.Tip="{DynamicResource TipToggleVisibility}"
+                                                  AutomationProperties.Name="{DynamicResource TipToggleVisibility}">
+                                        <helpers:LineIcon Data="{StaticResource IconEye}" Width="13" Height="13" HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                                    </ToggleButton>
+                                </Grid>
+                            </TreeDataTemplate>
+                        </TreeView.ItemTemplate>
+                    </TreeView>
+
+                    <TextBlock Grid.Row="1" Text="{DynamicResource SearchNoResults}" Foreground="{DynamicResource TextTertiaryBrush}"
+                               FontSize="12" HorizontalAlignment="Center" VerticalAlignment="Top" Margin="0,26,0,0"
+                               IsVisible="{Binding HasNoSearchResults}" IsHitTestVisible="False"/>
                 </Grid>
 
-                <TreeView Grid.Row="2" x:Name="SceneObjectTree"
-                          ItemsSource="{Binding SceneObjects}"
-                          SelectionMode="Multiple"
-                          Background="Transparent" BorderThickness="0"
-                          Margin="4,0,4,0"
-                          ScrollViewer.HorizontalScrollBarVisibility="Disabled"
-                          DragDrop.AllowDrop="True"
-                          DragDrop.DragOver="SceneObjectTree_DragOver"
-                          DragDrop.Drop="SceneObjectTree_Drop"
-                          SelectionChanged="SceneObjectTree_SelectionChanged"
-                          PointerMoved="SceneObjectTree_PointerMoved">
-                    <TreeView.Styles>
-                        <Style Selector="TreeViewItem">
-                            <Setter Property="IsExpanded" Value="{ReflectionBinding IsExpanded, Mode=TwoWay}"/>
-                            <Setter Property="IsVisible" Value="{ReflectionBinding IsVisibleInTree}"/>
-                        </Style>
-                    </TreeView.Styles>
-                    <TreeView.ItemTemplate>
-                        <TreeDataTemplate x:DataType="vm:SceneObjectViewModel" ItemsSource="{Binding Children}">
-                            <Grid ColumnDefinitions="Auto,*,Auto" Margin="2,0" Height="28">
-                                <helpers:LineIcon Grid.Column="0" Data="{StaticResource IconCube}" Width="13" Height="13" Foreground="{DynamicResource TextTertiaryBrush}"
-                                          Margin="1,0,8,0" VerticalAlignment="Center"
-                                          IsVisible="{Binding IsLight, Converter={x:Static helpers:BoolConverters.Not}}"/>
-                                <helpers:LineIcon Grid.Column="0" Data="{StaticResource IconLight}" Width="13" Height="13" Foreground="{DynamicResource AccentYellowBrush}"
-                                          Margin="1,0,8,0" VerticalAlignment="Center"
-                                          IsVisible="{Binding IsLight}"/>
-                                <TextBox Grid.Column="1" Classes="borderless" Text="{Binding Name}"
-                                         Foreground="{DynamicResource TextPrimaryBrush}"
-                                         VerticalAlignment="Center" FontSize="12"
-                                         KeyDown="OnObjectNameKeyDown"
-                                         LostFocus="OnObjectNameLostFocus"/>
-                                <ToggleButton Grid.Column="2" Classes="eye" IsChecked="{Binding IsVisible}" VerticalAlignment="Center" Margin="2,0,0,0"
-                                              ToolTip.Tip="{DynamicResource TipToggleVisibility}"
-                                              AutomationProperties.Name="{DynamicResource TipToggleVisibility}">
-                                    <helpers:LineIcon Data="{StaticResource IconEye}" Width="13" Height="13" HorizontalAlignment="Center" VerticalAlignment="Center"/>
-                                </ToggleButton>
-                            </Grid>
-                        </TreeDataTemplate>
-                    </TreeView.ItemTemplate>
-                </TreeView>
+                <!-- Collapsible quick tools -->
+                <Border Grid.Row="2" BorderThickness="0,1,0,0" BorderBrush="{DynamicResource HairlineBrush}">
+                    <StackPanel>
+                        <Grid Margin="8,8,10,6" ColumnDefinitions="Auto,*,Auto">
+                            <ToggleButton x:Name="ToolsSectionToggle" Grid.Column="0" Classes="tool" Width="26" Padding="0" IsChecked="True"
+                                          Click="ToggleSceneToolsSection" ToolTip.Tip="{DynamicResource TipToolsSection}" AutomationProperties.Name="{DynamicResource TipToolsSection}">
+                                <Grid Width="14" Height="14">
+                                    <helpers:LineIcon x:Name="ToolsChevronDown" Data="{StaticResource IconChevronDown}" Width="14" Height="14"/>
+                                    <helpers:LineIcon x:Name="ToolsChevronRight" Data="{StaticResource IconChevronRight}" Width="14" Height="14" IsVisible="False"/>
+                                </Grid>
+                            </ToggleButton>
+                            <TextBlock Grid.Column="1" Text="{DynamicResource SidebarToolsHeader}" Classes="micro-header" VerticalAlignment="Center" Margin="4,0,0,0"/>
+                        </Grid>
+                        <Grid x:Name="SceneToolsSection" Margin="10,0,10,10" ColumnDefinitions="*,*" RowDefinitions="Auto,Auto,Auto" ColumnSpacing="6" RowSpacing="6">
+                            <Button Grid.Row="0" Grid.Column="0" Classes="side-action" Click="OpenIndustrialScene" ToolTip.Tip="{DynamicResource TipIndustrial}" AutomationProperties.Name="{DynamicResource ToolIndustrialScene}">
+                                <StackPanel Orientation="Horizontal" Spacing="6">
+                                    <helpers:LineIcon Data="{StaticResource IconFactory}" Width="13" Height="13" Foreground="{DynamicResource AccentBlueBrush}"/>
+                                    <TextBlock Text="{DynamicResource ToolIndustrialScene}" VerticalAlignment="Center" TextTrimming="CharacterEllipsis"/>
+                                </StackPanel>
+                            </Button>
+                            <Button Grid.Row="0" Grid.Column="1" Classes="side-action" Click="OpenNodeGraph" ToolTip.Tip="{DynamicResource TipNodeGraph}" AutomationProperties.Name="{DynamicResource ToolNodeGraph}">
+                                <StackPanel Orientation="Horizontal" Spacing="6">
+                                    <helpers:LineIcon Data="{StaticResource IconNodes}" Width="13" Height="13"/>
+                                    <TextBlock Text="{DynamicResource ToolNodeGraph}" VerticalAlignment="Center" TextTrimming="CharacterEllipsis"/>
+                                </StackPanel>
+                            </Button>
+                            <Button Grid.Row="1" Grid.Column="0" Classes="side-action" Click="OpenVirtualCamera" ToolTip.Tip="{DynamicResource TipVirtualCamera}" AutomationProperties.Name="{DynamicResource ToolVirtualCamera}">
+                                <StackPanel Orientation="Horizontal" Spacing="6">
+                                    <helpers:LineIcon Data="{StaticResource IconCamera}" Width="13" Height="13"/>
+                                    <TextBlock Text="{DynamicResource ToolVirtualCamera}" VerticalAlignment="Center" TextTrimming="CharacterEllipsis"/>
+                                </StackPanel>
+                            </Button>
+                            <ToggleButton Grid.Row="1" Grid.Column="1" Classes="side-action" IsChecked="{Binding IsMeasureMode, Mode=TwoWay}" ToolTip.Tip="{DynamicResource TipMeasure}" AutomationProperties.Name="{DynamicResource ToolMeasure}">
+                                <StackPanel Orientation="Horizontal" Spacing="6">
+                                    <helpers:LineIcon Data="{StaticResource IconRuler}" Width="13" Height="13"/>
+                                    <TextBlock Text="{DynamicResource ToolMeasure}" VerticalAlignment="Center" TextTrimming="CharacterEllipsis"/>
+                                </StackPanel>
+                            </ToggleButton>
+                            <ToggleButton Grid.Row="2" Grid.Column="0" Classes="side-action" IsChecked="{Binding ShowDimensions, Mode=TwoWay}" ToolTip.Tip="{DynamicResource TipDimensions}" AutomationProperties.Name="{DynamicResource ToolDimensions}">
+                                <StackPanel Orientation="Horizontal" Spacing="6">
+                                    <helpers:LineIcon Data="{StaticResource IconDimension}" Width="13" Height="13"/>
+                                    <TextBlock Text="{DynamicResource ToolDimensions}" VerticalAlignment="Center" TextTrimming="CharacterEllipsis"/>
+                                </StackPanel>
+                            </ToggleButton>
+                            <Button Grid.Row="2" Grid.Column="1" Classes="side-action" Command="{Binding ExportVisionPackageCommand}" ToolTip.Tip="{DynamicResource TipExportVision}" AutomationProperties.Name="{DynamicResource ToolExportVision}">
+                                <StackPanel Orientation="Horizontal" Spacing="6">
+                                    <helpers:LineIcon Data="{StaticResource IconPackage}" Width="13" Height="13"/>
+                                    <TextBlock Text="{DynamicResource ToolExportVision}" VerticalAlignment="Center" TextTrimming="CharacterEllipsis"/>
+                                </StackPanel>
+                            </Button>
+                        </Grid>
+                    </StackPanel>
+                </Border>
 
-                <TextBlock Grid.Row="2" Text="{DynamicResource SearchNoResults}" Foreground="{DynamicResource TextTertiaryBrush}"
-                           FontSize="12" HorizontalAlignment="Center" VerticalAlignment="Top" Margin="0,26,0,0"
-                           IsVisible="{Binding HasNoSearchResults}" IsHitTestVisible="False"/>
-
+                <!-- Selection actions -->
                 <Border Grid.Row="3" BorderThickness="0,1,0,0" BorderBrush="{DynamicResource DividerBrush}" Padding="12,10">
                     <Grid ColumnDefinitions="*,*" ColumnSpacing="6">
                         <Button Grid.Column="0" AutomationProperties.Name="{DynamicResource BtnDuplicate}" Classes="secondary" Height="32" MinHeight="32" Padding="8,0" HorizontalAlignment="Stretch" Command="{Binding DuplicateSelectedCommand}">

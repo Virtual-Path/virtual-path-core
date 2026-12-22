@@ -679,4 +679,41 @@
     <x:String x:Key="LensSensor1_1_8">1/1.8"</x:String>
     <x:String x:Key="LensSensor2_3">2/3"</x:String>
     <x:String x:Key="LensSensor1">1"</x:String>
+
+    <!-- 设置：画质与工作区 -->
+    <x:String x:Key="StAppearanceHeader">外观</x:String>
+    <x:String x:Key="StGraphicsHeader">画质与性能</x:String>
+    <x:String x:Key="StGraphicsPreset">画质预设</x:String>
+    <x:String x:Key="StPresetPerformance">性能优先</x:String>
+    <x:String x:Key="StPresetBalanced">均衡</x:String>
+    <x:String x:Key="StPresetHigh">高画质</x:String>
+    <x:String x:Key="StPresetUltra">极致</x:String>
+    <x:String x:Key="StPresetCustom">自定义</x:String>
+    <x:String x:Key="StGraphicsPresetHint">预设会同时调整渲染比例、MSAA、阴影、后处理与程序化细节；单独修改任一选项后会切换为自定义。</x:String>
+    <x:String x:Key="StRenderScale">渲染比例</x:String>
+    <x:String x:Key="StShadowQuality">阴影质量</x:String>
+    <x:String x:Key="StShadowOff">关闭</x:String>
+    <x:String x:Key="StShadowLow">低（512 px）</x:String>
+    <x:String x:Key="StShadowMedium">中（1024 px）</x:String>
+    <x:String x:Key="StShadowHigh">高（2048 px）</x:String>
+    <x:String x:Key="StPostProcessing">后处理（泛光 + 暗角）</x:String>
+    <x:String x:Key="StProceduralDetail">程序化表面细节</x:String>
+    <x:String x:Key="StWorkspaceHeader">场景与工作区</x:String>
+
+    <!-- 工具栏、侧边栏折叠与菜单整合 -->
+    <x:String x:Key="ToolAdd">添加</x:String>
+    <x:String x:Key="ToolTools">工具</x:String>
+    <x:String x:Key="MenuExport">导出</x:String>
+    <x:String x:Key="MenuInspect">检查</x:String>
+    <x:String x:Key="MenuView">视图</x:String>
+    <x:String x:Key="MenuTools">工具</x:String>
+    <x:String x:Key="MenuToggleToolbar">显示 / 隐藏工具栏</x:String>
+    <x:String x:Key="MenuAddPrimitives">基础体</x:String>
+    <x:String x:Key="MenuAddParametric">参数化基础体</x:String>
+    <x:String x:Key="MenuAddLights">灯光</x:String>
+    <x:String x:Key="TipToolbarCollapse">折叠工具栏</x:String>
+    <x:String x:Key="TipToolbarExpand">展开工具栏</x:String>
+    <x:String x:Key="SidebarToolsHeader">快捷工具</x:String>
+    <x:String x:Key="TipSceneSection">折叠 / 展开场景层级</x:String>
+    <x:String x:Key="TipToolsSection">折叠 / 展开快捷工具</x:String>
 </ResourceDictionary>

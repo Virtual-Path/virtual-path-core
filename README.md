@@ -13,7 +13,7 @@
 
 <p align="center">
   <a href="https://github.com/Virtual-Path/virtual-path-core/releases/latest"><img src="https://img.shields.io/badge/Download-Windows_·_Linux_·_macOS-0A84FF?style=for-the-badge&logo=github&logoColor=white" alt="Download latest release for Windows, Linux and macOS"/></a>
-  <a href="https://github.com/Virtual-Path/virtual-path-core/releases/latest"><img src="https://img.shields.io/badge/Release-v0.4.0-30D158?style=for-the-badge" alt="Latest release v0.4.0"/></a>
+  <a href="https://github.com/Virtual-Path/virtual-path-core/releases/latest"><img src="https://img.shields.io/badge/Release-v0.5.0-30D158?style=for-the-badge" alt="Latest release v0.5.0"/></a>
   <a href="README.zh-CN.md"><img src="https://img.shields.io/badge/语言-简体中文-5E5CE6?style=for-the-badge" alt="简体中文"/></a>
 </p>
 
@@ -54,7 +54,7 @@
 
 The editor is designed with an Apple-inspired neutral graphite interface, supporting **Dark, Light and Follow System** appearance, **English (default) and 简体中文** runtime language switching, a vector icon set and app-drawn dialogs.
 
-| 40 | 6 | 3 | 2 | 26k+ | 0.4.0 |
+| 40 | 6 | 3 | 2 | 26k+ | 0.5.0 |
 | --- | --- | --- | --- | --- | --- |
 | scene objects in the Inspection Line | procedural industrial scene types | live camera outputs (RGB · depth · intrinsics) | interface languages (English · 简体中文) | triangles in the default industrial line (procedural meshes) | current release |
 
@@ -70,7 +70,7 @@ The editor is designed with an Apple-inspired neutral graphite interface, suppor
 
 [![Virtual Path Core editor — light](docs/screenshots/editor-light.jpg)](docs/screenshots/editor-light.jpg)
 
-**Settings · Appearance (Follow System / Dark / Light), auto-save, MSAA and language**
+**Settings · Appearance, Graphics & Performance presets, render scale, shadows, post-processing and workspace options**
 
 [![Settings](docs/screenshots/settings.jpg)](docs/screenshots/settings.jpg)
 
@@ -88,7 +88,9 @@ The editor is designed with an Apple-inspired neutral graphite interface, suppor
 
 | Area | Highlights |
 | --- | --- |
-| **PBR 3D Viewport** | **Realistic linear PBR pipeline** — Cook-Torrance GGX / Smith / Schlick shading, sRGB → linear lighting with **ACES filmic tone mapping**, **directional PCF shadow mapping** fitted to the scene bounds (1024² packed-depth map, 3×3 PCF, normal + slope bias), analytic factory environment (hemisphere diffuse + softbox / window reflections with roughness-aware Fresnel), **emissive materials**, **procedural world-space surface detail** (brushed metal, painted metal, concrete, cardboard, wood, rubber, screen scanlines, epoxy floor with mottling, scuffs and expansion joints, window glass) with normal perturbation, and desktop presentation **bloom + vignette** post-processing (depth / colour exports stay clean); real-time depth-buffer capture, MSAA 1×–16×, multi-viewport (Perspective + Top / Front / Right), grid and axis indicator, toggleable render stats overlay (FPS / frame time, draw calls, visible objects, triangles, vertices), **static mesh batching** keyed by the full material (albedo, metallic, roughness, emissive, detail) |
+| **PBR 3D Viewport** | **Realistic linear PBR pipeline** — Cook-Torrance GGX / Smith / Schlick shading, sRGB → linear lighting with **ACES filmic tone mapping**, **directional PCF shadow mapping** fitted to the scene bounds (512 / 1024 / 2048 px quality, 3×3 PCF, normal + slope bias), analytic factory environment (hemisphere diffuse + softbox / window reflections with roughness-aware Fresnel), **emissive materials**, **procedural world-space surface detail** (brushed metal, painted metal, concrete, cardboard, wood, rubber, screen scanlines, epoxy floor with mottling, scuffs and expansion joints, window glass) with normal perturbation, and desktop presentation **bloom + vignette** post-processing (depth / colour exports stay clean); real-time depth-buffer capture, MSAA 1×–16×, multi-viewport (Perspective + Top / Front / Right), grid and axis indicator, toggleable render stats overlay (FPS / frame time, draw calls, visible objects, triangles, vertices), **static mesh batching** keyed by the full material (albedo, metallic, roughness, emissive, detail) |
+| **Graphics & Performance** | Settings → **Graphics & Performance**: quality presets **Performance / Balanced / High / Ultra / Custom**, **render scale** 50–150%, MSAA 1×–16×, **shadow quality** Off / Low (512 px) / Medium (1024 px) / High (2048 px), **post-processing (bloom + vignette)** toggle, **procedural surface detail** toggle and render-stats overlay; changes apply live and persist in `settings.json` |
+| **Workspace & UI** | Collapsible single-row toolbar with icon-only history / gizmo controls, grouped **Add** and **Tools** flyouts and a collapse chevron; sidebar with collapsible **Scene** tree and **Quick Tools** grid (Industrial Scene, Node Graph, Virtual Camera, Measure, Dimensions, Export Vision); consolidated menus (**File → Export**, **Scene → Add / Inspect**, **View**, **Tools**, **Window**); title-bar pane toggles and Settings |
 | **Viewport Interaction** | CPU ray-triangle picking, hover outline, blue selection bounding box, double-click to frame, interactive Move / Rotate / Scale gizmo drag (`1` `2` `3`) with plane handles (XY / XZ / YZ), snapping (0.25 units · 15° · 0.1, toggle or hold `Ctrl`), World / Local orientation (`X`) and always-on-top gizmo rendering, single-step undo per drag |
 | **CAD Toolkit** | Millimetre (default) / metre display units switchable in Settings (position inputs, bounds, measurements, array spacing); bounding-box **Size** read-out with one-click **Drop to Floor** and **Center XZ**; **Measure** tool (`M`) with vertex / edge-midpoint / face-centre / ground snapping, live preview line + distance label and saved measurement list; **parametric primitives** (box, cylinder, tube, prism) whose dimensions and bevel regenerate the mesh instead of scaling the transform; **align** (min / centre / max on X/Y/Z), **distribute** and **linear / circular arrays** with multi-selection; **STL / OBJ / glTF** import and STL (binary) / OBJ + MTL / glTF export using millimetres for STL/OBJ. **CAD inspection & assembly**: live **section plane** (X / Y / Z axis, offset, flip, shader clipping with an in-scene plane grid), **dimension overlay** (W / H / D lines and labels around the selected object), **interference check** (bounding-box overlap depth and near-gap clearance list, threshold in the active unit), **parts library** (pallet, carton, bolt, flange, bracket, sensor post, gear, roller — floor-resting assemblies inserted as undoable steps), **BOM export** to UTF-8 CSV with world millimetre dimensions, material properties, parametric parameters and hierarchical names |
 | **Node Graph & Visual Scripting** | **Scene Graph** builds objects procedurally with 19 node types (parametric primitives, Transform, Linear / Circular / **Path Array** (line or helix), Align, Drop to Floor, seeded Scatter, **Mirror**, **Instance**, **Surface Scatter**, Material, Group → Scene Output) plus **5 built-in industrial presets** (Inspection Line, Pallet Stack, Flange Bolt Circle, Surface Scatter Plate, Helical Steps) and **auto-bake** / undoable **Bake to Scene**; **Logic Graph** drives objects while playing with 13 node types (**On Start / On Tick / On Time** events → **Move / Rotate / Scale Tween / Set Visible / Set Color** actions, **If / Sequence** flow, **Number / Compare / Random** data), deterministic runtime, tween easing, pause and reset-on-stop; custom-drawn canvas with pan / zoom, multi-select (Ctrl+click / marquee), copy / paste / duplicate, right-click context menu, **group frames**, node dragging, port-to-port wires with cycle checks, searchable palette and a schema-driven node inspector |
@@ -230,7 +232,7 @@ flowchart TB
 | Imaging | StbImageSharp, ImageSharp-free PNG16 writer and JPEG encoder |
 | Model I/O | glTF 2.0 / GLB, STL (binary + ASCII, mm) and OBJ / MTL (mm) import; glTF, binary STL and OBJ + MTL export; `.vpproj` JSON project format |
 | Node graphs | Built-in scene graph evaluator and visual-script runtime; custom-drawn Avalonia canvas (`NodeGraphControl`) with no external node-editor dependency |
-| Tests | xUnit — geometry, project round-trips, picking, animation, scene generator, CAD units / placement / arrays / parametric primitives / STL & OBJ codecs / measurement snapping, section-plane clipping math, interference checker, dimension geometry, lens math, parts library & BOM exporter, node graph evaluation, geometry nodes, presets & visual-script runtime, shadow-map bounds & light fit, material detail / lighting persistence, procedural batching and shader contracts (266 tests) |
+| Tests | xUnit — geometry, project round-trips, picking, animation, scene generator, CAD units / placement / arrays / parametric primitives / STL & OBJ codecs / measurement snapping, section-plane clipping math, interference checker, dimension geometry, lens math, parts library & BOM exporter, node graph evaluation, geometry nodes, presets & visual-script runtime, shadow-map bounds & light fit, material detail / lighting persistence, procedural batching, shader contracts and graphics quality presets / render-scale resolution (269 tests) |
 
 ---
 
@@ -280,7 +282,10 @@ dotnet publish VirtualPath-EngineClient/VirtualPathCore.Desktop -c Release -r wi
 | **`M`** | Toggle the Measure tool; click two snapped points (vertex / edge midpoint / face centre / ground) to record a distance; `Esc` cancels the pending point |
 | **Dimensions** (toolbar) | Toggle width / height / depth dimension lines and labels around the selected object |
 | **Arrange tab** | Enable the live **section plane** (axis, offset, flip), run **Check interference** with a clearance threshold, and insert parts from the **Parts** menu |
-| **Node Graph** (toolbar) | Open the scene / logic node graph editor: drag from an output port to an input port to connect, drag nodes to move (all selected nodes move together), drag empty space to box-select, right-drag to pan, scroll to zoom, `Ctrl+click` toggles selection, `Ctrl+C` / `Ctrl+V` copy / paste, `Ctrl+D` duplicate, `Ctrl+G` / `Ctrl+Shift+G` group / ungroup, `Del` deletes, `Ctrl+Z` / `Ctrl+Y` undo / redo, right-click opens the context menu, **Presets** loads built-in industrial layouts |
+| **Toolbar chevron / View → Toggle Toolbar** | Collapse or expand the main toolbar; sidebar chevrons collapse the **Scene** tree and **Quick Tools** sections |
+| **View menu** | Toggle the grid, render stats overlay and toolbar visibility |
+| **Add / Tools flyouts** | **Add** groups primitives, parametric bodies, lights and the parts library; **Tools** groups Node Graph, Virtual Camera, Measure, Dimensions, section plane, interference check and Export Vision |
+| **Node Graph** (sidebar / Tools) | Open the scene / logic node graph editor: drag from an output port to an input port to connect, drag nodes to move (all selected nodes move together), drag empty space to box-select, right-drag to pan, scroll to zoom, `Ctrl+click` toggles selection, `Ctrl+C` / `Ctrl+V` copy / paste, `Ctrl+D` duplicate, `Ctrl+G` / `Ctrl+Shift+G` group / ungroup, `Del` deletes, `Ctrl+Z` / `Ctrl+Y` undo / redo, right-click opens the context menu, **Presets** loads built-in industrial layouts |
 | **Drag gizmo handles** | Move / Rotate / Scale selected object; drag the small squares to move in a plane (XY / XZ / YZ) |
 | **`1` / `2` / `3`** | Switch gizmo mode: Move / Rotate / Scale |
 | **`X`** | Toggle gizmo orientation: World / Local |
@@ -314,7 +319,12 @@ All preferences are stored in `%APPDATA%\VirtualPathCore\settings.json`:
 | --- | --- | --- |
 | Language | English (default), 简体中文 | Runtime switch, no restart required |
 | Appearance | Follow System, Dark, Light | Runtime switch, persisted |
-| Default MSAA | 1×, 2×, 4×, 8×, 16× | Applied immediately |
+| Graphics preset | Performance, Balanced, High (default), Ultra, Custom | Sets render scale, MSAA, shadow quality, post-processing and procedural detail; individual changes switch to Custom |
+| Render scale | 50%, 65%, 75%, 100% (default), 150% | Internal 3D render resolution; presentation always fills the viewport |
+| Shadows | Off, Low (512 px), Medium (1024 px, default), High (2048 px) | Directional PCF shadow map resolution; applied live |
+| Post-processing | On (default), Off | Bloom + vignette presentation pass; depth / RGB exports stay clean |
+| Procedural surface detail | On (default), Off | Brushed metal, epoxy floor joints, cardboard, wood and glass detail |
+| Default MSAA | 1×, 2×, 4× (default), 8×, 16× | Applied immediately; preset-controlled, individual change switches preset to Custom |
 | Default camera FOV | 20°–90° (default 45°) | Applied immediately and used when the viewport camera is created; scene presets can override it |
 | Lens & sensor | focal length 1–500 mm, 1/2.8″ / 1/1.8″ / 2/3″ / 1″ sensor | Set by **Apply to viewport** in Virtual Camera; drives the viewport FOV and intrinsics |
 | Show grid on startup | On / Off | Restored on next launch |
@@ -352,7 +362,7 @@ Virtual-Path-Core/
     │       └── Components/            # AppMenu, DialogTitleBar, MainView viewport host
     ├── VirtualPathCore.Desktop/       # Desktop host executable (Avalonia)
     ├── VirtualPathCore.CameraBridge/  # Headless MJPEG server + batch dataset export
-    ├── VirtualPathCore.Tests/         # xUnit regression tests (266 tests)
+    ├── VirtualPathCore.Tests/         # xUnit regression tests (269 tests)
     └── VirtualPathCore.sln
 ```
 
@@ -396,6 +406,7 @@ The deterministic Sigilgen scenes, SVG sources, PNG exports and full rationale l
 - [x] Node graph & visual scripting: scene graph, logic graph, industrial presets, multi-select, grouping and extra geometry nodes
 - [x] CAD second tier: section plane, dimension overlay, interference check, lens parametrisation, parts library and BOM export
 - [x] Realistic rendering: linear Cook-Torrance PBR, PCF shadow mapping, analytic environment lighting, procedural surface detail, ACES tone mapping and bloom / vignette presentation
+- [x] Graphics quality presets, render scale, shadow / post / detail toggles and collapsible workspace UI with grouped menus, quick tools and a collapsible toolbar
 
 ---
 
@@ -455,5 +466,5 @@ See [CONTRIBUTORS.md](CONTRIBUTORS.md) for the full list and how to be added aft
 Distributed under the **MIT License**. See [`LICENSE`](LICENSE) for details.
 
 <p align="center">
-  <sub>Built with .NET 8 · Avalonia · OpenGL ES — Virtual Path Core 0.4.0</sub>
+  <sub>Built with .NET 8 · Avalonia · OpenGL ES — Virtual Path Core 0.5.0</sub>
 </p>

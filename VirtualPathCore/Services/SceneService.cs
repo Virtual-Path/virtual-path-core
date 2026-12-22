@@ -36,6 +36,24 @@ public class SceneService
         }
     }
 
+    private RenderQualityState _renderQuality = RenderQualityState.Default;
+
+    /// <summary>
+    /// Active render-quality profile (shadow map size, procedural detail, post-processing
+    /// and render scale). Updated from settings; the renderer reads it each frame.
+    /// </summary>
+    public RenderQualityState RenderQuality
+    {
+        get => _renderQuality;
+        set
+        {
+            if (_renderQuality == value) return;
+            _renderQuality = value;
+            RenderStateChanged?.Invoke();
+            RequestRender();
+        }
+    }
+
     private bool _showSelectionDimensions;
 
     /// <summary>Draw CAD-style width / height / depth dimension lines around the selected object.</summary>

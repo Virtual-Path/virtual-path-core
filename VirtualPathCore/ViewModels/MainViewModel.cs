@@ -124,6 +124,26 @@ public partial class MainViewModel : ViewModelBase
     [ObservableProperty]
     private bool _showRenderStats = App.SettingsService?.GetShowRenderStats() ?? true;
 
+    /// <summary>Internal render resolution multiplier (0.5–1.5) from the graphics settings.</summary>
+    [ObservableProperty]
+    private float _renderScale = App.SettingsService?.GetRenderScale() ?? 1f;
+
+    /// <summary>Shadow map quality: Off, Low (512), Medium (1024) or High (2048).</summary>
+    [ObservableProperty]
+    private string _shadowQuality = App.SettingsService?.GetShadowQuality() ?? GraphicsQuality.DefaultShadowQuality;
+
+    /// <summary>Bloom + vignette presentation pass in the desktop renderer.</summary>
+    [ObservableProperty]
+    private bool _postProcessingEnabled = App.SettingsService?.GetPostProcessing() ?? true;
+
+    /// <summary>World-space procedural surface detail (brushed metal, floor joints, cardboard…).</summary>
+    [ObservableProperty]
+    private bool _proceduralDetailEnabled = App.SettingsService?.GetProceduralDetail() ?? true;
+
+    /// <summary>Detected or chosen graphics quality preset (Performance / Balanced / High / Ultra / Custom).</summary>
+    [ObservableProperty]
+    private string _graphicsPreset = App.SettingsService?.GetGraphicsPreset() ?? GraphicsQuality.DefaultPreset;
+
     [ObservableProperty]
     private string _renderStatsText = "";
 
@@ -246,6 +266,7 @@ public partial class MainViewModel : ViewModelBase
     public MainViewModel(SceneService sceneService)
     {
         _sceneService = sceneService;
+        ApplyRenderQuality();
         _sceneService.Scene.PropertyChanged += OnScenePropertyChanged;
         _sceneService.SceneChanged += OnSceneChanged;
         UndoRedoManager.Instance.StateChanged += OnUndoStateChanged;
@@ -420,6 +441,72 @@ public partial class MainViewModel : ViewModelBase
     {
         App.SettingsService?.SetMsaaSamples(value);
         _sceneService.Invalidate();
+        SyncGraphicsPreset();
+    }
+
+    partial void OnRenderScaleChanged(float value)
+    {
+        float clamped = Math.Clamp(value, GraphicsQuality.MinRenderScale, GraphicsQuality.MaxRenderScale);
+        if (MathF.Abs(clamped - value) > 1e-4f)
+        {
+            RenderScale = clamped;
+            return;
+        }
+        App.SettingsService?.SetRenderScale(clamped);
+        ApplyRenderQuality();
+        SyncGraphicsPreset();
+    }
+
+    partial void OnShadowQualityChanged(string value)
+    {
+        string normalized = GraphicsQuality.NormalizeShadowQuality(value);
+        if (!string.Equals(normalized, value, StringComparison.Ordinal))
+        {
+            ShadowQuality = normalized;
+            return;
+        }
+        App.SettingsService?.SetShadowQuality(normalized);
+        ApplyRenderQuality();
+        SyncGraphicsPreset();
+    }
+
+    partial void OnPostProcessingEnabledChanged(bool value)
+    {
+        App.SettingsService?.SetPostProcessing(value);
+        ApplyRenderQuality();
+        SyncGraphicsPreset();
+    }
+
+    partial void OnProceduralDetailEnabledChanged(bool value)
+    {
+        App.SettingsService?.SetProceduralDetail(value);
+        ApplyRenderQuality();
+        SyncGraphicsPreset();
+    }
+
+    partial void OnGraphicsPresetChanged(string value)
+    {
+        string normalized = GraphicsQuality.NormalizePreset(value);
+        if (!string.Equals(normalized, value, StringComparison.Ordinal))
+        {
+            GraphicsPreset = normalized;
+            return;
+        }
+        App.SettingsService?.SetGraphicsPreset(normalized);
+    }
+
+    private void ApplyRenderQuality()
+    {
+        _sceneService.RenderQuality = RenderQualityState.FromSettings(
+            ProceduralDetailEnabled, PostProcessingEnabled, RenderScale, ShadowQuality);
+    }
+
+    private void SyncGraphicsPreset()
+    {
+        string detected = GraphicsQuality.DetectPreset(
+            RenderScale, MsaaSamples, ShadowQuality, PostProcessingEnabled, ProceduralDetailEnabled);
+        if (!string.Equals(GraphicsPreset, detected, StringComparison.Ordinal))
+            GraphicsPreset = detected;
     }
 
     partial void OnDefaultFovChanged(float value)
@@ -474,6 +561,10 @@ public partial class MainViewModel : ViewModelBase
     private void ToggleFrontView() => ShowFrontView = !ShowFrontView;
     [RelayCommand]
     private void ToggleRightView() => ShowRightView = !ShowRightView;
+    [RelayCommand]
+    private void ToggleShowGrid() => ShowGrid = !ShowGrid;
+    [RelayCommand]
+    private void ToggleRenderStats() => ShowRenderStats = !ShowRenderStats;
 
     partial void OnSearchFilterChanged(string value)
     {
