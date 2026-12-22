@@ -28,7 +28,7 @@
         <Border Grid.Row="0" Grid.ColumnSpan="3" Background="{DynamicResource TitleBarGradientBrush}"
                 BorderThickness="0,0,0,1" BorderBrush="{DynamicResource DividerBrush}"
                 PointerPressed="TitleBar_PointerPressed">
-            <Grid x:Name="TitleBarContent" ColumnDefinitions="Auto,Auto,Auto,*,Auto,Auto" Height="48">
+            <Grid x:Name="TitleBarContent" ColumnDefinitions="Auto,Auto,Auto,*,Auto,Auto,Auto" Height="48">
                 <Border Grid.Column="0" Classes="logo-badge" Width="36" Height="36" VerticalAlignment="Center" Margin="12,0,0,0">
                     <Image Source="avares://VirtualPathCore/Assets/Logo.png" Width="26" Height="26" Stretch="Uniform"/>
                 </Border>
@@ -44,11 +44,24 @@
                                     AboutClicked="OpenAbout"
                                     ResetLayoutClicked="ResetWindowLayoutMenu"/>
 
-                <TextBlock x:Name="TitleBarTagline" Grid.Column="4" Text="{DynamicResource Tagline}"
+                <!-- Pane toggles & settings live in the title bar to keep the toolbar on one row -->
+                <StackPanel Grid.Column="4" Orientation="Horizontal" Spacing="2" VerticalAlignment="Center" Margin="0,0,10,0">
+                    <ToggleButton x:Name="ScenePaneToggle" Classes="tool" AutomationProperties.Name="{DynamicResource ToolScene}" IsChecked="True" Click="ToggleSidebar" ToolTip.Tip="{DynamicResource TipScenePane}">
+                        <helpers:LineIcon Data="{StaticResource IconPanelLeft}" Width="14" Height="14"/>
+                    </ToggleButton>
+                    <ToggleButton x:Name="InspectorPaneToggle" Classes="tool" AutomationProperties.Name="{DynamicResource ToolInspector}" IsChecked="True" Click="ToggleDock" ToolTip.Tip="{DynamicResource TipInspectorPane}">
+                        <helpers:LineIcon Data="{StaticResource IconPanelRight}" Width="14" Height="14"/>
+                    </ToggleButton>
+                    <Button Classes="tool" Padding="8,0" AutomationProperties.Name="{DynamicResource StTitle}" Click="OpenSettings" ToolTip.Tip="{DynamicResource StTitle}">
+                        <helpers:LineIcon Data="{StaticResource IconSettings}" Width="14" Height="14"/>
+                    </Button>
+                </StackPanel>
+
+                <TextBlock x:Name="TitleBarTagline" Grid.Column="5" Text="{DynamicResource Tagline}"
                            FontSize="11.5" Foreground="{DynamicResource TextTertiaryBrush}"
                            VerticalAlignment="Center" HorizontalAlignment="Right" Margin="0,0,14,0"/>
 
-                <StackPanel Grid.Column="5" Orientation="Horizontal" Spacing="2" VerticalAlignment="Center" Margin="0,0,10,0">
+                <StackPanel Grid.Column="6" Orientation="Horizontal" Spacing="2" VerticalAlignment="Center" Margin="0,0,10,0">
                     <Button x:Name="MinimizeButton" Classes="winbtn" Click="MinimizeButton_Click"
                             AutomationProperties.Name="{DynamicResource WindowMinimize}" ToolTip.Tip="{DynamicResource WindowMinimize}">
                         <helpers:LineIcon Data="{StaticResource IconMinimize}" Width="12" Height="12"/>
@@ -135,28 +148,19 @@
                             </StackPanel>
                         </Button>
                         <Border Classes="tool-divider"/>
-                        <ToggleButton Classes="tool" AutomationProperties.Name="{DynamicResource ToolTop}" IsChecked="{Binding ShowTopView}" ToolTip.Tip="{DynamicResource TipTop}">
-                            <StackPanel Orientation="Horizontal" Spacing="6">
-                                <helpers:LineIcon Data="{StaticResource IconView}" Width="13" Height="13"/>
-                                <TextBlock Text="{DynamicResource ToolTop}" VerticalAlignment="Center"/>
-                            </StackPanel>
+                        <ToggleButton Classes="tool" Padding="8,0" AutomationProperties.Name="{DynamicResource ToolTop}" IsChecked="{Binding ShowTopView}" ToolTip.Tip="{DynamicResource TipTop}">
+                            <helpers:LineIcon Data="{StaticResource IconView}" Width="13" Height="13"/>
                         </ToggleButton>
-                        <ToggleButton Classes="tool" AutomationProperties.Name="{DynamicResource ToolFront}" IsChecked="{Binding ShowFrontView}" ToolTip.Tip="{DynamicResource TipFront}">
-                            <StackPanel Orientation="Horizontal" Spacing="6">
-                                <helpers:LineIcon Data="{StaticResource IconView}" Width="13" Height="13"/>
-                                <TextBlock Text="{DynamicResource ToolFront}" VerticalAlignment="Center"/>
-                            </StackPanel>
+                        <ToggleButton Classes="tool" Padding="8,0" AutomationProperties.Name="{DynamicResource ToolFront}" IsChecked="{Binding ShowFrontView}" ToolTip.Tip="{DynamicResource TipFront}">
+                            <helpers:LineIcon Data="{StaticResource IconView}" Width="13" Height="13"/>
                         </ToggleButton>
-                        <ToggleButton Classes="tool" AutomationProperties.Name="{DynamicResource ToolRight}" IsChecked="{Binding ShowRightView}" ToolTip.Tip="{DynamicResource TipRight}">
-                            <StackPanel Orientation="Horizontal" Spacing="6">
-                                <helpers:LineIcon Data="{StaticResource IconView}" Width="13" Height="13"/>
-                                <TextBlock Text="{DynamicResource ToolRight}" VerticalAlignment="Center"/>
-                            </StackPanel>
+                        <ToggleButton Classes="tool" Padding="8,0" AutomationProperties.Name="{DynamicResource ToolRight}" IsChecked="{Binding ShowRightView}" ToolTip.Tip="{DynamicResource TipRight}">
+                            <helpers:LineIcon Data="{StaticResource IconView}" Width="13" Height="13"/>
                         </ToggleButton>
                     </StackPanel>
                 </Border>
 
-                <!-- CAD measure -->
+                <!-- CAD + node graph -->
                 <Border Classes="toolgroup" Margin="0,0,6,4">
                     <StackPanel Orientation="Horizontal" Spacing="2">
                         <ToggleButton Classes="tool" AutomationProperties.Name="{DynamicResource ToolMeasure}" IsChecked="{Binding IsMeasureMode, Mode=TwoWay}" ToolTip.Tip="{DynamicResource TipMeasure}">
@@ -165,6 +169,12 @@
                                 <TextBlock Text="{DynamicResource ToolMeasure}" VerticalAlignment="Center"/>
                             </StackPanel>
                         </ToggleButton>
+                        <Button Classes="tool" AutomationProperties.Name="{DynamicResource ToolNodeGraph}" Click="OpenNodeGraph" ToolTip.Tip="{DynamicResource TipNodeGraph}">
+                            <StackPanel Orientation="Horizontal" Spacing="6">
+                                <helpers:LineIcon Data="{StaticResource IconNodes}" Width="14" Height="14"/>
+                                <TextBlock Text="{DynamicResource ToolNodeGraph}" VerticalAlignment="Center"/>
+                            </StackPanel>
+                        </Button>
                     </StackPanel>
                 </Border>
 
@@ -218,7 +228,6 @@
                             </StackPanel>
                         </Button>
                         <Border Classes="tool-divider"/>
-                        <Slider Width="104" Minimum="0" Maximum="10" Value="{Binding AnimationTime}" VerticalAlignment="Center"/>
                         <Border Classes="value-chip" MinWidth="46" Padding="5,2" Margin="2,0,2,0">
                             <TextBlock Classes="value-text" Text="{Binding AnimationTime, StringFormat={}{0:F2}s}"/>
                         </Border>
@@ -256,36 +265,9 @@
                                 <TextBlock Text="{DynamicResource ToolVirtualCamera}" VerticalAlignment="Center"/>
                             </StackPanel>
                         </Button>
-                        <Button Classes="tool" AutomationProperties.Name="{DynamicResource ToolExportVision}" Command="{Binding ExportVisionPackageCommand}" ToolTip.Tip="{DynamicResource TipExportVision}">
-                            <StackPanel Orientation="Horizontal" Spacing="6">
-                                <helpers:LineIcon Data="{StaticResource IconPackage}" Width="14" Height="14"/>
-                                <TextBlock Text="{DynamicResource ToolExportVision}" VerticalAlignment="Center"/>
-                            </StackPanel>
-                        </Button>
                     </StackPanel>
                 </Border>
 
-                <!-- Panels -->
-                <Border Classes="toolgroup" Margin="0,0,0,4">
-                    <StackPanel Orientation="Horizontal" Spacing="2">
-                        <ToggleButton x:Name="ScenePaneToggle" Classes="tool" AutomationProperties.Name="{DynamicResource ToolScene}" IsChecked="True" Click="ToggleSidebar" ToolTip.Tip="{DynamicResource TipScenePane}">
-                            <StackPanel Orientation="Horizontal" Spacing="6">
-                                <helpers:LineIcon Data="{StaticResource IconPanelLeft}" Width="13" Height="13"/>
-                                <TextBlock Text="{DynamicResource ToolScene}" VerticalAlignment="Center"/>
-                            </StackPanel>
-                        </ToggleButton>
-                        <ToggleButton x:Name="InspectorPaneToggle" Classes="tool" AutomationProperties.Name="{DynamicResource ToolInspector}" IsChecked="True" Click="ToggleDock" ToolTip.Tip="{DynamicResource TipInspectorPane}">
-                            <StackPanel Orientation="Horizontal" Spacing="6">
-                                <helpers:LineIcon Data="{StaticResource IconPanelRight}" Width="13" Height="13"/>
-                                <TextBlock Text="{DynamicResource ToolInspector}" VerticalAlignment="Center"/>
-                            </StackPanel>
-                        </ToggleButton>
-                        <Border Classes="tool-divider"/>
-                        <Button Classes="tool" Padding="8,0" AutomationProperties.Name="{DynamicResource StTitle}" Click="OpenSettings" ToolTip.Tip="{DynamicResource StTitle}">
-                            <helpers:LineIcon Data="{StaticResource IconSettings}" Width="14" Height="14"/>
-                        </Button>
-                    </StackPanel>
-                </Border>
             </WrapPanel>
         </Border>
 
@@ -409,7 +391,7 @@
 
         <!-- ===== Inspector / Properties ===== -->
         <Border x:Name="PropertiesBorder" Grid.Row="2" Grid.Column="2" Background="{DynamicResource SidebarBgBrush}" BorderThickness="1,0,0,0" BorderBrush="{DynamicResource DividerBrush}">
-            <Grid RowDefinitions="Auto,Auto,*,Auto">
+            <Grid RowDefinitions="Auto,Auto,Auto,*,Auto">
                 <Border Grid.Row="0" Padding="14,12,14,10" BorderThickness="0,0,0,1" BorderBrush="{DynamicResource DividerBrush}">
                     <Grid ColumnDefinitions="*,Auto">
                         <TextBlock Grid.Column="0" Text="{DynamicResource InspectorHeader}" Classes="micro-header" VerticalAlignment="Center"/>
@@ -463,47 +445,28 @@
                     </Grid>
                 </Border>
 
-                <!-- Properties content -->
-                <ScrollViewer Grid.Row="2" Margin="12,2,12,0" VerticalScrollBarVisibility="Auto">
-                    <StackPanel Spacing="10">
-                        <!-- Measurement tool card (visible while measuring or when measurements exist) -->
-                        <Border Classes="inspector-card" IsVisible="{Binding ShowMeasureCard}">
-                            <StackPanel Spacing="8">
-                                <Grid ColumnDefinitions="*,Auto">
-                                    <StackPanel Grid.Column="0" Orientation="Horizontal" Spacing="6">
-                                        <helpers:LineIcon Data="{StaticResource IconRuler}" Width="13" Height="13" Foreground="{DynamicResource AccentYellowBrush}" VerticalAlignment="Center"/>
-                                        <TextBlock Text="{DynamicResource GroupMeasure}" Classes="micro-header" VerticalAlignment="Center"/>
-                                    </StackPanel>
-                                    <Button Grid.Column="1" Classes="icon" Width="22" Height="22" MinHeight="22" Command="{Binding ClearMeasurementsCommand}"
-                                            IsEnabled="{Binding HasMeasurements}" ToolTip.Tip="{DynamicResource ClearMeasurements}" AutomationProperties.Name="{DynamicResource ClearMeasurements}">
-                                        <helpers:LineIcon Data="{StaticResource IconTrash}" Width="12" Height="12"/>
-                                    </Button>
-                                </Grid>
-                                <TextBlock Text="{DynamicResource MeasureHelp}" FontSize="11" Foreground="{DynamicResource TextTertiaryBrush}" TextWrapping="Wrap" LineHeight="16"/>
-                                <ItemsControl ItemsSource="{Binding Measurements}" IsVisible="{Binding HasMeasurements}">
-                                    <ItemsControl.ItemTemplate>
-                                        <DataTemplate x:DataType="vm:MeasurementEntry">
-                                            <Border Classes="inset" Padding="8,5" Margin="0,0,0,4">
-                                                <Grid ColumnDefinitions="*,Auto" ColumnSpacing="4">
-                                                    <StackPanel Grid.Column="0" Spacing="1">
-                                                        <TextBlock Text="{Binding Label}" FontFamily="Consolas" FontSize="12" FontWeight="SemiBold" Foreground="{DynamicResource TextPrimaryBrush}"/>
-                                                        <TextBlock Text="{Binding DeltaText}" FontSize="10" Foreground="{DynamicResource TextTertiaryBrush}"/>
-                                                    </StackPanel>
-                                                    <Button Grid.Column="1" Classes="icon" Width="22" Height="22" MinHeight="22"
-                                                            Command="{Binding $parent[Window].DataContext.DeleteMeasurementCommand}" CommandParameter="{Binding}"
-                                                            ToolTip.Tip="{DynamicResource DeleteMeasurement}" AutomationProperties.Name="{DynamicResource DeleteMeasurement}">
-                                                        <helpers:LineIcon Data="{StaticResource IconTrash}" Width="11" Height="11"/>
-                                                    </Button>
-                                                </Grid>
-                                            </Border>
-                                        </DataTemplate>
-                                    </ItemsControl.ItemTemplate>
-                                </ItemsControl>
-                            </StackPanel>
-                        </Border>
+                <!-- Inspector tabs: Object / Look / Arrange -->
+                <Border Grid.Row="2" Margin="12,0,12,8" Padding="3" CornerRadius="9" Background="{DynamicResource CardBgBrush}"
+                        BorderBrush="{DynamicResource BorderBrush}" BorderThickness="1">
+                    <Grid ColumnDefinitions="*,*,*" ColumnSpacing="2">
+                        <ToggleButton x:Name="InspectorObjectTab" Grid.Column="0" Classes="inspector-tab" Tag="0" Click="OnInspectorTabClick"
+                                      Content="{DynamicResource TabObject}" AutomationProperties.Name="{DynamicResource TabObject}"
+                                      IsChecked="{Binding IsInspectorObjectTab, Mode=OneWay}"/>
+                        <ToggleButton x:Name="InspectorAppearanceTab" Grid.Column="1" Classes="inspector-tab" Tag="1" Click="OnInspectorTabClick"
+                                      Content="{DynamicResource TabAppearance}" AutomationProperties.Name="{DynamicResource TabAppearance}"
+                                      IsChecked="{Binding IsInspectorAppearanceTab, Mode=OneWay}"/>
+                        <ToggleButton x:Name="InspectorArrangeTab" Grid.Column="2" Classes="inspector-tab" Tag="2" Click="OnInspectorTabClick"
+                                      Content="{DynamicResource TabArrange}" AutomationProperties.Name="{DynamicResource TabArrange}"
+                                      IsChecked="{Binding IsInspectorArrangeTab, Mode=OneWay}"/>
+                    </Grid>
+                </Border>
 
+                <!-- Properties content -->
+                <ScrollViewer Grid.Row="3" Margin="12,2,12,0" VerticalScrollBarVisibility="Auto">
+                    <StackPanel Spacing="10">
                         <StackPanel Spacing="10" IsVisible="{Binding HasSelectedObject}">
                             <StackPanel DataContext="{Binding SelectedObject}" Spacing="10">
+                                <StackPanel Spacing="10" IsVisible="{Binding $parent[Window].DataContext.IsInspectorObjectTab}">
 
                                 <!-- Transform -->
                                 <Border Classes="inspector-card">
@@ -649,6 +612,9 @@
                                         </StackPanel>
                                     </StackPanel>
                                 </Border>
+                                </StackPanel>
+
+                                <StackPanel Spacing="10" IsVisible="{Binding $parent[Window].DataContext.IsInspectorAppearanceTab}">
 
                                 <!-- Material -->
                                 <Border Classes="inspector-card">
@@ -745,10 +711,47 @@
                                         </StackPanel>
                                     </StackPanel>
                                 </Border>
+                                </StackPanel>
                             </StackPanel>
                         </StackPanel>
 
-                        <!-- Align / distribute / arrays (operate on the current selection) -->
+                        <!-- Arrange tab: measurement list + align / distribute / arrays -->
+                        <StackPanel Spacing="10" IsVisible="{Binding IsInspectorArrangeTab}">
+                        <Border Classes="inspector-card" IsVisible="{Binding ShowMeasureCard}">
+                            <StackPanel Spacing="8">
+                                <Grid ColumnDefinitions="*,Auto">
+                                    <StackPanel Grid.Column="0" Orientation="Horizontal" Spacing="6">
+                                        <helpers:LineIcon Data="{StaticResource IconRuler}" Width="13" Height="13" Foreground="{DynamicResource AccentYellowBrush}" VerticalAlignment="Center"/>
+                                        <TextBlock Text="{DynamicResource GroupMeasure}" Classes="micro-header" VerticalAlignment="Center"/>
+                                    </StackPanel>
+                                    <Button Grid.Column="1" Classes="icon" Width="22" Height="22" MinHeight="22" Command="{Binding ClearMeasurementsCommand}"
+                                            IsEnabled="{Binding HasMeasurements}" ToolTip.Tip="{DynamicResource ClearMeasurements}" AutomationProperties.Name="{DynamicResource ClearMeasurements}">
+                                        <helpers:LineIcon Data="{StaticResource IconTrash}" Width="12" Height="12"/>
+                                    </Button>
+                                </Grid>
+                                <TextBlock Text="{DynamicResource MeasureHelp}" FontSize="11" Foreground="{DynamicResource TextTertiaryBrush}" TextWrapping="Wrap" LineHeight="16"/>
+                                <ItemsControl ItemsSource="{Binding Measurements}" IsVisible="{Binding HasMeasurements}">
+                                    <ItemsControl.ItemTemplate>
+                                        <DataTemplate x:DataType="vm:MeasurementEntry">
+                                            <Border Classes="inset" Padding="8,5" Margin="0,0,0,4">
+                                                <Grid ColumnDefinitions="*,Auto" ColumnSpacing="4">
+                                                    <StackPanel Grid.Column="0" Spacing="1">
+                                                        <TextBlock Text="{Binding Label}" FontFamily="Consolas" FontSize="12" FontWeight="SemiBold" Foreground="{DynamicResource TextPrimaryBrush}"/>
+                                                        <TextBlock Text="{Binding DeltaText}" FontSize="10" Foreground="{DynamicResource TextTertiaryBrush}"/>
+                                                    </StackPanel>
+                                                    <Button Grid.Column="1" Classes="icon" Width="22" Height="22" MinHeight="22"
+                                                            Command="{Binding $parent[Window].DataContext.DeleteMeasurementCommand}" CommandParameter="{Binding}"
+                                                            ToolTip.Tip="{DynamicResource DeleteMeasurement}" AutomationProperties.Name="{DynamicResource DeleteMeasurement}">
+                                                        <helpers:LineIcon Data="{StaticResource IconTrash}" Width="11" Height="11"/>
+                                                    </Button>
+                                                </Grid>
+                                            </Border>
+                                        </DataTemplate>
+                                    </ItemsControl.ItemTemplate>
+                                </ItemsControl>
+                            </StackPanel>
+                        </Border>
+
                         <Border Classes="inspector-card" IsVisible="{Binding HasSelectedObject}">
                             <StackPanel Spacing="8">
                                 <TextBlock Text="{DynamicResource GroupArrange}" Classes="micro-header"/>
@@ -843,6 +846,7 @@
                                 </Button>
                             </StackPanel>
                         </Border>
+                        </StackPanel>
 
                         <!-- Empty state -->
                         <Border IsVisible="{Binding ShowEmptyState}" Margin="0,6,0,0" Padding="18,20" Classes="inspector-card">
@@ -893,7 +897,7 @@
                     </StackPanel>
                 </ScrollViewer>
                 <!-- Bottom bar -->
-                <Border Grid.Row="3" BorderThickness="0,1,0,0" BorderBrush="{DynamicResource DividerBrush}" Padding="12,8">
+                <Border Grid.Row="4" BorderThickness="0,1,0,0" BorderBrush="{DynamicResource DividerBrush}" Padding="12,8">
                     <Grid ColumnDefinitions="Auto,*,Auto">
                         <CheckBox Grid.Column="0" IsChecked="{Binding ShowGrid}" Content="{DynamicResource ShowGrid}" FontSize="11.5" Foreground="{DynamicResource TextSecondaryBrush}"/>
                         <Button Grid.Column="2" AutomationProperties.Name="{DynamicResource ClearScene}" Classes="danger" Command="{Binding ClearSceneCommand}">

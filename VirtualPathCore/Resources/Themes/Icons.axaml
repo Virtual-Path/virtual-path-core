@@ -69,4 +69,5 @@
     <StreamGeometry x:Key="IconAlignMax">M20 3v18 M5 7h12v3H5z M10 14h7v3h-7z</StreamGeometry>
     <StreamGeometry x:Key="IconDistribute">M4 3v18 M20 3v18 M10 7h4v10h-4z</StreamGeometry>
     <StreamGeometry x:Key="IconArray">M4 4h5v5H4z M15 4h5v5h-5z M4 15h5v5H4z M15 15h5v5h-5z</StreamGeometry>
+    <StreamGeometry x:Key="IconNodes">M6 18a2.5 2.5 0 1 0 0-5 2.5 2.5 0 0 0 0 5z M18 7a2.5 2.5 0 1 0 0-5 2.5 2.5 0 0 0 0 5z M18 22a2.5 2.5 0 1 0 0-5 2.5 2.5 0 0 0 0 5z M8.1 14.9l7.8-5.8 M8.3 16.3l7.4 3.6</StreamGeometry>
 </ResourceDictionary>

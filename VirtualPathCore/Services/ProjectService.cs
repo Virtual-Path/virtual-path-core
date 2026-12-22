@@ -26,7 +26,8 @@ public static class ProjectService
 
     public static void Save(string path, IReadOnlyList<SceneObjectViewModel> roots,
         AnimationService? animation = null, string? name = null,
-        IReadOnlyList<ProjectMeasurementData>? measurements = null)
+        IReadOnlyList<ProjectMeasurementData>? measurements = null,
+        GraphDocument? sceneGraph = null, GraphDocument? logicGraph = null)
     {
         var directory = Path.GetDirectoryName(path);
         if (!string.IsNullOrEmpty(directory))
@@ -76,6 +77,9 @@ public static class ProjectService
         if (measurements != null)
             data.Measurements.AddRange(measurements);
 
+        data.SceneGraph = sceneGraph?.Clone();
+        data.LogicGraph = logicGraph?.Clone();
+
         File.WriteAllText(path, JsonSerializer.Serialize(data, JsonOptions));
     }
 
@@ -88,7 +92,8 @@ public static class ProjectService
         return (loaded.Roots, loaded.Keyframes);
     }
 
-    public static (List<SceneObjectViewModel> Roots, List<ProjectKeyframeData> Keyframes, List<ProjectMeasurementData> Measurements) LoadWithMeasurements(string path)
+    public static (List<SceneObjectViewModel> Roots, List<ProjectKeyframeData> Keyframes, List<ProjectMeasurementData> Measurements,
+        GraphDocument? SceneGraph, GraphDocument? LogicGraph) LoadWithMeasurements(string path)
     {
         if (!File.Exists(path))
             throw new FileNotFoundException("Project file not found.", path);
@@ -101,7 +106,8 @@ public static class ProjectService
         foreach (var objectData in data.Objects ?? new List<ProjectObjectData>())
             result.Add(FromData(objectData));
 
-        return (result, data.Keyframes ?? new List<ProjectKeyframeData>(), data.Measurements ?? new List<ProjectMeasurementData>());
+        return (result, data.Keyframes ?? new List<ProjectKeyframeData>(),
+            data.Measurements ?? new List<ProjectMeasurementData>(), data.SceneGraph, data.LogicGraph);
     }
 
     private static void CollectPaths(SceneObjectViewModel vm, string path, Dictionary<SceneObject, string> paths)

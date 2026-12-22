@@ -6,6 +6,7 @@ using Silk.NET.OpenGLES;
 using VirtualPathCore.Graphics;
 using VirtualPathCore.Graphics.Core;
 using VirtualPathCore.Graphics.OpenGL;
+using VirtualPathCore.Services.Graph;
 using VirtualPathCore.ViewModels;
 
 namespace VirtualPathCore.Services;
@@ -63,6 +64,20 @@ public class SceneService
         {
             if (ReferenceEquals(_animation, value)) return;
             _animation = value;
+            RenderStateChanged?.Invoke();
+        }
+    }
+
+    private VisualScriptRuntime? _scriptRuntime;
+
+    /// <summary>Logic-graph runtime attached while visual-script playback is active (or paused).</summary>
+    public VisualScriptRuntime? ScriptRuntime
+    {
+        get => _scriptRuntime;
+        set
+        {
+            if (ReferenceEquals(_scriptRuntime, value)) return;
+            _scriptRuntime = value;
             RenderStateChanged?.Invoke();
         }
     }
@@ -311,6 +326,7 @@ public class SceneService
         SelectedObject = null;
         _hoveredObject = null;
         Animation = null;
+        ScriptRuntime = null;
         Measurements.Clear();
         RequestRender();
         SceneChanged?.Invoke();

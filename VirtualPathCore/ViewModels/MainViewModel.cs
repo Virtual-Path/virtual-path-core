@@ -16,6 +16,7 @@ using VirtualPathCore.Graphics.Core;
 using VirtualPathCore.Helpers;
 using VirtualPathCore.Models;
 using VirtualPathCore.Services;
+using VirtualPathCore.Services.Graph;
 using VirtualPathCore.Services.UndoRedo;
 using VirtualPathCore.Services.UndoRedo.Commands;
 
@@ -35,6 +36,7 @@ public partial class MainViewModel : ViewModelBase
     private DispatcherTimer? _playbackTimer;
     private DispatcherTimer? _autoSaveTimer;
     private float _lastUnitScale = UnitService.Scale;
+    private VisualScriptRuntime? _scriptRuntime;
 
     private static string AutoSavePath => Path.Combine(
         Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), "VirtualPathCore", "autosave.vpproj");
@@ -91,6 +93,7 @@ public partial class MainViewModel : ViewModelBase
 
     private void OnSceneReplaced()
     {
+        StopScriptPlayback();
         ClearMeasurementState();
         SetSelection(Array.Empty<SceneObjectViewModel>());
         RefreshKeyframes();
@@ -291,7 +294,7 @@ public partial class MainViewModel : ViewModelBase
             try
             {
                 ProjectService.Save(AutoSavePath, _sceneService.SceneObjects.ToList(), _sceneService.Animation,
-                    Path.GetFileNameWithoutExtension(AutoSavePath), MeasurementDataSnapshot());
+                    Path.GetFileNameWithoutExtension(AutoSavePath), MeasurementDataSnapshot(), SceneGraph, LogicGraph);
             }
             finally
             {
@@ -368,6 +371,25 @@ public partial class MainViewModel : ViewModelBase
         UpdateLightProperties();
         _sceneService.SelectedObject = value;
         RefreshKeyframes();
+        if (value?.IsLight == true)
+            InspectorTab = 1;
+    }
+
+    // Inspector tabs: 0 = Object (transform/size/parameters), 1 = Look (material/albedo/light), 2 = Arrange.
+    [ObservableProperty]
+    private int _inspectorTab;
+
+    public bool IsInspectorObjectTab => InspectorTab == 0;
+    public bool IsInspectorAppearanceTab => InspectorTab == 1;
+    public bool IsInspectorArrangeTab => InspectorTab == 2;
+
+    public void SetInspectorTab(int tab) => InspectorTab = Math.Clamp(tab, 0, 2);
+
+    partial void OnInspectorTabChanged(int value)
+    {
+        OnPropertyChanged(nameof(IsInspectorObjectTab));
+        OnPropertyChanged(nameof(IsInspectorAppearanceTab));
+        OnPropertyChanged(nameof(IsInspectorArrangeTab));
     }
 
     partial void OnShowGridChanged(bool value)
@@ -1026,6 +1048,8 @@ public partial class MainViewModel : ViewModelBase
         UpdateMeasureHint();
         OnPropertyChanged(nameof(ShowMeasureCard));
         OnPropertyChanged(nameof(ShowEmptyState));
+        if (value)
+            InspectorTab = 2;
         _sceneService.Invalidate();
     }
 
@@ -1284,6 +1308,7 @@ public partial class MainViewModel : ViewModelBase
         _sceneService.Animation ??= new AnimationService();
         _sceneService.Animation.Seek(AnimationTime);
         _sceneService.Animation.Play();
+        StartScriptRuntimeIfNeeded();
         IsAnimating = true;
         _sceneService.Invalidate();
     }
@@ -1292,6 +1317,7 @@ public partial class MainViewModel : ViewModelBase
     private void PauseAnimation()
     {
         _sceneService.Animation?.Pause();
+        _scriptRuntime?.Pause();
         IsAnimating = false;
     }
 
@@ -1299,12 +1325,175 @@ public partial class MainViewModel : ViewModelBase
     private void StopAnimation()
     {
         _sceneService.Animation?.Stop();
+        StopScriptPlayback();
+        SelectedObject?.Refresh();
         IsAnimating = false;
         _syncingAnimationTime = true;
         AnimationTime = 0;
         _syncingAnimationTime = false;
         _sceneService.Animation?.Seek(0);
         _sceneService.Invalidate();
+    }
+
+    // ======================= Node graphs (scene building + visual scripting) =======================
+
+    /// <summary>Procedural scene-building graph (persisted in the project file).</summary>
+    public GraphDocument SceneGraph { get; private set; } = NodeRegistry.CreateDefaultSceneGraph();
+
+    /// <summary>Event/flow logic graph driving objects while playing (persisted in the project file).</summary>
+    public GraphDocument LogicGraph { get; private set; } = NodeRegistry.CreateDefaultLogicGraph();
+
+    /// <summary>Raised when either graph document is replaced (edit, undo, redo, load, new project).</summary>
+    public event Action? GraphChanged;
+
+    /// <summary>When enabled, scene-graph edits immediately re-bake the scene (same undo step as the edit).</summary>
+    [ObservableProperty]
+    private bool _autoBakeGraph = true;
+
+    public GraphDocument GetGraph(NodeGraphKind kind) => kind == NodeGraphKind.Scene ? SceneGraph : LogicGraph;
+
+    public bool IsScriptActive => _scriptRuntime != null;
+    public double ScriptTime => _scriptRuntime?.Time ?? 0;
+    public int ScriptTicks => _scriptRuntime?.TickCount ?? 0;
+
+    /// <summary>Called by <see cref="ReplaceGraphCommand"/> on execute/undo/redo.</summary>
+    public void ApplyGraphDocument(NodeGraphKind kind, GraphDocument document, bool fromUndo)
+    {
+        if (kind == NodeGraphKind.Scene)
+            SceneGraph = document.Clone();
+        else
+        {
+            LogicGraph = document.Clone();
+            if (_scriptRuntime != null || IsAnimating)
+            {
+                StopScriptPlayback();
+                SelectedObject?.Refresh();
+                IsAnimating = false;
+                _sceneService.Animation?.Stop();
+            }
+        }
+        GraphChanged?.Invoke();
+        IsModified = true;
+        if (kind == NodeGraphKind.Scene && AutoBakeGraph)
+            ApplySceneGraphBake(recordUndo: false);
+        _sceneService.Invalidate();
+    }
+
+    /// <summary>
+    /// Apply a graph edit: installs <paramref name="after"/> and records an undo step
+    /// (consecutive edits sharing <paramref name="mergeKey"/> merge into one step).
+    /// </summary>
+    public void CommitGraphEdit(NodeGraphKind kind, GraphDocument before, GraphDocument after, string description, string? mergeKey = null)
+    {
+        ApplyGraphDocument(kind, after, fromUndo: false);
+        if (UndoRedoManager.Instance.RecordingEnabled)
+            UndoRedoManager.Instance.Record(new ReplaceGraphCommand(this, kind, before, after, description, mergeKey));
+    }
+
+    [RelayCommand]
+    private void BakeSceneGraph() => ApplySceneGraphBake(recordUndo: true);
+
+    private void ApplySceneGraphBake(bool recordUndo)
+    {
+        var result = SceneGraphEvaluator.Evaluate(SceneGraph);
+        var roots = BuildSceneObjectsFromGraph(result);
+        var before = _sceneService.SceneObjects.ToList();
+        ReplaceSceneCommand? command = null;
+        bool wasRecording = UndoRedoManager.Instance.RecordingEnabled;
+        if (recordUndo && wasRecording)
+            command = new ReplaceSceneCommand(_sceneService, "Bake scene graph", before, roots, OnSceneReplaced);
+
+        UndoRedoManager.Instance.RecordingEnabled = false;
+        try
+        {
+            StopScriptPlayback();
+            _sceneService.Clear();
+            ClearMeasurementState();
+            SetSelection(Array.Empty<SceneObjectViewModel>());
+            foreach (var root in roots)
+                _sceneService.AddExisting(root);
+            RefreshKeyframes();
+            if (!string.IsNullOrWhiteSpace(SearchFilter))
+                ApplySearchFilter();
+            _sceneService.Invalidate();
+        }
+        finally
+        {
+            UndoRedoManager.Instance.RecordingEnabled = wasRecording;
+        }
+
+        if (command != null)
+            UndoRedoManager.Instance.Record(command);
+
+        IsModified = true;
+        CameraInfo = result.Errors.Count > 0
+            ? string.Format(L["NgBakeWithErrors"], roots.Count, result.Errors.Count)
+            : string.Format(L["NgBaked"], roots.Count);
+    }
+
+    private static List<SceneObjectViewModel> BuildSceneObjectsFromGraph(GraphEvaluationResult result)
+    {
+        var list = new List<SceneObjectViewModel>();
+        var usedNames = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+        foreach (var item in result.Items)
+        {
+            string name = MakeUniqueName(item.Name, usedNames);
+            var obj = new SceneObject
+            {
+                Name = name,
+                MeshBlueprint = item.Mesh,
+                Material = item.Material
+            };
+            obj.Transform.Position = item.Position;
+            obj.Transform.Rotation = item.Rotation;
+            obj.Transform.Scale = item.Scale;
+            if (item.Parametric != null)
+                obj.SetCustomProperty("Parametric", item.Parametric.Clone());
+            list.Add(new SceneObjectViewModel(obj));
+        }
+        return list;
+    }
+
+    private static string MakeUniqueName(string baseName, HashSet<string> used)
+    {
+        string name = string.IsNullOrWhiteSpace(baseName) ? "Object" : baseName;
+        if (used.Add(name))
+            return name;
+        for (int i = 2; i < 100000; i++)
+        {
+            string candidate = $"{name} {i}";
+            if (used.Add(candidate))
+                return candidate;
+        }
+        return name;
+    }
+
+    private void StartScriptRuntimeIfNeeded()
+    {
+        if (LogicGraph.Nodes.Count == 0)
+            return;
+        if (_scriptRuntime == null || !_scriptRuntime.IsActive)
+        {
+            _scriptRuntime = new VisualScriptRuntime(_sceneService);
+            _scriptRuntime.Configure(LogicGraph);
+            _sceneService.ScriptRuntime = _scriptRuntime;
+            _scriptRuntime.Play();
+        }
+        else
+        {
+            _scriptRuntime.Play();
+        }
+    }
+
+    private void StopScriptPlayback()
+    {
+        if (_scriptRuntime != null)
+        {
+            _scriptRuntime.Stop();
+            _scriptRuntime = null;
+        }
+        if (_sceneService.ScriptRuntime != null)
+            _sceneService.ScriptRuntime = null;
     }
 
     partial void OnGizmoModeChanged(GizmoMode value)
@@ -1657,6 +1846,10 @@ public partial class MainViewModel : ViewModelBase
         {
             _sceneService.Clear();
             ClearMeasurementState();
+            StopScriptPlayback();
+            SceneGraph = NodeRegistry.CreateDefaultSceneGraph();
+            LogicGraph = NodeRegistry.CreateDefaultLogicGraph();
+            GraphChanged?.Invoke();
             UndoRedoManager.Instance.Clear();
             SetSelectedObject(null);
             RefreshKeyframes();
@@ -1792,6 +1985,10 @@ public partial class MainViewModel : ViewModelBase
 
                 RestoreAnimation(loaded.Keyframes, roots);
                 RestoreMeasurements(loaded.Measurements);
+                StopScriptPlayback();
+                SceneGraph = loaded.SceneGraph?.Clone() ?? NodeRegistry.CreateEmptySceneGraph();
+                LogicGraph = loaded.LogicGraph?.Clone() ?? NodeRegistry.CreateDefaultLogicGraph();
+                GraphChanged?.Invoke();
 
                 if (!string.IsNullOrWhiteSpace(SearchFilter))
                     ApplySearchFilter();
@@ -1824,7 +2021,7 @@ public partial class MainViewModel : ViewModelBase
     {
         try
         {
-            ProjectService.Save(path, _sceneService.SceneObjects.ToList(), _sceneService.Animation, null, MeasurementDataSnapshot());
+            ProjectService.Save(path, _sceneService.SceneObjects.ToList(), _sceneService.Animation, null, MeasurementDataSnapshot(), SceneGraph, LogicGraph);
             _projectFilePath = path;
             IsModified = false;
             App.SettingsService.AddRecentProject(path);

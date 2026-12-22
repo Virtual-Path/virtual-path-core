@@ -33,6 +33,7 @@ namespace VirtualPathCore.Views
         private bool _compactLayout;
         private bool _syncingSelection;
         private MainViewModel? _subscribedVm;
+        private NodeGraphWindow? _nodeGraphWindow;
 
         private double _lastNormalX = double.NaN;
         private double _lastNormalY = double.NaN;
@@ -78,12 +79,30 @@ namespace VirtualPathCore.Views
             _subscribedVm = DataContext as MainViewModel;
             if (_subscribedVm != null)
                 _subscribedVm.PropertyChanged += OnViewModelPropertyChanged;
+            SyncInspectorTabs();
         }
 
         private void OnViewModelPropertyChanged(object? sender, PropertyChangedEventArgs e)
         {
             if (e.PropertyName is nameof(MainViewModel.SelectedObject) or nameof(MainViewModel.SelectedObjects))
                 SyncTreeSelectionFromViewModel();
+            if (e.PropertyName == nameof(MainViewModel.InspectorTab))
+                SyncInspectorTabs();
+        }
+
+        private void OnInspectorTabClick(object? sender, RoutedEventArgs e)
+        {
+            if (DataContext is MainViewModel vm && sender is Control { Tag: string tag } && int.TryParse(tag, out int tab))
+                vm.SetInspectorTab(tab);
+            SyncInspectorTabs();
+        }
+
+        private void SyncInspectorTabs()
+        {
+            if (DataContext is not MainViewModel vm) return;
+            if (InspectorObjectTab != null) InspectorObjectTab.IsChecked = vm.InspectorTab == 0;
+            if (InspectorAppearanceTab != null) InspectorAppearanceTab.IsChecked = vm.InspectorTab == 1;
+            if (InspectorArrangeTab != null) InspectorArrangeTab.IsChecked = vm.InspectorTab == 2;
         }
 
         private void RestoreWindowLayout()
@@ -685,6 +704,18 @@ namespace VirtualPathCore.Views
         {
             var window = new VirtualCameraWindow { DataContext = DataContext };
             window.Show(this);
+        }
+
+        private void OpenNodeGraph(object? sender, RoutedEventArgs e)
+        {
+            if (_nodeGraphWindow != null)
+            {
+                _nodeGraphWindow.Activate();
+                return;
+            }
+            _nodeGraphWindow = new NodeGraphWindow { DataContext = DataContext };
+            _nodeGraphWindow.Closed += (_, _) => _nodeGraphWindow = null;
+            _nodeGraphWindow.Show(this);
         }
 
         private void OpenIndustrialScene(object? sender, RoutedEventArgs e)
