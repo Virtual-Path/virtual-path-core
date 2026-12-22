@@ -161,8 +161,18 @@ the `.vpproj` project:
   and **Number** / **Compare** / **Random** for data. Each action picks its **Target** object from
   the scene. Press **Run** (or the toolbar Play button) to execute, **Pause** to hold and **Reset**
   (or Stop) to restore every touched object to its original transform, colour and visibility.
-- Undo / redo (`Ctrl+Z` / `Ctrl+Y`) works for graph edits, `Del` deletes the selected node and
-  **Fit View** frames the whole graph.
+- **Presets** (Scene Graph toolbar) loads ready-made industrial layouts: Inspection Line, Pallet
+  Stack, Flange with Bolt Circle, Surface Scatter Plate and Helical Steps. Each preset is a normal
+  editable graph (with group frames) and is applied as one undo step.
+- **Extra geometry nodes**: **Mirror** (flip across X/Y/Z), **Path Array** (place copies along a
+  line or helix), **Instance** (turn marker transforms into prototype copies) and **Surface
+  Scatter** (scatter copies across the up-facing surfaces of a mesh with normal alignment).
+- **Canvas**: drag on empty space to box-select, `Ctrl`+click to toggle nodes, drag to move the
+  whole selection, `Ctrl+C` / `Ctrl+V` / `Ctrl+D` copy / paste / duplicate, right-click for the
+  context menu, `Ctrl+G` to wrap the selection in a titled **group frame** (drag its header to
+  move the frame with its nodes, rename it in the inspector, `Ctrl+Shift+G` to ungroup). Pan with
+  right-drag / middle-drag and zoom with the wheel. Undo / redo (`Ctrl+Z` / `Ctrl+Y`) works for
+  all graph edits, `Del` deletes the selection and **Fit View** frames the whole graph.
 
 ## 8. Virtual camera and exports
 

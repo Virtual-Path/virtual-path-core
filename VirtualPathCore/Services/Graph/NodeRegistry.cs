@@ -117,6 +117,57 @@ public static class NodeRegistry
 
     private static int AxisIndex(string axis) => axis switch { "X" => 0, "Y" => 1, "Z" => 2, _ => 1 };
 
+    private static Vector3D<float> MirrorVector(Vector3D<float> v, int axis) => axis switch
+    {
+        0 => new Vector3D<float>(-v.X, v.Y, v.Z),
+        1 => new Vector3D<float>(v.X, -v.Y, v.Z),
+        _ => new Vector3D<float>(v.X, v.Y, -v.Z)
+    };
+
+    /// <summary>Mirror a rotation across a principal plane through the origin (S · R · S).</summary>
+    private static Quaternion<float> MirrorRotation(Quaternion<float> q, int axis) => axis switch
+    {
+        0 => new Quaternion<float>(q.X, -q.Y, -q.Z, q.W),
+        1 => new Quaternion<float>(-q.X, q.Y, -q.Z, q.W),
+        _ => new Quaternion<float>(-q.X, -q.Y, q.Z, q.W)
+    };
+
+    /// <summary>Mirror a mesh across a principal plane, flipping triangle winding to keep normals outward.</summary>
+    private static MeshData MirrorMesh(MeshData mesh, int axis)
+    {
+        var vertices = new Vertex[mesh.Vertices.Length];
+        for (int i = 0; i < vertices.Length; i++)
+        {
+            var v = mesh.Vertices[i];
+            vertices[i] = new Vertex(
+                MirrorVector(v.Position, axis),
+                MirrorVector(v.Normal, axis),
+                MirrorVector(v.Tangent, axis),
+                MirrorVector(v.Bitangent, axis),
+                v.Color,
+                v.TexCoord);
+        }
+        var indices = (uint[])mesh.Indices.Clone();
+        for (int i = 0; i + 2 < indices.Length; i += 3)
+            (indices[i + 1], indices[i + 2]) = (indices[i + 2], indices[i + 1]);
+        return new MeshData(vertices, indices);
+    }
+
+    /// <summary>Shortest-arc rotation taking <paramref name="from"/> to <paramref name="to"/> (unit vectors).</summary>
+    private static Quaternion<float> FromToRotation(Vector3D<float> from, Vector3D<float> to)
+    {
+        float dot = Math.Clamp(from.X * to.X + from.Y * to.Y + from.Z * to.Z, -1f, 1f);
+        if (dot > 0.99999f)
+            return Quaternion<float>.Identity;
+        if (dot < -0.99999f)
+            return Quaternion<float>.CreateFromAxisAngle(Vector3D<float>.UnitX, MathF.PI);
+        var axis = Vector3D.Cross(from, to);
+        float len = MathF.Sqrt(axis.X * axis.X + axis.Y * axis.Y + axis.Z * axis.Z);
+        if (len < 1e-8f)
+            return Quaternion<float>.Identity;
+        return Quaternion<float>.CreateFromAxisAngle(axis * (1f / len), MathF.Acos(dot));
+    }
+
     // ---------- scene graph nodes ----------
 
     private static void RegisterSceneNodes()
@@ -411,6 +462,218 @@ public static class NodeRegistry
                     {
                         float scale = 1f + (GraphMath.HashToUnit(seed, i * 4 + 3) * 2f - 1f) * jitter;
                         copy.Scale = item.Scale * scale;
+                    }
+                    output.Add(copy);
+                }
+                return One("out", output);
+            }
+        });
+
+        Add(new NodeDefinition
+        {
+            Type = "Mirror", Kind = NodeGraphKind.Scene,
+            TitleKey = "NgNodeMirror", DescriptionKey = "NgNodeMirrorDesc", CategoryKey = "NgCatTransform",
+            Inputs = new[] { In("in", "NgPortIn", NodePortType.Items) },
+            Outputs = new[] { In("out", "NgPortOut", NodePortType.Items) },
+            Params = new[] { PEnum("Axis", "NgPAxis", "X", AxisOptions) },
+            EvaluateScene = ctx =>
+            {
+                int axis = AxisIndex(ctx.Str("Axis", "X"));
+                var output = new List<GraphItem>();
+                foreach (var item in ctx.InputItems("in"))
+                {
+                    var copy = item.Clone();
+                    copy.Name = $"{item.Name}_mirror";
+                    copy.Mesh = MirrorMesh(item.Mesh, axis);
+                    copy.Position = MirrorVector(item.Position, axis);
+                    copy.Rotation = MirrorRotation(item.Rotation, axis);
+                    copy.Parametric = null;
+                    output.Add(copy);
+                }
+                return One("out", output);
+            }
+        });
+
+        Add(new NodeDefinition
+        {
+            Type = "PathArray", Kind = NodeGraphKind.Scene,
+            TitleKey = "NgNodePathArray", DescriptionKey = "NgNodePathArrayDesc", CategoryKey = "NgCatTransform",
+            Inputs = new[] { In("in", "NgPortIn", NodePortType.Items) },
+            Outputs = new[] { In("out", "NgPortOut", NodePortType.Items) },
+            Params = new[]
+            {
+                PEnum("Mode", "NgPMode", "Line", new[] { "Line", "Helix" }, new[] { "NgEnumLine", "NgEnumHelix" }),
+                PInt("Count", "NgPCount", 6, 1, 500),
+                PFloat("StartX", "NgPStartX", 0f, -1000f, 1000f, 0.05f),
+                PFloat("StartY", "NgPStartY", 0f, -1000f, 1000f, 0.05f),
+                PFloat("StartZ", "NgPStartZ", 0f, -1000f, 1000f, 0.05f),
+                PFloat("EndX", "NgPEndX", 2f, -1000f, 1000f, 0.05f),
+                PFloat("EndY", "NgPEndY", 0f, -1000f, 1000f, 0.05f),
+                PFloat("EndZ", "NgPEndZ", 0f, -1000f, 1000f, 0.05f),
+                PFloat("Radius", "NgPRadius", 0.8f, 0.001f, 500f, 0.05f),
+                PFloat("Turns", "NgPTurns", 2f, 0.05f, 50f, 0.1f),
+                PFloat("Rise", "NgPRise", 1.2f, -1000f, 1000f, 0.05f),
+                PFloat("StartAngle", "NgPStartAngle", 0f, -360f, 360f, 5f, "0.#")
+            },
+            EvaluateScene = ctx =>
+            {
+                var items = ctx.InputItems("in");
+                int count = Math.Clamp(ctx.Int("Count", 6), 1, 500);
+                bool helix = ctx.Str("Mode", "Line") == "Helix";
+                var start = new Vector3D<float>(ctx.Float("StartX"), ctx.Float("StartY"), ctx.Float("StartZ"));
+                var end = new Vector3D<float>(ctx.Float("EndX", 2f), ctx.Float("EndY"), ctx.Float("EndZ"));
+                float radius = ctx.Float("Radius", 0.8f);
+                float turns = ctx.Float("Turns", 2f);
+                float rise = ctx.Float("Rise", 1.2f);
+                float startAngle = ctx.Float("StartAngle") * MathF.PI / 180f;
+                var output = new List<GraphItem>();
+                foreach (var item in items)
+                {
+                    for (int i = 0; i < count; i++)
+                    {
+                        float t = count == 1 ? 0f : i / (float)(count - 1);
+                        Vector3D<float> offset;
+                        if (helix)
+                        {
+                            float angle = startAngle + t * turns * MathF.PI * 2f;
+                            offset = new Vector3D<float>(radius * MathF.Cos(angle), t * rise, radius * MathF.Sin(angle));
+                        }
+                        else
+                        {
+                            offset = GraphMath.Lerp(start, end, t);
+                        }
+                        var copy = item.Clone();
+                        if (i > 0) copy.Name = $"{item.Name}_{i}";
+                        copy.Position = item.Position + offset;
+                        output.Add(copy);
+                    }
+                }
+                return One("out", output);
+            }
+        });
+
+        Add(new NodeDefinition
+        {
+            Type = "Instance", Kind = NodeGraphKind.Scene,
+            TitleKey = "NgNodeInstance", DescriptionKey = "NgNodeInstanceDesc", CategoryKey = "NgCatTransform",
+            Inputs = new[]
+            {
+                In("points", "NgPortPoints", NodePortType.Items),
+                In("prototype", "NgPortPrototype", NodePortType.Item)
+            },
+            Outputs = new[] { In("out", "NgPortOut", NodePortType.Items) },
+            EvaluateScene = ctx =>
+            {
+                var prototype = ctx.InputItem("prototype");
+                var output = new List<GraphItem>();
+                if (prototype == null) return One("out", output);
+                int index = 0;
+                foreach (var marker in ctx.InputItems("points"))
+                {
+                    var copy = prototype.Clone();
+                    copy.Name = $"{prototype.Name}_{index++}";
+                    copy.Position = marker.Position;
+                    copy.Rotation = GraphMath.Normalize(marker.Rotation * prototype.Rotation);
+                    copy.Scale = new Vector3D<float>(
+                        marker.Scale.X * prototype.Scale.X,
+                        marker.Scale.Y * prototype.Scale.Y,
+                        marker.Scale.Z * prototype.Scale.Z);
+                    output.Add(copy);
+                }
+                return One("out", output);
+            }
+        });
+
+        Add(new NodeDefinition
+        {
+            Type = "SurfaceScatter", Kind = NodeGraphKind.Scene,
+            TitleKey = "NgNodeSurfaceScatter", DescriptionKey = "NgNodeSurfaceScatterDesc", CategoryKey = "NgCatTransform",
+            Inputs = new[]
+            {
+                In("surface", "NgPortSurface", NodePortType.Items),
+                In("prototype", "NgPortPrototype", NodePortType.Item)
+            },
+            Outputs = new[] { In("out", "NgPortOut", NodePortType.Items) },
+            Params = new[]
+            {
+                PInt("Count", "NgPCount", 14, 1, 1000),
+                PInt("Seed", "NgPSeed", 42, -100000, 100000),
+                PFloat("Offset", "NgPOffset", 0f, -100f, 100f, 0.01f, "0.###"),
+                PFloat("MinNormalY", "NgPMinNormalY", 0.5f, -1f, 1f, 0.1f, "0.##"),
+                PBool("AlignToNormal", "NgPAlignToNormal", true),
+                PFloat("ScaleJitter", "NgPScaleJitter", 0f, 0f, 0.9f, 0.05f, "0.##")
+            },
+            EvaluateScene = ctx =>
+            {
+                var prototype = ctx.InputItem("prototype");
+                var surfaces = ctx.InputItems("surface");
+                var output = new List<GraphItem>();
+                if (prototype == null || surfaces.Count == 0) return One("out", output);
+
+                float minNormalY = Math.Clamp(ctx.Float("MinNormalY", 0.5f), -1f, 1f);
+                var triangles = new List<(Vector3D<float> A, Vector3D<float> B, Vector3D<float> C, Vector3D<float> N, float Area)>();
+                float totalArea = 0f;
+                foreach (var surface in surfaces)
+                {
+                    var mesh = surface.Mesh;
+                    if (mesh == null || mesh.Vertices.Length == 0) continue;
+                    var world = Matrix4X4.CreateScale(surface.Scale) *
+                                Matrix4X4.CreateFromQuaternion(surface.Rotation) *
+                                Matrix4X4.CreateTranslation(surface.Position);
+                    var idx = mesh.Indices;
+                    for (int i = 0; i + 2 < idx.Length; i += 3)
+                    {
+                        var a = Vector3D.Transform(mesh.Vertices[idx[i]].Position, world);
+                        var b = Vector3D.Transform(mesh.Vertices[idx[i + 1]].Position, world);
+                        var c = Vector3D.Transform(mesh.Vertices[idx[i + 2]].Position, world);
+                        var cross = Vector3D.Cross(b - a, c - a);
+                        float len = MathF.Sqrt(cross.X * cross.X + cross.Y * cross.Y + cross.Z * cross.Z);
+                        if (len < 1e-10f) continue;
+                        var normal = cross * (1f / len);
+                        if (normal.Y < minNormalY) continue;
+                        float area = len * 0.5f;
+                        totalArea += area;
+                        triangles.Add((a, b, c, normal, area));
+                    }
+                }
+                if (triangles.Count == 0 || totalArea <= 1e-10f) return One("out", output);
+
+                int count = Math.Clamp(ctx.Int("Count", 14), 1, 1000);
+                int seed = ctx.Int("Seed", 42);
+                float offset = ctx.Float("Offset");
+                bool align = ctx.Bool("AlignToNormal", true);
+                float jitter = Math.Clamp(ctx.Float("ScaleJitter"), 0f, 0.9f);
+                for (int i = 0; i < count; i++)
+                {
+                    float pick = GraphMath.HashToUnit(seed, i * 5) * totalArea;
+                    float acc = 0f;
+                    var tri = triangles[^1];
+                    foreach (var candidate in triangles)
+                    {
+                        acc += candidate.Area;
+                        if (pick <= acc)
+                        {
+                            tri = candidate;
+                            break;
+                        }
+                    }
+                    float u = GraphMath.HashToUnit(seed, i * 5 + 1);
+                    float v = GraphMath.HashToUnit(seed, i * 5 + 2);
+                    if (u + v > 1f)
+                    {
+                        u = 1f - u;
+                        v = 1f - v;
+                    }
+                    var point = tri.A + (tri.B - tri.A) * u + (tri.C - tri.A) * v;
+                    var copy = prototype.Clone();
+                    copy.Name = $"{prototype.Name}_{i}";
+                    copy.Position = point + tri.N * offset;
+                    if (align)
+                        copy.Rotation = GraphMath.Normalize(FromToRotation(Vector3D<float>.UnitY, tri.N) * prototype.Rotation);
+                    if (jitter > 0f)
+                    {
+                        float scale = 1f + (GraphMath.HashToUnit(seed, i * 5 + 3) * 2f - 1f) * jitter;
+                        copy.Scale = prototype.Scale * scale;
                     }
                     output.Add(copy);
                 }

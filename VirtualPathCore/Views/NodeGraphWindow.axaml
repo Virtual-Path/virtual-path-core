@@ -36,6 +36,13 @@
                     <Border Classes="toolgroup" Margin="0,0,6,0">
                         <StackPanel Orientation="Horizontal" Spacing="6">
                             <StackPanel x:Name="SceneActions" Orientation="Horizontal" Spacing="4">
+                                <Button x:Name="PresetsButton" Classes="tool" AutomationProperties.Name="{DynamicResource NgPresets}" ToolTip.Tip="{DynamicResource TipPresets}">
+                                    <StackPanel Orientation="Horizontal" Spacing="6">
+                                        <helpers:LineIcon Data="{StaticResource IconBook}" Width="13" Height="13"/>
+                                        <TextBlock Text="{DynamicResource NgPresets}" VerticalAlignment="Center"/>
+                                        <helpers:LineIcon Data="{StaticResource IconChevronDown}" Width="11" Height="11" Opacity="0.7"/>
+                                    </StackPanel>
+                                </Button>
                                 <Button Classes="tool accent" Click="OnBakeClick" AutomationProperties.Name="{DynamicResource NgBake}" ToolTip.Tip="{DynamicResource NgBake}">
                                     <StackPanel Orientation="Horizontal" Spacing="6">
                                         <helpers:LineIcon Data="{StaticResource IconCheck}" Width="13" Height="13" Foreground="White"/>
@@ -136,7 +143,7 @@
 
         <!-- Footer hint -->
         <Border Grid.Row="3" Background="{DynamicResource PanelBgBrush}" BorderThickness="0,1,0,0" BorderBrush="{DynamicResource DividerBrush}" Padding="12,6">
-            <TextBlock Text="{DynamicResource NgHintPanZoom}" FontSize="10.5" Foreground="{DynamicResource TextTertiaryBrush}" HorizontalAlignment="Center"/>
+            <TextBlock Text="{DynamicResource NgHintPanZoom}" FontSize="10.5" Foreground="{DynamicResource TextTertiaryBrush}" HorizontalAlignment="Center" TextTrimming="CharacterEllipsis"/>
         </Border>
     </Grid>
 </Window>

@@ -21,17 +21,25 @@ namespace VirtualPathCore.Views;
 /// <summary>
 /// Node graph editor window: scene-building graph (procedural geometry → arrays → scene output)
 /// and logic graph (event/action visual scripting with a runtime). Hosts the custom-drawn
-/// <see cref="NodeGraphControl"/>, a searchable node palette and a schema-driven parameter inspector.
+/// <see cref="NodeGraphControl"/>, a searchable node palette, built-in presets and a
+/// schema-driven parameter inspector.
 /// </summary>
 public partial class NodeGraphWindow : Window
 {
     private MainViewModel? _vm;
     private NodeGraphKind _kind = NodeGraphKind.Scene;
-    private string? _selectedNodeId;
+    private readonly HashSet<string> _selectedNodeIds = new(StringComparer.Ordinal);
+    private string? _primaryNodeId;
+    private string? _selectedGroupId;
     private GraphDocument? _beforeSnapshot;
     private bool _suppressGraphChanged;
     private bool _refreshing;
     private readonly DispatcherTimer _statusTimer;
+
+    // internal node clipboard (nodes + connections between them)
+    private readonly List<GraphNodeData> _clipboardNodes = new();
+    private readonly List<GraphConnectionData> _clipboardConnections = new();
+    private int _pasteCount;
 
     public NodeGraphWindow()
     {
@@ -41,6 +49,7 @@ public partial class NodeGraphWindow : Window
         Canvas.SelectionChanged += OnCanvasSelectionChanged;
         Canvas.EditStarting += OnCanvasEditStarting;
         Canvas.EditCompleted += OnCanvasEditCompleted;
+        Canvas.ContextMenuRequested += OnCanvasContextRequested;
         AutoBakeCheck.PropertyChanged += (_, e) =>
         {
             if (e.Property == CheckBox.IsCheckedProperty && _vm != null)
@@ -76,6 +85,8 @@ public partial class NodeGraphWindow : Window
     private static float ParseFloat(string text)
         => float.TryParse(text, NumberStyles.Float, CultureInfo.InvariantCulture, out float v) ? v : 0f;
 
+    private bool HasSelection => _selectedNodeIds.Count > 0 || _selectedGroupId != null;
+
     // ---------- lifecycle ----------
 
     private void OnDataContextChanged(object? sender, EventArgs e)
@@ -105,6 +116,7 @@ public partial class NodeGraphWindow : Window
         if (!IsVisible) return;
         BuildPalette();
         BuildAddMenu();
+        BuildPresetsMenu();
         RebuildInspector();
         UpdateStatus();
     }
@@ -112,8 +124,15 @@ public partial class NodeGraphWindow : Window
     private void OnVmGraphChanged()
     {
         if (_suppressGraphChanged) return;
-        if (_selectedNodeId != null && CurrentGraph?.FindNode(_selectedNodeId) == null)
-            _selectedNodeId = null;
+        var graph = CurrentGraph;
+        if (graph != null)
+        {
+            _selectedNodeIds.RemoveWhere(id => graph.FindNode(id) == null);
+            if (_primaryNodeId != null && graph.FindNode(_primaryNodeId) == null)
+                _primaryNodeId = _selectedNodeIds.LastOrDefault();
+            if (_selectedGroupId != null && graph.FindGroup(_selectedGroupId) == null)
+                _selectedGroupId = null;
+        }
         RefreshAll();
     }
 
@@ -129,13 +148,12 @@ public partial class NodeGraphWindow : Window
             LogicActions.IsVisible = _kind == NodeGraphKind.Logic;
             AutoBakeCheck.IsChecked = _vm.AutoBakeGraph;
 
-            Canvas.Kind = _kind;
-            Canvas.Document = CurrentGraph;
-            Canvas.SelectedNodeId = _selectedNodeId;
-            Canvas.InvalidateVisual();
+            Canvas.SetDocument(CurrentGraph, _kind);
+            Canvas.SetSelection(_selectedNodeIds, _primaryNodeId, _selectedGroupId);
 
             BuildPalette();
             BuildAddMenu();
+            BuildPresetsMenu();
             RebuildInspector();
             UpdateDeleteButton();
             UpdateStatus();
@@ -146,7 +164,7 @@ public partial class NodeGraphWindow : Window
         }
     }
 
-    // ---------- palette & add menu ----------
+    // ---------- palette, add menu, presets ----------
 
     private void BuildPalette()
     {
@@ -170,12 +188,11 @@ public partial class NodeGraphWindow : Window
 
         foreach (var group in defs.GroupBy(d => d.CategoryKey))
         {
-            var header = new TextBlock
+            PalettePanel.Children.Add(new TextBlock
             {
                 Text = L[group.Key], FontSize = 10, FontWeight = FontWeight.SemiBold,
                 Foreground = Brush("TextTertiaryBrush"), Margin = new Thickness(6, 8, 0, 2)
-            };
-            PalettePanel.Children.Add(header);
+            });
             foreach (var def in group)
             {
                 string type = def.Type;
@@ -212,6 +229,35 @@ public partial class NodeGraphWindow : Window
         AddNodeButton.Flyout = flyout;
     }
 
+    private void BuildPresetsMenu()
+    {
+        var flyout = new MenuFlyout { Placement = PlacementMode.BottomEdgeAlignedLeft };
+        foreach (var preset in GraphPresets.ForKind(_kind))
+        {
+            string id = preset.Id;
+            var item = new MenuItem { Header = L[preset.TitleKey] };
+            ToolTip.SetTip(item, L[preset.DescriptionKey]);
+            item.Click += (_, _) => LoadPreset(id);
+            flyout.Items.Add(item);
+        }
+        PresetsButton.Flyout = flyout;
+    }
+
+    private void LoadPreset(string id)
+    {
+        var graph = CurrentGraph;
+        var preset = GraphPresets.Find(id);
+        if (_vm == null || graph == null || preset == null) return;
+        var before = graph.Clone();
+        var document = preset.Build();
+        _selectedNodeIds.Clear();
+        _primaryNodeId = null;
+        _selectedGroupId = null;
+        CommitLocal(before, document, "Load preset " + preset.Id);
+        RefreshAll();
+        Canvas.FitToContent();
+    }
+
     private void OnPaletteSearchChanged(object? sender, TextChangedEventArgs e) => BuildPalette();
 
     private void AddNode(string type)
@@ -225,40 +271,207 @@ public partial class NodeGraphWindow : Window
         double y = Math.Round((center.Y - 44 + offset * 56) / 8) * 8;
         var node = NodeRegistry.CreateNode(type, x, y);
         graph.Nodes.Add(node);
-        _selectedNodeId = node.Id;
+        _selectedNodeIds.Clear();
+        _selectedNodeIds.Add(node.Id);
+        _primaryNodeId = node.Id;
+        _selectedGroupId = null;
         CommitLocal(before, graph.Clone(), "Add " + type);
-        Canvas.SelectedNodeId = node.Id;
+        Canvas.SetSelection(_selectedNodeIds, _primaryNodeId, null);
         Canvas.InvalidateVisual();
         RebuildInspector();
         UpdateDeleteButton();
         UpdateStatus();
     }
 
-    private void DeleteSelectedNode()
+    // ---------- selection, copy / paste, grouping ----------
+
+    private void OnCanvasSelectionChanged()
+    {
+        _selectedNodeIds.Clear();
+        foreach (var id in Canvas.SelectedNodeIds)
+            _selectedNodeIds.Add(id);
+        _primaryNodeId = Canvas.SelectedNodeId;
+        _selectedGroupId = Canvas.SelectedGroupId;
+        UpdateDeleteButton();
+        RebuildInspector();
+    }
+
+    private void DeleteSelection()
     {
         var graph = CurrentGraph;
-        string? id = _selectedNodeId;
-        if (_vm == null || graph == null || id == null) return;
-        var node = graph.FindNode(id);
-        if (node == null) return;
+        if (_vm == null || graph == null) return;
+        if (_selectedGroupId != null)
+        {
+            UngroupSelected();
+            return;
+        }
+        if (_selectedNodeIds.Count == 0) return;
+
         var before = graph.Clone();
-        graph.Connections.RemoveAll(c => c.FromNode == id || c.ToNode == id);
-        graph.Nodes.Remove(node);
-        _selectedNodeId = null;
-        CommitLocal(before, graph.Clone(), "Delete " + node.Type);
-        Canvas.SelectedNodeId = null;
+        var ids = _selectedNodeIds.ToList();
+        graph.Connections.RemoveAll(c => _selectedNodeIds.Contains(c.FromNode) || _selectedNodeIds.Contains(c.ToNode));
+        graph.Nodes.RemoveAll(n => _selectedNodeIds.Contains(n.Id));
+        _selectedNodeIds.Clear();
+        _primaryNodeId = null;
+        CommitLocal(before, graph.Clone(), "Delete nodes");
+        Canvas.SetSelection(null, null, null);
         Canvas.InvalidateVisual();
         RefreshAll();
     }
 
-    // ---------- canvas edit plumbing ----------
-
-    private void OnCanvasSelectionChanged(string? id)
+    private void CopySelected()
     {
-        _selectedNodeId = id;
+        var graph = CurrentGraph;
+        if (graph == null || _selectedNodeIds.Count == 0) return;
+        _clipboardNodes.Clear();
+        _clipboardConnections.Clear();
+        foreach (var node in graph.Nodes)
+        {
+            if (_selectedNodeIds.Contains(node.Id))
+                _clipboardNodes.Add(node.Clone());
+        }
+        foreach (var connection in graph.Connections)
+        {
+            if (_selectedNodeIds.Contains(connection.FromNode) && _selectedNodeIds.Contains(connection.ToNode))
+                _clipboardConnections.Add(connection.Clone());
+        }
+        _pasteCount = 0;
+    }
+
+    private void PasteClipboard()
+    {
+        var graph = CurrentGraph;
+        if (_vm == null || graph == null || _clipboardNodes.Count == 0) return;
+        var before = graph.Clone();
+        _pasteCount++;
+        double offset = 40.0 * _pasteCount;
+        var idMap = new Dictionary<string, string>(StringComparer.Ordinal);
+        var pastedIds = new List<string>();
+        foreach (var template in _clipboardNodes)
+        {
+            var node = template.Clone();
+            string oldId = node.Id;
+            node.Id = Guid.NewGuid().ToString("N");
+            node.X += offset;
+            node.Y += offset;
+            idMap[oldId] = node.Id;
+            graph.Nodes.Add(node);
+            pastedIds.Add(node.Id);
+        }
+        foreach (var template in _clipboardConnections)
+        {
+            if (!idMap.TryGetValue(template.FromNode, out var from) || !idMap.TryGetValue(template.ToNode, out var to))
+                continue;
+            graph.Connections.Add(new GraphConnectionData
+            {
+                FromNode = from, FromPort = template.FromPort, ToNode = to, ToPort = template.ToPort
+            });
+        }
+        _selectedNodeIds.Clear();
+        foreach (var id in pastedIds)
+            _selectedNodeIds.Add(id);
+        _primaryNodeId = pastedIds.LastOrDefault();
+        _selectedGroupId = null;
+        CommitLocal(before, graph.Clone(), "Paste nodes");
+        Canvas.SetSelection(_selectedNodeIds, _primaryNodeId, null);
+        Canvas.InvalidateVisual();
+        RebuildInspector();
+        UpdateDeleteButton();
+        UpdateStatus();
+    }
+
+    private void DuplicateSelected()
+    {
+        if (_selectedNodeIds.Count == 0) return;
+        CopySelected();
+        PasteClipboard();
+    }
+
+    private static (double W, double H) NodeSize(GraphNodeData node)
+    {
+        var def = NodeRegistry.Find(node.Type);
+        int rows = Math.Max(1, Math.Max(def?.Inputs.Length ?? 0, def?.Outputs.Length ?? 0));
+        return (NodeGraphControl.NodeWidth, NodeGraphControl.HeaderHeight + rows * NodeGraphControl.PortRowHeight + 12);
+    }
+
+    private void GroupSelected()
+    {
+        var graph = CurrentGraph;
+        if (_vm == null || graph == null || _selectedNodeIds.Count == 0) return;
+        double minX = double.MaxValue, minY = double.MaxValue, maxX = double.MinValue, maxY = double.MinValue;
+        foreach (var id in _selectedNodeIds)
+        {
+            var node = graph.FindNode(id);
+            if (node == null) continue;
+            var (w, h) = NodeSize(node);
+            minX = Math.Min(minX, node.X);
+            minY = Math.Min(minY, node.Y);
+            maxX = Math.Max(maxX, node.X + w);
+            maxY = Math.Max(maxY, node.Y + h);
+        }
+        if (minX > maxX) return;
+
+        var before = graph.Clone();
+        var group = new GraphGroupData
+        {
+            Title = string.Format(L["NgGroupDefaultTitle"], graph.Groups.Count + 1),
+            X = Math.Round((minX - 20) / 8) * 8,
+            Y = Math.Round((minY - 44) / 8) * 8,
+            Width = Math.Ceiling((maxX - minX + 40) / 8) * 8,
+            Height = Math.Ceiling((maxY - minY + 64) / 8) * 8
+        };
+        graph.Groups.Add(group);
+        _selectedNodeIds.Clear();
+        _primaryNodeId = null;
+        _selectedGroupId = group.Id;
+        CommitLocal(before, graph.Clone(), "Group nodes");
+        Canvas.SetSelection(null, null, _selectedGroupId);
+        Canvas.InvalidateVisual();
+        RebuildInspector();
+        UpdateDeleteButton();
+        UpdateStatus();
+    }
+
+    private void UngroupSelected()
+    {
+        var graph = CurrentGraph;
+        if (_vm == null || graph == null || _selectedGroupId == null) return;
+        var group = graph.FindGroup(_selectedGroupId);
+        if (group == null) return;
+        var before = graph.Clone();
+        graph.Groups.Remove(group);
+        _selectedGroupId = null;
+        CommitLocal(before, graph.Clone(), "Ungroup");
+        Canvas.SetSelection(null, null, null);
+        Canvas.InvalidateVisual();
+        RefreshAll();
+    }
+
+    private void EditGroupTitle(string groupId, string title)
+    {
+        var graph = CurrentGraph;
+        if (_vm == null || graph == null) return;
+        var group = graph.FindGroup(groupId);
+        if (group == null || group.Title == title) return;
+        var before = graph.Clone();
+        group.Title = title;
+        CommitLocal(before, graph.Clone(), "Rename group", $"Group:{groupId}:Title");
+        Canvas.InvalidateVisual();
+    }
+
+    private void SelectAllNodes() => Canvas.SelectAll();
+
+    private void ClearSelection()
+    {
+        _selectedNodeIds.Clear();
+        _primaryNodeId = null;
+        _selectedGroupId = null;
+        Canvas.SetSelection(null, null, null);
         UpdateDeleteButton();
         RebuildInspector();
     }
+
+    // ---------- canvas edit plumbing ----------
 
     private void OnCanvasEditStarting()
     {
@@ -290,11 +503,36 @@ public partial class NodeGraphWindow : Window
         {
             _suppressGraphChanged = false;
         }
-        Canvas.Document = CurrentGraph;
+        Canvas.SetDocument(CurrentGraph, _kind);
     }
 
-    private void UpdateDeleteButton()
-        => DeleteNodeButton.IsEnabled = _selectedNodeId != null && CurrentGraph?.FindNode(_selectedNodeId) != null;
+    private void UpdateDeleteButton() => DeleteNodeButton.IsEnabled = HasSelection;
+
+    // ---------- context menu ----------
+
+    private void OnCanvasContextRequested(string? nodeId, string? groupId)
+    {
+        var menu = new ContextMenu { Placement = PlacementMode.Pointer };
+        void Add(string header, Action action, bool enabled = true)
+        {
+            var item = new MenuItem { Header = header, IsEnabled = enabled };
+            item.Click += (_, _) => action();
+            menu.Items.Add(item);
+        }
+
+        bool hasNodes = _selectedNodeIds.Count > 0;
+        Add(L["NgCopy"], CopySelected, hasNodes);
+        Add(L["NgPaste"], PasteClipboard, _clipboardNodes.Count > 0);
+        Add(L["NgDuplicate"], DuplicateSelected, hasNodes);
+        Add(L["NgDeleteNode"], DeleteSelection, HasSelection);
+        menu.Items.Add(new Separator());
+        Add(L["NgSelectAll"], SelectAllNodes, (CurrentGraph?.Nodes.Count ?? 0) > 0);
+        Add(L["NgGroupSelected"], GroupSelected, hasNodes);
+        Add(L["NgUngroup"], UngroupSelected, _selectedGroupId != null);
+        menu.Items.Add(new Separator());
+        Add(L["NgFitView"], () => Canvas.FitToContent());
+        menu.Open(Canvas);
+    }
 
     // ---------- inspector ----------
 
@@ -302,7 +540,88 @@ public partial class NodeGraphWindow : Window
     {
         InspectorPanel.Children.Clear();
         var graph = CurrentGraph;
-        var node = graph?.FindNode(_selectedNodeId);
+
+        // Group frame inspector
+        if (_selectedGroupId != null && graph?.FindGroup(_selectedGroupId) is { } group)
+        {
+            InspectorPanel.Children.Add(new TextBlock
+            {
+                Text = L["NgGroupFrameTitle"], FontSize = 14, FontWeight = FontWeight.SemiBold, Foreground = Brush("TextPrimaryBrush")
+            });
+            InspectorPanel.Children.Add(new TextBlock
+            {
+                Text = L["NgGroupHelp"], FontSize = 11.5, Foreground = Brush("TextTertiaryBrush"),
+                TextWrapping = TextWrapping.Wrap, LineHeight = 17
+            });
+            var titleBox = new TextBox { Text = group.Title, FontSize = 12.5, Margin = new Thickness(0, 4, 0, 0) };
+            void CommitTitle()
+            {
+                string value = (titleBox.Text ?? "").Trim();
+                if (value.Length == 0) value = group.Title;
+                EditGroupTitle(group.Id, value);
+            }
+            titleBox.KeyDown += (_, e) =>
+            {
+                if (e.Key == Key.Enter)
+                {
+                    CommitTitle();
+                    e.Handled = true;
+                }
+            };
+            titleBox.LostFocus += (_, _) => CommitTitle();
+            InspectorPanel.Children.Add(titleBox);
+            var ungroup = new Button
+            {
+                Content = L["NgUngroup"], HorizontalAlignment = HorizontalAlignment.Stretch,
+                HorizontalContentAlignment = HorizontalAlignment.Center, Margin = new Thickness(0, 8, 0, 0)
+            };
+            ungroup.Classes.Add("secondary");
+            ungroup.Click += (_, _) => UngroupSelected();
+            InspectorPanel.Children.Add(ungroup);
+            return;
+        }
+
+        // Multi-selection summary
+        if (_selectedNodeIds.Count > 1)
+        {
+            InspectorPanel.Children.Add(new TextBlock
+            {
+                Text = string.Format(L["NgMultiSelection"], _selectedNodeIds.Count), FontSize = 14,
+                FontWeight = FontWeight.SemiBold, Foreground = Brush("TextPrimaryBrush")
+            });
+            InspectorPanel.Children.Add(new TextBlock
+            {
+                Text = L["NgMultiHint"], FontSize = 11.5, Foreground = Brush("TextTertiaryBrush"),
+                TextWrapping = TextWrapping.Wrap, LineHeight = 17
+            });
+            var duplicate = new Button
+            {
+                Content = L["NgDuplicate"], HorizontalAlignment = HorizontalAlignment.Stretch,
+                HorizontalContentAlignment = HorizontalAlignment.Center, Margin = new Thickness(0, 6, 0, 0)
+            };
+            duplicate.Classes.Add("secondary");
+            duplicate.Click += (_, _) => DuplicateSelected();
+            InspectorPanel.Children.Add(duplicate);
+            var groupButton = new Button
+            {
+                Content = L["NgGroupSelected"], HorizontalAlignment = HorizontalAlignment.Stretch,
+                HorizontalContentAlignment = HorizontalAlignment.Center, Margin = new Thickness(0, 6, 0, 0)
+            };
+            groupButton.Classes.Add("secondary");
+            groupButton.Click += (_, _) => GroupSelected();
+            InspectorPanel.Children.Add(groupButton);
+            var delete = new Button
+            {
+                Content = L["NgDeleteNode"], HorizontalAlignment = HorizontalAlignment.Stretch,
+                HorizontalContentAlignment = HorizontalAlignment.Center, Margin = new Thickness(0, 6, 0, 0)
+            };
+            delete.Classes.Add("danger");
+            delete.Click += (_, _) => DeleteSelection();
+            InspectorPanel.Children.Add(delete);
+            return;
+        }
+
+        var node = graph?.FindNode(_primaryNodeId);
         var def = node != null ? NodeRegistry.Find(node.Type) : null;
 
         if (node == null || def == null)
@@ -337,14 +656,14 @@ public partial class NodeGraphWindow : Window
                 InspectorPanel.Children.Add(BuildParamEditor(node, param));
         }
 
-        var delete = new Button
+        var deleteNode = new Button
         {
             Content = L["NgDeleteNode"], HorizontalAlignment = HorizontalAlignment.Stretch,
             HorizontalContentAlignment = HorizontalAlignment.Center, Margin = new Thickness(0, 8, 0, 0)
         };
-        delete.Classes.Add("danger");
-        delete.Click += (_, _) => DeleteSelectedNode();
-        InspectorPanel.Children.Add(delete);
+        deleteNode.Classes.Add("danger");
+        deleteNode.Click += (_, _) => DeleteSelection();
+        InspectorPanel.Children.Add(deleteNode);
     }
 
     private Control BuildParamEditor(GraphNodeData node, NodeParamDef param)
@@ -506,7 +825,9 @@ public partial class NodeGraphWindow : Window
             return;
         }
         _kind = kind;
-        _selectedNodeId = null;
+        _selectedNodeIds.Clear();
+        _primaryNodeId = null;
+        _selectedGroupId = null;
         RefreshAll();
         Canvas.FitToContent();
     }
@@ -535,7 +856,7 @@ public partial class NodeGraphWindow : Window
         UpdateStatus();
     }
 
-    private void OnDeleteNodeClick(object? sender, RoutedEventArgs e) => DeleteSelectedNode();
+    private void OnDeleteNodeClick(object? sender, RoutedEventArgs e) => DeleteSelection();
 
     private void OnFitViewClick(object? sender, RoutedEventArgs e) => Canvas.FitToContent();
 
@@ -543,26 +864,43 @@ public partial class NodeGraphWindow : Window
     {
         if (e.Source is TextBox)
             return;
-        if (e.Key is Key.Delete or Key.Back)
+
+        if (e.KeyModifiers == KeyModifiers.None)
         {
-            DeleteSelectedNode();
-            e.Handled = true;
-            return;
+            switch (e.Key)
+            {
+                case Key.Delete:
+                case Key.Back:
+                    DeleteSelection();
+                    e.Handled = true;
+                    return;
+                case Key.Escape:
+                    ClearSelection();
+                    e.Handled = true;
+                    return;
+            }
         }
-        if (e.KeyModifiers == KeyModifiers.Control && e.Key == Key.Z)
+
+        if (e.KeyModifiers == KeyModifiers.Control)
         {
-            _vm?.UndoCommand.Execute(null);
-            e.Handled = true;
+            switch (e.Key)
+            {
+                case Key.Z: _vm?.UndoCommand.Execute(null); e.Handled = true; return;
+                case Key.Y: _vm?.RedoCommand.Execute(null); e.Handled = true; return;
+                case Key.C: CopySelected(); e.Handled = true; return;
+                case Key.V: PasteClipboard(); e.Handled = true; return;
+                case Key.D: DuplicateSelected(); e.Handled = true; return;
+                case Key.A: SelectAllNodes(); e.Handled = true; return;
+                case Key.G: GroupSelected(); e.Handled = true; return;
+            }
         }
-        else if (e.KeyModifiers == KeyModifiers.Control && e.Key == Key.Y)
+        else if (e.KeyModifiers == (KeyModifiers.Control | KeyModifiers.Shift))
         {
-            _vm?.RedoCommand.Execute(null);
-            e.Handled = true;
-        }
-        else if (e.KeyModifiers == (KeyModifiers.Control | KeyModifiers.Shift) && e.Key == Key.Z)
-        {
-            _vm?.RedoCommand.Execute(null);
-            e.Handled = true;
+            switch (e.Key)
+            {
+                case Key.Z: _vm?.RedoCommand.Execute(null); e.Handled = true; return;
+                case Key.G: UngroupSelected(); e.Handled = true; return;
+            }
         }
     }
 
