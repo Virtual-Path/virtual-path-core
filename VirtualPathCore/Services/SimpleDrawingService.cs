@@ -593,6 +593,14 @@ namespace VirtualPathCore.Services
                 if (animation.IsPlaying)
                     RequestRender();
             }
+
+            var runtime = sceneService.ScriptRuntime;
+            if (runtime != null && runtime.IsAdvancing)
+            {
+                // Clamp the step so a long idle gap before playback does not jump the script forward.
+                if (runtime.Tick(Math.Min(deltaSeconds, 0.1)))
+                    RequestRender();
+            }
         }
 
         private static void CollectSceneObjects(IReadOnlyList<SceneObject> roots, List<SceneObject> destination)
@@ -802,9 +810,12 @@ namespace VirtualPathCore.Services
 
             var selected = sceneService.SelectedObject?.SceneObject;
             var animated = sceneService.Animation?.Keyframes;
+            var runtime = sceneService.ScriptRuntime;
             _batchPlan = MeshBatcher.BuildPlan(sceneObjects, obj =>
             {
                 if (ReferenceEquals(obj, selected))
+                    return true;
+                if (runtime != null && runtime.MayAffect(obj))
                     return true;
                 return animated != null && animated.TryGetValue(obj, out var frames) && frames.Count > 0;
             });

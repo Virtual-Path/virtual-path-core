@@ -1,0 +1,142 @@
+<Window xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:helpers="clr-namespace:VirtualPathCore.Helpers"
+        xmlns:controls="using:VirtualPathCore.Controls"
+        xmlns:components="clr-namespace:VirtualPathCore.Views.Components"
+        x:Class="VirtualPathCore.Views.NodeGraphWindow"
+        Title="{DynamicResource NgTitle}"
+        Icon="/Assets/AppIcon.png"
+        Width="1180" Height="720"
+        MinWidth="860" MinHeight="520"
+        Background="{DynamicResource WindowBgBrush}"
+        WindowStartupLocation="CenterOwner"
+        ExtendClientAreaToDecorationsHint="True" WindowDecorations="BorderOnly"
+        ExtendClientAreaTitleBarHeightHint="-1">
+    <Grid RowDefinitions="Auto,Auto,*,Auto">
+        <components:DialogTitleBar Grid.Row="0" Title="{DynamicResource NgTitle}"/>
+
+        <!-- Toolbar -->
+        <Border Grid.Row="1" Background="{DynamicResource ToolbarBgBrush}" BorderThickness="0,0,0,1"
+                BorderBrush="{DynamicResource DividerBrush}" Padding="10,7">
+            <Grid ColumnDefinitions="*,Auto" ColumnSpacing="10">
+                <WrapPanel Grid.Column="0" Orientation="Horizontal">
+                    <Border Classes="toolgroup" Margin="0,0,6,0">
+                        <StackPanel Orientation="Horizontal" Spacing="2">
+                            <ToggleButton x:Name="SceneGraphTab" Classes="tool" IsChecked="True" Click="OnSceneGraphTabClick"
+                                          AutomationProperties.Name="{DynamicResource NgSceneGraph}" ToolTip.Tip="{DynamicResource NgSceneGraph}">
+                                <TextBlock Text="{DynamicResource NgSceneGraph}" VerticalAlignment="Center"/>
+                            </ToggleButton>
+                            <ToggleButton x:Name="LogicGraphTab" Classes="tool" Click="OnLogicGraphTabClick"
+                                          AutomationProperties.Name="{DynamicResource NgLogicGraph}" ToolTip.Tip="{DynamicResource NgLogicGraph}">
+                                <TextBlock Text="{DynamicResource NgLogicGraph}" VerticalAlignment="Center"/>
+                            </ToggleButton>
+                        </StackPanel>
+                    </Border>
+
+                    <Border Classes="toolgroup" Margin="0,0,6,0">
+                        <StackPanel Orientation="Horizontal" Spacing="6">
+                            <StackPanel x:Name="SceneActions" Orientation="Horizontal" Spacing="4">
+                                <Button Classes="tool accent" Click="OnBakeClick" AutomationProperties.Name="{DynamicResource NgBake}" ToolTip.Tip="{DynamicResource NgBake}">
+                                    <StackPanel Orientation="Horizontal" Spacing="6">
+                                        <helpers:LineIcon Data="{StaticResource IconCheck}" Width="13" Height="13" Foreground="White"/>
+                                        <TextBlock Text="{DynamicResource NgBake}" VerticalAlignment="Center"/>
+                                    </StackPanel>
+                                </Button>
+                                <CheckBox x:Name="AutoBakeCheck" IsChecked="True" Content="{DynamicResource NgAutoBake}"
+                                          FontSize="11.5" Foreground="{DynamicResource TextSecondaryBrush}" VerticalAlignment="Center"/>
+                            </StackPanel>
+                            <StackPanel x:Name="LogicActions" Orientation="Horizontal" Spacing="2" IsVisible="False">
+                                <Button Classes="tool accent" Click="OnRunClick" AutomationProperties.Name="{DynamicResource NgRun}" ToolTip.Tip="{DynamicResource NgRun}">
+                                    <StackPanel Orientation="Horizontal" Spacing="6">
+                                        <helpers:LineIcon Data="{StaticResource IconPlay}" Width="12" Height="12" Foreground="White"/>
+                                        <TextBlock Text="{DynamicResource NgRun}" VerticalAlignment="Center"/>
+                                    </StackPanel>
+                                </Button>
+                                <Button Classes="tool" Click="OnPauseClick" AutomationProperties.Name="{DynamicResource NgPause}" ToolTip.Tip="{DynamicResource NgPause}">
+                                    <StackPanel Orientation="Horizontal" Spacing="6">
+                                        <helpers:LineIcon Data="{StaticResource IconPause}" Width="12" Height="12"/>
+                                        <TextBlock Text="{DynamicResource NgPause}" VerticalAlignment="Center"/>
+                                    </StackPanel>
+                                </Button>
+                                <Button Classes="tool" Click="OnResetClick" AutomationProperties.Name="{DynamicResource NgReset}" ToolTip.Tip="{DynamicResource NgReset}">
+                                    <StackPanel Orientation="Horizontal" Spacing="6">
+                                        <helpers:LineIcon Data="{StaticResource IconStop}" Width="11" Height="11"/>
+                                        <TextBlock Text="{DynamicResource NgReset}" VerticalAlignment="Center"/>
+                                    </StackPanel>
+                                </Button>
+                            </StackPanel>
+                        </StackPanel>
+                    </Border>
+
+                    <Border Classes="toolgroup" Margin="0,0,6,0">
+                        <StackPanel Orientation="Horizontal" Spacing="2">
+                            <Button x:Name="AddNodeButton" Classes="tool" AutomationProperties.Name="{DynamicResource NgAddNode}" ToolTip.Tip="{DynamicResource NgAddNode}">
+                                <StackPanel Orientation="Horizontal" Spacing="6">
+                                    <helpers:LineIcon Data="{StaticResource IconPlus}" Width="13" Height="13"/>
+                                    <TextBlock Text="{DynamicResource NgAddNode}" VerticalAlignment="Center"/>
+                                    <helpers:LineIcon Data="{StaticResource IconChevronDown}" Width="11" Height="11" Opacity="0.7"/>
+                                </StackPanel>
+                            </Button>
+                            <Button x:Name="DeleteNodeButton" Classes="tool" Click="OnDeleteNodeClick" IsEnabled="False"
+                                    AutomationProperties.Name="{DynamicResource NgDeleteNode}" ToolTip.Tip="{DynamicResource NgDeleteNode}">
+                                <StackPanel Orientation="Horizontal" Spacing="6">
+                                    <helpers:LineIcon Data="{StaticResource IconTrash}" Width="13" Height="13"/>
+                                    <TextBlock Text="{DynamicResource NgDeleteNode}" VerticalAlignment="Center"/>
+                                </StackPanel>
+                            </Button>
+                            <Button Classes="tool" Click="OnFitViewClick" AutomationProperties.Name="{DynamicResource NgFitView}" ToolTip.Tip="{DynamicResource NgFitView}">
+                                <StackPanel Orientation="Horizontal" Spacing="6">
+                                    <helpers:LineIcon Data="{StaticResource IconFrame}" Width="13" Height="13"/>
+                                    <TextBlock Text="{DynamicResource NgFitView}" VerticalAlignment="Center"/>
+                                </StackPanel>
+                            </Button>
+                        </StackPanel>
+                    </Border>
+                </WrapPanel>
+
+                <TextBlock x:Name="StatusText" Grid.Column="1" VerticalAlignment="Center" FontSize="11"
+                           Foreground="{DynamicResource TextTertiaryBrush}" MaxWidth="420" TextTrimming="CharacterEllipsis"
+                           TextAlignment="Right"/>
+            </Grid>
+        </Border>
+
+        <!-- Body: palette | canvas | inspector -->
+        <Grid Grid.Row="2" ColumnDefinitions="208,*,276">
+            <!-- Node palette -->
+            <Border Grid.Column="0" Background="{DynamicResource SidebarBgBrush}" BorderThickness="0,0,1,0" BorderBrush="{DynamicResource DividerBrush}">
+                <Grid RowDefinitions="Auto,Auto,*">
+                    <TextBlock Grid.Row="0" Text="{DynamicResource NgPaletteHeader}" Classes="micro-header" Margin="14,12,12,8"/>
+                    <Grid Grid.Row="1" Margin="10,0,10,8">
+                        <TextBox x:Name="PaletteSearch" TextChanged="OnPaletteSearchChanged" PlaceholderText="{DynamicResource NgSearchNodes}"
+                                 FontSize="12" Padding="9,5,9,5" Height="32"/>
+                    </Grid>
+                    <ScrollViewer Grid.Row="2" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
+                        <StackPanel x:Name="PalettePanel" Margin="8,0,8,12" Spacing="3"/>
+                    </ScrollViewer>
+                </Grid>
+            </Border>
+
+            <!-- Canvas -->
+            <Border Grid.Column="1" Background="{DynamicResource ViewportBgBrush}">
+                <controls:NodeGraphControl x:Name="Canvas" HorizontalAlignment="Stretch" VerticalAlignment="Stretch"/>
+            </Border>
+
+            <!-- Node inspector -->
+            <Border Grid.Column="2" Background="{DynamicResource SidebarBgBrush}" BorderThickness="1,0,0,0" BorderBrush="{DynamicResource DividerBrush}">
+                <Grid RowDefinitions="Auto,*">
+                    <Border Grid.Row="0" Padding="14,12,14,10" BorderThickness="0,0,0,1" BorderBrush="{DynamicResource DividerBrush}">
+                        <TextBlock Text="{DynamicResource NgInspectorHeader}" Classes="micro-header"/>
+                    </Border>
+                    <ScrollViewer Grid.Row="1" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
+                        <StackPanel x:Name="InspectorPanel" Margin="12,10,12,14" Spacing="8"/>
+                    </ScrollViewer>
+                </Grid>
+            </Border>
+        </Grid>
+
+        <!-- Footer hint -->
+        <Border Grid.Row="3" Background="{DynamicResource PanelBgBrush}" BorderThickness="0,1,0,0" BorderBrush="{DynamicResource DividerBrush}" Padding="12,6">
+            <TextBlock Text="{DynamicResource NgHintPanZoom}" FontSize="10.5" Foreground="{DynamicResource TextTertiaryBrush}" HorizontalAlignment="Center"/>
+        </Border>
+    </Grid>
+</Window>

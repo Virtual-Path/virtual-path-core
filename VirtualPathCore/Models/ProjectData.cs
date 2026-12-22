@@ -14,6 +14,12 @@ public class ProjectData
     public List<ProjectObjectData> Objects { get; set; } = new();
     public List<ProjectKeyframeData> Keyframes { get; set; } = new();
     public List<ProjectMeasurementData> Measurements { get; set; } = new();
+
+    /// <summary>Procedural scene-building node graph (optional; older projects omit it).</summary>
+    public GraphDocument? SceneGraph { get; set; }
+
+    /// <summary>Event/flow visual script driving objects while playing (optional).</summary>
+    public GraphDocument? LogicGraph { get; set; }
 }
 
 public class ProjectMeasurementData

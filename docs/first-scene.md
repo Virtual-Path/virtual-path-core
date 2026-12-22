@@ -143,6 +143,27 @@ Open **Settings** with the gear button or `Ctrl+,`. General preferences are save
   write world-space meshes. STL and OBJ coordinates are millimetres (scaled ×0.001 into scene
   metres on import and ×1000 on export).
 
+## 7c. Node graph & visual scripting
+
+Click **Node Graph** in the toolbar to open the node graph editor. It has two modes, both saved in
+the `.vpproj` project:
+
+- **Scene Graph** builds objects procedurally. The starter graph is a **Box → Scene Output** link.
+  Add nodes from the left palette (or **Add Node**): parametric primitives, Transform, Linear /
+  Circular Array, Align, Drop to Floor, Scatter (seeded), Material, Group and Scene Output. Drag
+  from an output port to an input port to connect (invalid or cyclic links are rejected), drag
+  nodes to move them, drag empty space to pan and scroll to zoom. With **Auto-bake** enabled every
+  edit immediately re-bakes the scene; **Bake to Scene** applies the graph as an undoable step.
+  Selecting a node shows its parameters in the right inspector.
+- **Logic Graph** drives existing scene objects while the timeline plays. Connect an event
+  (**On Start**, **On Tick** with `Delta` / `Time` outputs, or **On Time**) to actions (**Move**,
+  **Rotate**, **Scale Tween**, **Set Visible**, **Set Color**); use **If** / **Sequence** for flow
+  and **Number** / **Compare** / **Random** for data. Each action picks its **Target** object from
+  the scene. Press **Run** (or the toolbar Play button) to execute, **Pause** to hold and **Reset**
+  (or Stop) to restore every touched object to its original transform, colour and visibility.
+- Undo / redo (`Ctrl+Z` / `Ctrl+Y`) works for graph edits, `Del` deletes the selected node and
+  **Fit View** frames the whole graph.
+
 ## 8. Virtual camera and exports
 
 - **Virtual Camera** in the toolbar opens a window with the live endpoint URLs
@@ -183,7 +204,7 @@ See the [CameraBridge API reference](camerabridge-api.md) for every endpoint, CL
 - **Ctrl+S** saves the project as `.vpproj` (scene graph, materials, textures, lights, animation
   keyframes with channels and easing, camera-independent data). **Ctrl+Shift+S** saves a copy.
 - **Ctrl+O** opens a project; you can also drag a `.vpproj`, `.gltf`, `.glb`, `.stl` or `.obj` file onto the window.
-- Measurements and parametric primitive parameters are stored in the project file as well.
+- Measurements, parametric primitive parameters and both node graphs (scene / logic) are stored in the project file as well.
 - Recent projects appear in the empty Inspector when nothing is selected.
 - Window layout, open panes and appearance are remembered between sessions (**Window → Reset Window
   Layout** restores the default).

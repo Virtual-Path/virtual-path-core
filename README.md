@@ -91,15 +91,16 @@ The editor is designed with an Apple-inspired neutral graphite interface, suppor
 | **PBR 3D Viewport** | Cook-Torrance metallic-roughness pipeline, real-time depth-buffer capture, MSAA 1×–16×, multi-viewport (Perspective + Top / Front / Right), grid and axis indicator, toggleable render stats overlay (FPS / frame time, draw calls, visible objects, triangles, vertices), **static mesh batching** (same-material untextured meshes merged into world-space batches — one draw call per material; selected and animated objects stay dynamic) |
 | **Viewport Interaction** | CPU ray-triangle picking, hover outline, blue selection bounding box, double-click to frame, interactive Move / Rotate / Scale gizmo drag (`1` `2` `3`) with plane handles (XY / XZ / YZ), snapping (0.25 units · 15° · 0.1, toggle or hold `Ctrl`), World / Local orientation (`X`) and always-on-top gizmo rendering, single-step undo per drag |
 | **CAD Toolkit** | Millimetre (default) / metre display units switchable in Settings (position inputs, bounds, measurements, array spacing); bounding-box **Size** read-out with one-click **Drop to Floor** and **Center XZ**; **Measure** tool (`M`) with vertex / edge-midpoint / face-centre / ground snapping, live preview line + distance label and saved measurement list; **parametric primitives** (box, cylinder, tube, prism) whose dimensions and bevel regenerate the mesh instead of scaling the transform; **align** (min / centre / max on X/Y/Z), **distribute** and **linear / circular arrays** with multi-selection; **STL / OBJ / glTF** import and STL (binary) / OBJ + MTL / glTF export using millimetres for STL/OBJ |
+| **Node Graph & Visual Scripting** | **Scene Graph** builds objects procedurally (parametric primitives, Transform, Linear / Circular Array, Align, Drop to Floor, seeded Scatter, Material, Group → Scene Output) with **auto-bake** and undoable **Bake to Scene**; **Logic Graph** drives objects while playing (**On Start / On Tick / On Time** events → **Move / Rotate / Scale Tween / Set Visible / Set Color** actions, **If / Sequence** flow, **Number / Compare / Random** data) with a deterministic runtime, tween easing, pause and reset-on-stop; custom-drawn canvas with pan / zoom, node dragging, port-to-port wires with cycle checks, searchable palette and a schema-driven node inspector |
 | **Procedural Industrial Scenes** | 6 detailed scene types built from chamfered meshes, lathes, tubes and extrusions — conveyor line with vision gantry, robot arm, safety fences, control cabinet, stack lights, ribbed steel bins, slatted pallets with taped cartons, machined parts, granite surface plate, V-block, dial indicator, inspection light bar |
 | **Virtual Camera** | Desktop window + headless `VirtualPathCore.CameraBridge`: `/cam1` MJPEG stream, `/cam1/depth` (16-bit PNG, millimetres), `/cam1/rgb` (JPEG), `/cam1/intrinsics` (JSON) |
 | **Vision Dataset Export** | `depth.png`, `rgb.png`, `intrinsics.json`, `instances.json`, `manifest.json`, `pointcloud.ply` ready for `virtual-path-vision`; CameraBridge supports `--scene`, `--seed`, `--workpieces`, `--no-defects` and batch `--export-vision --variants N` |
-| **Inspector** | Editable numeric fields beside every slider, per-section reset, RGB colour swatch + hex readout, material presets (steel, aluminium, brass, rubber, plastic, wood), texture pickers and clear buttons |
+| **Inspector** | Tabbed layout (**Object** transform / size / parameters, **Look** material / albedo / light, **Arrange** align / arrays / measurements), reusable `SliderField` rows with editable numeric fields, per-section reset, RGB colour swatch + hex readout, material presets (steel, aluminium, brass, rubber, plastic, wood), texture pickers and clear buttons |
 | **Scene Tree** | Multi-select (Ctrl+click), right-click context menu (rename, focus, duplicate, show/hide, move to root, delete), drag-and-drop reparenting, search with clear / no-results state, eye visibility toggles |
 | **Timeline & Animation** | Collapsible timeline dock with **per-property tracks** (Position / Rotation / Scale), **draggable keyframes** (0.1 s snapping, merges when dropped onto another key), magnetic **playhead snapping**, per-channel key buttons, keyframe **easing** (Linear, Ease In, Ease Out, Ease In-Out, Step), per-object keyframe list (jump / easing / delete) and live playback sync; channels and easing persist in `.vpproj` |
 | **Bilingual & Themes** | Runtime **English / 简体中文** switching (English default) and **Follow System / Dark / Light** appearance; settings persisted to `%APPDATA%\VirtualPathCore\settings.json` |
 | **Native-feeling UX** | Custom app-drawn title bars and dialogs, fade-in dialog motion, recent-projects list, drag `.vpproj` / `.gltf` / `.glb` / `.stl` / `.obj` onto the window, remembered window layout, `Ctrl+,` settings, About sheet |
-| **Project Files** | `.vpproj` stores the full scene graph (meshes, transforms, hierarchy, materials, textures, lights, animation keyframes), parametric parameters and measurements; import glTF / GLB / STL / OBJ, export glTF / STL / OBJ; single-step undo for scene generation, clear, align, arrays and parametric edits |
+| **Project Files** | `.vpproj` stores the full scene graph (meshes, transforms, hierarchy, materials, textures, lights, animation keyframes), parametric parameters, measurements and both node graphs; import glTF / GLB / STL / OBJ, export glTF / STL / OBJ; single-step undo for scene generation, clear, align, arrays, parametric edits and node graph edits |
 
 ---
 
@@ -228,7 +229,8 @@ flowchart TB
 | MVVM | CommunityToolkit.Mvvm 8.4 source generators |
 | Imaging | StbImageSharp, ImageSharp-free PNG16 writer and JPEG encoder |
 | Model I/O | glTF 2.0 / GLB, STL (binary + ASCII, mm) and OBJ / MTL (mm) import; glTF, binary STL and OBJ + MTL export; `.vpproj` JSON project format |
-| Tests | xUnit — geometry, project round-trips, picking, animation, scene generator, CAD units / placement / arrays / parametric primitives / STL & OBJ codecs / measurement snapping (192 tests) |
+| Node graphs | Built-in scene graph evaluator and visual-script runtime; custom-drawn Avalonia canvas (`NodeGraphControl`) with no external node-editor dependency |
+| Tests | xUnit — geometry, project round-trips, picking, animation, scene generator, CAD units / placement / arrays / parametric primitives / STL & OBJ codecs / measurement snapping, node graph evaluation & visual-script runtime (220 tests) |
 
 ---
 
@@ -276,6 +278,7 @@ dotnet publish VirtualPath-EngineClient/VirtualPathCore.Desktop -c Release -r wi
 | **`Ctrl`+click object** | Toggle the object in a multi-selection (viewport or scene tree) for align / distribute / arrays |
 | **Double-click object** | Frame object |
 | **`M`** | Toggle the Measure tool; click two snapped points (vertex / edge midpoint / face centre / ground) to record a distance; `Esc` cancels the pending point |
+| **Node Graph** (toolbar) | Open the scene / logic node graph editor: drag from an output port to an input port to connect, drag nodes to move, drag empty space to pan, scroll to zoom, `Del` deletes the selected node, `Ctrl+Z` / `Ctrl+Y` undo / redo graph edits |
 | **Drag gizmo handles** | Move / Rotate / Scale selected object; drag the small squares to move in a plane (XY / XZ / YZ) |
 | **`1` / `2` / `3`** | Switch gizmo mode: Move / Rotate / Scale |
 | **`X`** | Toggle gizmo orientation: World / Local |
@@ -329,7 +332,7 @@ Virtual-Path-Core/
 └── VirtualPath-EngineClient/
     ├── VirtualPathCore/               # Engine library (Avalonia + OpenGL ES)
     │   ├── Assets/                    # Logo.png, AppIcon.png / .ico
-    │   ├── Controls/                  # NumericBox, SliderField, TimelineControl (reusable inspector controls)
+    │   ├── Controls/                  # NumericBox, SliderField, TimelineControl, NodeGraphControl (reusable controls)
     │   ├── Contracts/                 # Graphics / drawing abstractions
     │   ├── Graphics/
     │   │   ├── Core/                  # Scene graph, Transform, Camera, Material, Light
@@ -340,12 +343,13 @@ Virtual-Path-Core/
     │   │   ├── Shaders/               # PBR, Grid, Gizmo (GLSL ES 3.0)
     │   │   └── Themes/                # DarkTheme, LightTheme, Icons
     │   ├── Services/                  # Scene, generator, picking, settings, themes, localization, export
+    │   │   └── Graph/                 # NodeRegistry, SceneGraphEvaluator, VisualScriptRuntime
     │   ├── ViewModels/                # MainViewModel, SceneObjectViewModel
-    │   └── Views/                     # MainWindow, dialogs, About, StartupWindow
+    │   └── Views/                     # MainWindow, NodeGraphWindow, dialogs, About, StartupWindow
     │       └── Components/            # AppMenu, DialogTitleBar, MainView viewport host
     ├── VirtualPathCore.Desktop/       # Desktop host executable (Avalonia)
     ├── VirtualPathCore.CameraBridge/  # Headless MJPEG server + batch dataset export
-    ├── VirtualPathCore.Tests/         # xUnit regression tests (192 tests)
+    ├── VirtualPathCore.Tests/         # xUnit regression tests (220 tests)
     └── VirtualPathCore.sln
 ```
 
