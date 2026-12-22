@@ -249,20 +249,20 @@ flowchart TB
 git clone https://github.com/Virtual-Path/virtual-path-core.git
 cd virtual-path-core
 
-dotnet build VirtualPath-EngineClient/VirtualPathCore.sln
-dotnet test  VirtualPath-EngineClient/VirtualPathCore.sln
+dotnet build VirtualPathCore.sln
+dotnet test  VirtualPathCore.sln
 
 # Run the desktop editor
-dotnet run --project VirtualPath-EngineClient/VirtualPathCore.Desktop
+dotnet run --project VirtualPathCore.Desktop
 
 # Run the headless virtual camera
-dotnet run --project VirtualPath-EngineClient/VirtualPathCore.CameraBridge -- --serve --port 8080
+dotnet run --project VirtualPathCore.CameraBridge -- --serve --port 8080
 ```
 
 ### Publish as standalone
 
 ```bash
-dotnet publish VirtualPath-EngineClient/VirtualPathCore.Desktop -c Release -r win-x64 --self-contained
+dotnet publish VirtualPathCore.Desktop -c Release -r win-x64 --self-contained
 ```
 
 > The desktop project is configured for Windows, Linux and macOS (`win-x64`, `linux-x64`, `osx-x64`, `osx-arm64`) with single-file self-contained publishing support.
@@ -338,32 +338,34 @@ All preferences are stored in `%APPDATA%\VirtualPathCore\settings.json`:
 ## Project Structure
 
 ```text
-Virtual-Path-Core/
+virtual-path-core/
+├── .github/                           # CI, release workflow, issue templates, Dependabot
 ├── docs/
 │   ├── brand/                         # Sigilgen-generated logo, mark, wordmark and brand guide
 │   └── screenshots/                   # README screenshots
-└── VirtualPath-EngineClient/
-    ├── VirtualPathCore/               # Engine library (Avalonia + OpenGL ES)
-    │   ├── Assets/                    # Logo.png, AppIcon.png / .ico
-    │   ├── Controls/                  # NumericBox, SliderField, TimelineControl, NodeGraphControl (reusable controls)
-    │   ├── Contracts/                 # Graphics / drawing abstractions
-    │   ├── Graphics/
-    │   │   ├── Core/                  # Scene graph, Transform, Camera, Material, Light
-    │   │   └── OpenGL/                # Renderer, Shader, Mesh, Texture, Pipeline
-    │   ├── Helpers/                   # MeshFactory, MeshBuilder, LineIcon, converters
-    │   ├── Resources/
-    │   │   ├── Localization/          # Strings.en.axaml · Strings.zh-CN.axaml
-    │   │   ├── Shaders/               # PBR, Grid, Gizmo, Shadow, Post (GLSL ES 3.0)
-    │   │   └── Themes/                # DarkTheme, LightTheme, Icons
-    │   ├── Services/                  # Scene, generator, picking, settings, themes, localization, export
-    │   │   └── Graph/                 # NodeRegistry, SceneGraphEvaluator, VisualScriptRuntime
-    │   ├── ViewModels/                # MainViewModel, SceneObjectViewModel
-    │   └── Views/                     # MainWindow, NodeGraphWindow, dialogs, About, StartupWindow
-    │       └── Components/            # AppMenu, DialogTitleBar, MainView viewport host
-    ├── VirtualPathCore.Desktop/       # Desktop host executable (Avalonia)
-    ├── VirtualPathCore.CameraBridge/  # Headless MJPEG server + batch dataset export
-    ├── VirtualPathCore.Tests/         # xUnit regression tests (269 tests)
-    └── VirtualPathCore.sln
+├── packaging/                         # Windows / Linux / macOS packaging scripts and metadata
+├── VirtualPathCore/                   # Engine library (Avalonia + OpenGL ES)
+│   ├── Assets/                        # Logo.png, AppIcon.png / .ico
+│   ├── Controls/                      # NumericBox, SliderField, TimelineControl, NodeGraphControl (reusable controls)
+│   ├── Contracts/                     # Graphics / drawing abstractions
+│   ├── Graphics/
+│   │   ├── Core/                      # Scene graph, Transform, Camera, Material, Light
+│   │   └── OpenGL/                    # Renderer, Shader, Mesh, Texture, Pipeline
+│   ├── Helpers/                       # MeshFactory, MeshBuilder, LineIcon, converters
+│   ├── Resources/
+│   │   ├── Localization/              # Strings.en.axaml · Strings.zh-CN.axaml
+│   │   ├── Models/                    # Test model fixtures (Sphere.glb)
+│   │   ├── Shaders/                   # PBR, Grid, Gizmo, Shadow, Post (GLSL ES 3.0)
+│   │   └── Themes/                    # DarkTheme, LightTheme, Icons
+│   ├── Services/                      # Scene, generator, picking, settings, themes, localization, export
+│   │   └── Graph/                     # NodeRegistry, SceneGraphEvaluator, VisualScriptRuntime
+│   ├── ViewModels/                    # MainViewModel, SceneObjectViewModel
+│   └── Views/                         # MainWindow, NodeGraphWindow, dialogs, About, StartupWindow
+│       └── Components/                # AppMenu, DialogTitleBar, MainView viewport host
+├── VirtualPathCore.Desktop/           # Desktop host executable (Avalonia)
+├── VirtualPathCore.CameraBridge/      # Headless MJPEG server + batch dataset export
+├── VirtualPathCore.Tests/             # xUnit regression tests (269 tests)
+└── VirtualPathCore.sln
 ```
 
 ---

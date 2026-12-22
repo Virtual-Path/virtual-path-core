@@ -19,7 +19,7 @@ Requirements: [.NET 11 SDK](https://dotnet.microsoft.com/download/dotnet/11.0) (
 
 ```bash
 git clone https://github.com/Virtual-Path/virtual-path-core.git
-cd virtual-path-core/VirtualPath-EngineClient
+cd virtual-path-core
 
 dotnet restore VirtualPathCore.sln
 dotnet build VirtualPathCore.sln

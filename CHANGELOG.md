@@ -14,6 +14,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   - Documented asset provenance: `VirtualPathCore/Resources/Models/README.md` records the MIT-licensed `Sphere.glb` test fixture, and `docs/brand/README.md` adds a license note for the original Sigilgen brand assets and outlined fonts.
   - Refreshed outdated documentation / metadata: `CONTRIBUTING.md` and README test counts (269), `SECURITY.md` supported versions (0.5.x), `packaging/README.md` version examples and shader list, `docs/first-scene.md` Add → Parametric primitives path, bug-report version placeholder, macOS signing default tag and README shader lists.
   - Removed duplicate `.idea/` and `*.userprefs` entries from `.gitignore`; removed stale duplicate README / CONTRIBUTING copies from the parent workspace folder and local ignored IDE caches from the repository root.
+- **Repository layout**: flattened the repository so the solution, projects, `docs/`, `packaging/` and `.github/` live directly at the repository root (the `VirtualPath-EngineClient/` wrapper folder was removed); README (EN / zh-CN), `CONTRIBUTING.md` and the project-structure trees now reference root-relative paths.
 
 ## [0.5.1] - 2026-12-22
 
