@@ -5,6 +5,24 @@ All notable changes to **Virtual Path Core** are documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.5.0] - 2026-12-22
+
+### Added
+
+- **Graphics quality settings** — Settings was redesigned into grouped cards (Appearance, Graphics & Performance, Scene & Workspace, Storage) and can now tune rendering live:
+  - **Quality presets** — **Performance** (65% render scale, MSAA 1, shadows off, post-processing off, procedural detail off), **Balanced** (75%, MSAA 2, Low 512 px shadows, post + detail on), **High** (100%, MSAA 4, Medium 1024 px shadows, post + detail on) and **Ultra** (100%, MSAA 8, High 2048 px shadows, post + detail on); changing any individual option switches the preset to **Custom**. Defaults match the previous High-quality pipeline.
+  - **Render scale** — 50% / 65% / 75% / 100% / 150% internal 3D render resolution with a full-size presentation composite; `IRenderSurface.RenderTargetWidth/Height` keep camera aspect, picking, overlays, depth / RGB capture and post-processing aligned with the scaled scene target.
+  - **Shadow quality** — Off / Low (512 px) / Medium (1024 px) / High (2048 px); the shadow map is recreated lazily when the size changes and the shadow pass is skipped entirely when off.
+  - **Post-processing toggle** — bloom + vignette presentation pass can be disabled (the clean scene FBO is blitted directly to the window with linear scaling when render scale differs).
+  - **Procedural surface detail toggle** — disables world-space micro-detail (brushed metal, floor joints, cardboard, wood, etc.) for lower-end GPUs while keeping the PBR lighting model.
+  - Settings persist in `%APPDATA%\VirtualPathCore\settings.json` (`RenderScale`, `ShadowQuality`, `PostProcessing`, `ProceduralDetail`, `GraphicsPreset`), apply immediately from the view model to `SceneService.RenderQuality` and the desktop renderer, and reset cleanly with **Reset Defaults**.
+- **Workspace & UI refresh**:
+  - **Collapsible compact toolbar** — history and gizmo tools became icon-only with tooltips, primitives / parametric bodies / lights / parts are grouped into a single **Add** flyout, and secondary tools (Node Graph, Virtual Camera, Measure, Dimensions, Section plane, interference check, Export Vision) moved into a **Tools** flyout; the chevron at the right collapses / expands the toolbar.
+  - **Sidebar sections & Quick Tools** — the scene panel is split into collapsible **Scene** (search + hierarchy) and **Quick Tools** sections (Industrial Scene, Node Graph, Virtual Camera, Measure, Dimensions, Export Vision), each with a chevron toggle, while **Duplicate / Delete** stay pinned at the bottom.
+  - **Consolidated menus** — **File → Export** submenu, **Scene → Add / Inspect** submenus, new **View** menu (Show grid, Show render stats, Toggle toolbar), new **Tools** menu (Node Graph, Virtual Camera, Industrial Scene, Export Vision), and **Window** toggles for Scene / Inspector / Toolbar; **Edit** gained Duplicate / Delete.
+  - Localisation updated (EN + 简体中文: 663 keys each, parity verified); new `side-action` button/toggle styles for sidebar quick tools.
+- Covered by new `GraphicsQuality` / `RenderQualityState` tests (preset mapping, Custom detection, shadow sizes, render-scale clamp, settings defaults) — 269 tests total. App version bumped to **0.5.0**.
+
 ## [0.4.0] - 2026-12-22
 
 ### Added
@@ -119,6 +137,7 @@ First public release of the Apple-inspired editor, procedural industrial scenes 
 - Headless `CameraBridge` MJPEG server with depth / RGB / intrinsics endpoints.
 - Brand identity: terrain-triangle logo, wordmark, app icon and brand guide (`docs/brand/`).
 
+[0.5.0]: https://github.com/Virtual-Path/virtual-path-core/compare/v0.4.0...v0.5.0
 [0.4.0]: https://github.com/Virtual-Path/virtual-path-core/compare/v0.3.0...v0.4.0
 [0.3.0]: https://github.com/Virtual-Path/virtual-path-core/compare/v0.2.0...v0.3.0
 [0.2.0]: https://github.com/Virtual-Path/virtual-path-core/releases/tag/v0.2.0

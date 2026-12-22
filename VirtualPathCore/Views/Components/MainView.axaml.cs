@@ -136,6 +136,8 @@ public partial class MainView : UserControl
 
         _sceneService = _viewModel.SceneService;
         glRenderer1.MsaaSamples = _viewModel.MsaaSamples;
+        glRenderer1.RenderScale = _viewModel.RenderScale;
+        glRenderer1.PostProcessingEnabled = _viewModel.PostProcessingEnabled;
         UpdateViewportLabels();
 
         if (_rendererReady)
@@ -149,6 +151,12 @@ public partial class MainView : UserControl
 
         if (e.PropertyName == nameof(MainViewModel.DefaultFov) && _viewModel != null)
             DrawingService?.SetCameraFov(SettingsService.ClampFov(_viewModel.DefaultFov));
+
+        if (e.PropertyName == nameof(MainViewModel.RenderScale) && _viewModel != null)
+            glRenderer1.RenderScale = _viewModel.RenderScale;
+
+        if (e.PropertyName == nameof(MainViewModel.PostProcessingEnabled) && _viewModel != null)
+            glRenderer1.PostProcessingEnabled = _viewModel.PostProcessingEnabled;
 
         if (e.PropertyName is nameof(MainViewModel.ShowTopView)
             or nameof(MainViewModel.ShowFrontView)

@@ -27,10 +27,10 @@ namespace VirtualPathCore.Services
         private IRenderSurface surface = null!;
 
         /// <summary>成像表面尺寸。视口宿主取控件尺寸，离屏宿主取 FBO 尺寸。</summary>
-        private int SurfaceWidth => surface.SurfaceWidth;
+        private int SurfaceWidth => surface.RenderTargetWidth;
 
         /// <inheritdoc cref="SurfaceWidth"/>
-        private int SurfaceHeight => surface.SurfaceHeight;
+        private int SurfaceHeight => surface.RenderTargetHeight;
 
         /// <summary>请求重绘。无 UI 宿主据此决定是否渲染下一帧。</summary>
         private void RequestRender() => surface.RequestRender();
@@ -44,7 +44,7 @@ namespace VirtualPathCore.Services
         private RenderPipeline? shadowPipeline;
         private Mesh? gridMesh;
 
-        private const int ShadowMapSize = 1024;
+        private int _shadowMapSize;
         private uint _shadowFbo;
         private uint _shadowTexture;
         private uint _shadowDepthRbo;
@@ -178,7 +178,6 @@ namespace VirtualPathCore.Services
                     using Shader svs = new(renderer, ShaderType.VertexShader, File.ReadAllText(sVertPath));
                     using Shader sfs = new(renderer, ShaderType.FragmentShader, File.ReadAllText(sFragPath));
                     shadowPipeline = new RenderPipeline(renderer, svs, sfs);
-                    CreateShadowMap();
                 }
             }
             catch (Exception ex)
@@ -234,13 +233,14 @@ namespace VirtualPathCore.Services
             _isInitialized = true;
         }
 
-        private unsafe void CreateShadowMap()
+        private unsafe void CreateShadowMap(int size)
         {
             if (shadowPipeline == null) return;
             GL gl = renderer.GetContext();
+            _shadowMapSize = size;
             _shadowTexture = gl.GenTexture();
             gl.BindTexture(GLEnum.Texture2D, _shadowTexture);
-            gl.TexImage2D(GLEnum.Texture2D, 0, (int)GLEnum.Rgba8, ShadowMapSize, ShadowMapSize, 0,
+            gl.TexImage2D(GLEnum.Texture2D, 0, (int)GLEnum.Rgba8, (uint)size, (uint)size, 0,
                 GLEnum.Rgba, GLEnum.UnsignedByte, null);
             gl.TexParameter(GLEnum.Texture2D, GLEnum.TextureMinFilter, (int)GLEnum.Nearest);
             gl.TexParameter(GLEnum.Texture2D, GLEnum.TextureMagFilter, (int)GLEnum.Nearest);
@@ -250,7 +250,7 @@ namespace VirtualPathCore.Services
 
             _shadowDepthRbo = gl.GenRenderbuffer();
             gl.BindRenderbuffer(GLEnum.Renderbuffer, _shadowDepthRbo);
-            gl.RenderbufferStorage(GLEnum.Renderbuffer, GLEnum.DepthComponent24, ShadowMapSize, ShadowMapSize);
+            gl.RenderbufferStorage(GLEnum.Renderbuffer, GLEnum.DepthComponent24, (uint)size, (uint)size);
             gl.BindRenderbuffer(GLEnum.Renderbuffer, 0);
 
             _shadowFbo = gl.GenFramebuffer();
@@ -264,6 +264,15 @@ namespace VirtualPathCore.Services
                 DestroyShadowMap(gl);
         }
 
+        private bool EnsureShadowMap(int size, GL gl)
+        {
+            if (shadowPipeline == null) return false;
+            if (_shadowMapReady && _shadowMapSize == size) return true;
+            DestroyShadowMap(gl);
+            CreateShadowMap(size);
+            return _shadowMapReady;
+        }
+
         private void DestroyShadowMap(GL gl)
         {
             if (_shadowFbo != 0) { gl.DeleteFramebuffer(_shadowFbo); _shadowFbo = 0; }
@@ -271,18 +280,24 @@ namespace VirtualPathCore.Services
             if (_shadowDepthRbo != 0) { gl.DeleteRenderbuffer(_shadowDepthRbo); _shadowDepthRbo = 0; }
             _shadowMapReady = false;
             _shadowsAvailable = false;
+            _shadowMapSize = 0;
         }
 
         private unsafe void RenderShadowMap(IReadOnlyList<SceneObject> sceneObjects, GL gl)
         {
             _shadowsAvailable = false;
+            var quality = sceneService.RenderQuality;
             var directional = sceneService.Scene.Lighting.DirectionalLight;
             bool castShadows = directional is not { Enabled: true } || directional.CastShadows;
-            if (!castShadows || !_shadowMapReady || shadowPipeline == null || sceneObjects.Count == 0)
+            if (!quality.ShadowsEnabled || quality.ShadowMapSize <= 0 || !castShadows || shadowPipeline == null || sceneObjects.Count == 0)
                 return;
 
             var bounds = ShadowMapMath.ComputeBounds(sceneObjects);
             if (bounds == null)
+                return;
+
+            int shadowSize = Math.Clamp(quality.ShadowMapSize, 256, 4096);
+            if (!EnsureShadowMap(shadowSize, gl))
                 return;
 
             var lightDir = directional is { Enabled: true } ? directional.Direction : FallbackLightDirection;
@@ -293,7 +308,7 @@ namespace VirtualPathCore.Services
             gl.GetInteger((GLEnum)0x8CA6, &previousFbo);
 
             gl.BindFramebuffer(GLEnum.Framebuffer, _shadowFbo);
-            gl.Viewport(0, 0, ShadowMapSize, ShadowMapSize);
+            gl.Viewport(0, 0, (uint)_shadowMapSize, (uint)_shadowMapSize);
             gl.Disable(GLEnum.ScissorTest);
             gl.Disable(GLEnum.Blend);
             gl.Enable(GLEnum.DepthTest);
@@ -1227,11 +1242,12 @@ namespace VirtualPathCore.Services
             pbrPipeline.SetUniform("CameraPos", cam.Position);
             pbrPipeline.SetUniform("AmbientIntensity", Math.Clamp(lighting.Ambient.Intensity, 0f, 4f));
             pbrPipeline.SetUniform("Exposure", 1.0f);
+            bool detailEnabled = sceneService.RenderQuality.ProceduralDetail;
 
             // Directional shadow map: bind on texture unit 2 (unit 0/1 are albedo/normal maps).
             pbrPipeline.SetUniform("ShadowEnabled", _shadowsAvailable ? 1 : 0);
             pbrPipeline.SetUniform("ShadowStrength", _shadowStrength);
-            pbrPipeline.SetUniform("ShadowTexelSize", 1f / ShadowMapSize);
+            pbrPipeline.SetUniform("ShadowTexelSize", 1f / Math.Max(1, _shadowMapSize));
             pbrPipeline.SetUniform("LightViewProj", _lightViewProj);
             if (_shadowMapReady)
             {
@@ -1277,7 +1293,7 @@ namespace VirtualPathCore.Services
                     pbrPipeline.SetUniform("Roughness", batch.Material.Roughness);
                     pbrPipeline.SetUniform("Emissive", batch.Material.Emissive);
                     pbrPipeline.SetUniform("EmissiveIntensity", batch.Material.EmissiveIntensity);
-                    pbrPipeline.SetUniform("Detail", (int)batch.Material.Detail);
+                    pbrPipeline.SetUniform("Detail", detailEnabled ? (int)batch.Material.Detail : 0);
                     pbrPipeline.SetUniform("DetailScale", batch.Material.DetailScale);
                     _batchMeshes[i].Draw();
                     _frameDrawCalls++;
@@ -1316,7 +1332,7 @@ namespace VirtualPathCore.Services
                     material?.Roughness ?? 0.5f,
                     material?.Emissive ?? Vector3D<float>.Zero,
                     material?.EmissiveIntensity ?? 0f,
-                    material?.Detail ?? SurfaceDetail.None,
+                    detailEnabled ? (material?.Detail ?? SurfaceDetail.None) : SurfaceDetail.None,
                     material?.DetailScale ?? 1f);
 
                 var albedoTexture = LoadTexture(material?.AlbedoMapPath);

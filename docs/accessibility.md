@@ -14,7 +14,7 @@ Virtual Path Core aims to be usable with a keyboard and a screen reader in both 
 Every icon-only control declares a localized `AutomationProperties.Name` (and a matching tooltip):
 
 - Title-bar window buttons (minimize / maximize-restore / close) and dialog close buttons.
-- Toolbar play / pause / stop, settings, expand / collapse all, clear scene search.
+- Toolbar undo / redo, Move / Rotate / Scale, top / front / right view toggles, play / pause / stop, the toolbar collapse chevron, sidebar section chevrons, expand / collapse all and clear scene search.
 - Scene-tree visibility eye toggle (`Show / hide object` / `显示 / 隐藏对象`).
 - Quad-view close buttons (`Close view` / `关闭视图`), now drawn with the stroked `LineIcon` set.
 - Inspector reset buttons, texture clear buttons, keyframe delete button, timeline channel buttons and the timeline control itself.

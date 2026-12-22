@@ -58,6 +58,40 @@ public unsafe class Renderer : OpenGlControlBase, IGraphicsHost<GL>, IRenderSurf
         }
     }
 
+    private float _renderScale = 1f;
+
+    /// <summary>Internal 3D render resolution multiplier (0.5–1.5); presentation still fills the viewport.</summary>
+    public float RenderScale
+    {
+        get => _renderScale;
+        set
+        {
+            float clamped = Math.Clamp(value, 0.5f, 1.5f);
+            if (MathF.Abs(_renderScale - clamped) < 0.0001f)
+                return;
+
+            _renderScale = clamped;
+            _sceneDirty = true;
+            RequestRender();
+        }
+    }
+
+    private bool _postProcessingEnabled = true;
+
+    /// <summary>Enable bloom + vignette when presenting the resolved scene to the window.</summary>
+    public bool PostProcessingEnabled
+    {
+        get => _postProcessingEnabled;
+        set
+        {
+            if (_postProcessingEnabled == value)
+                return;
+
+            _postProcessingEnabled = value;
+            RequestRender();
+        }
+    }
+
     public event Action? OnLoad;
     public event Action? OnUnload;
     public event DeltaAction? OnUpdate;
@@ -69,6 +103,9 @@ public unsafe class Renderer : OpenGlControlBase, IGraphicsHost<GL>, IRenderSurf
 
     public int SurfaceWidth => PixelWidth;
     public int SurfaceHeight => PixelHeight;
+
+    public int RenderTargetWidth => _sceneW > 0 ? _sceneW : Math.Max(1, (int)MathF.Round(PixelWidth * _renderScale));
+    public int RenderTargetHeight => _sceneH > 0 ? _sceneH : Math.Max(1, (int)MathF.Round(PixelHeight * _renderScale));
 
     /// <summary>Width of the resolved scene FBO that holds the current frame.</summary>
     public int SceneWidth => _sceneW;
@@ -130,8 +167,10 @@ public unsafe class Renderer : OpenGlControlBase, IGraphicsHost<GL>, IRenderSurf
         RequestNextFrameRendering();
     }
 
-    private void EnsureSceneFbo(int w, int h)
+    private void EnsureSceneFbo(int pixelWidth, int pixelHeight)
     {
+        int w = Math.Max(1, (int)MathF.Round(pixelWidth * _renderScale));
+        int h = Math.Max(1, (int)MathF.Round(pixelHeight * _renderScale));
         if (w <= 0 || h <= 0 || context == null)
             return;
 
@@ -257,14 +296,17 @@ public unsafe class Renderer : OpenGlControlBase, IGraphicsHost<GL>, IRenderSurf
         if (_sceneFbo == 0 || context == null)
             return;
 
-        if (TryRenderPostProcess(targetFb))
+        int targetW = Math.Max(1, PixelWidth);
+        int targetH = Math.Max(1, PixelHeight);
+        if (TryRenderPostProcess(targetFb, targetW, targetH))
             return;
 
         var gl = context;
         gl.BindFramebuffer(GLEnum.ReadFramebuffer, _sceneFbo);
         gl.BindFramebuffer(GLEnum.DrawFramebuffer, targetFb);
-        gl.BlitFramebuffer(0, 0, _sceneW, _sceneH, 0, 0, _sceneW, _sceneH,
-            (uint)GLEnum.ColorBufferBit, GLEnum.Nearest);
+        var filter = _sceneW == targetW && _sceneH == targetH ? GLEnum.Nearest : GLEnum.Linear;
+        gl.BlitFramebuffer(0, 0, _sceneW, _sceneH, 0, 0, targetW, targetH,
+            (uint)GLEnum.ColorBufferBit, filter);
         gl.BindFramebuffer(GLEnum.ReadFramebuffer, 0);
         gl.BindFramebuffer(GLEnum.DrawFramebuffer, 0);
     }
@@ -375,9 +417,9 @@ public unsafe class Renderer : OpenGlControlBase, IGraphicsHost<GL>, IRenderSurf
         return true;
     }
 
-    private unsafe bool TryRenderPostProcess(uint targetFb)
+    private unsafe bool TryRenderPostProcess(uint targetFb, int targetW, int targetH)
     {
-        if (context == null || _postPipeline == null || _quadVao == 0 || _sceneColorTex == 0)
+        if (!_postProcessingEnabled || context == null || _postPipeline == null || _quadVao == 0 || _sceneColorTex == 0)
             return false;
         int bw = Math.Max(1, _sceneW / 2);
         int bh = Math.Max(1, _sceneH / 2);
@@ -427,7 +469,7 @@ public unsafe class Renderer : OpenGlControlBase, IGraphicsHost<GL>, IRenderSurf
 
         // 4. Composite scene + bloom onto the window framebuffer.
         gl.BindFramebuffer(GLEnum.Framebuffer, targetFb);
-        gl.Viewport(0, 0, (uint)_sceneW, (uint)_sceneH);
+        gl.Viewport(0, 0, (uint)targetW, (uint)targetH);
         gl.ActiveTexture(GLEnum.Texture0);
         gl.BindTexture(GLEnum.Texture2D, _sceneColorTex);
         pipeline.SetUniform("SceneTex", 0);

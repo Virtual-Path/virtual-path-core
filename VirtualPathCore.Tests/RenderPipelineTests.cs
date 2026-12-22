@@ -215,6 +215,70 @@ public class RenderPipelineTests
         Assert.Equal(1f, scene.Scene.Lighting.Ambient.Intensity, 3);
     }
 
+    // ---------- Graphics quality presets ----------
+
+    [Fact]
+    public void GraphicsQuality_Presets_MapToExpectedValues_AndDetectCustom()
+    {
+        var high = GraphicsQuality.ForPreset("High");
+        Assert.Equal(1f, high.RenderScale, 3);
+        Assert.Equal(4, high.MsaaSamples);
+        Assert.Equal("Medium", high.ShadowQuality);
+        Assert.True(high.PostProcessing);
+        Assert.True(high.ProceduralDetail);
+        Assert.Equal("High", GraphicsQuality.DetectPreset(high.RenderScale, high.MsaaSamples, high.ShadowQuality, high.PostProcessing, high.ProceduralDetail));
+
+        var performance = GraphicsQuality.ForPreset("Performance");
+        Assert.Equal(0.65f, performance.RenderScale, 3);
+        Assert.Equal(1, performance.MsaaSamples);
+        Assert.Equal("Off", performance.ShadowQuality);
+        Assert.False(performance.PostProcessing);
+        Assert.False(performance.ProceduralDetail);
+
+        var ultra = GraphicsQuality.ForPreset("Ultra");
+        Assert.Equal(8, ultra.MsaaSamples);
+        Assert.Equal("High", ultra.ShadowQuality);
+        Assert.Equal(2048, GraphicsQuality.ShadowMapSizeFor(ultra.ShadowQuality));
+
+        Assert.Equal("Custom", GraphicsQuality.DetectPreset(0.9f, 4, "Medium", true, true));
+        Assert.Equal("Custom", GraphicsQuality.DetectPreset(high.RenderScale, high.MsaaSamples, high.ShadowQuality, true, false));
+        Assert.Equal(512, GraphicsQuality.ShadowMapSizeFor("Low"));
+        Assert.Equal(0, GraphicsQuality.ShadowMapSizeFor("Off"));
+        Assert.Equal("Medium", GraphicsQuality.NormalizeShadowQuality("bogus"));
+        Assert.Equal("High", GraphicsQuality.NormalizePreset("bogus"));
+        Assert.Equal("100%", GraphicsQuality.RenderScaleLabel(1f));
+        Assert.Equal("65%", GraphicsQuality.RenderScaleLabel(0.65f));
+    }
+
+    [Fact]
+    public void RenderQualityState_FromSettings_ResolvesShadowAndDetailFlags()
+    {
+        var state = RenderQualityState.FromSettings(false, false, 0.65f, "Off");
+        Assert.False(state.ShadowsEnabled);
+        Assert.Equal(0, state.ShadowMapSize);
+        Assert.False(state.ProceduralDetail);
+        Assert.False(state.PostProcessingEnabled);
+        Assert.Equal(0.65f, state.RenderScale, 3);
+
+        var clamped = RenderQualityState.FromSettings(true, true, 9f, "High");
+        Assert.True(clamped.ShadowsEnabled);
+        Assert.Equal(2048, clamped.ShadowMapSize);
+        Assert.Equal(GraphicsQuality.MaxRenderScale, clamped.RenderScale, 3);
+    }
+
+    [Fact]
+    public void AppSettings_GraphicsDefaults_MatchHighPreset()
+    {
+        var settings = new AppSettings();
+        Assert.Equal(1f, settings.RenderScale, 3);
+        Assert.Equal("Medium", settings.ShadowQuality);
+        Assert.True(settings.PostProcessing);
+        Assert.True(settings.ProceduralDetail);
+        Assert.Equal("High", settings.GraphicsPreset);
+        Assert.Equal("High", GraphicsQuality.DetectPreset(settings.RenderScale, settings.MsaaSamples,
+            settings.ShadowQuality, settings.PostProcessing, settings.ProceduralDetail));
+    }
+
     // ---------- Industrial scene lighting / palette ----------
 
     [Theory]

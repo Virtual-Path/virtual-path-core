@@ -136,6 +136,50 @@ public class SettingsService
         Save();
     }
 
+    public float GetRenderScale() => Math.Clamp(_settings.RenderScale, GraphicsQuality.MinRenderScale, GraphicsQuality.MaxRenderScale);
+
+    public void SetRenderScale(float scale)
+    {
+        _settings.RenderScale = Math.Clamp(scale, GraphicsQuality.MinRenderScale, GraphicsQuality.MaxRenderScale);
+        Save();
+    }
+
+    public string GetShadowQuality() => GraphicsQuality.NormalizeShadowQuality(_settings.ShadowQuality);
+
+    public void SetShadowQuality(string? quality)
+    {
+        _settings.ShadowQuality = GraphicsQuality.NormalizeShadowQuality(quality);
+        Save();
+    }
+
+    public bool GetPostProcessing() => _settings.PostProcessing;
+
+    public void SetPostProcessing(bool enabled)
+    {
+        _settings.PostProcessing = enabled;
+        Save();
+    }
+
+    public bool GetProceduralDetail() => _settings.ProceduralDetail;
+
+    public void SetProceduralDetail(bool enabled)
+    {
+        _settings.ProceduralDetail = enabled;
+        Save();
+    }
+
+    public string GetGraphicsPreset() => GraphicsQuality.NormalizePreset(_settings.GraphicsPreset);
+
+    public void SetGraphicsPreset(string? preset)
+    {
+        _settings.GraphicsPreset = GraphicsQuality.NormalizePreset(preset);
+        Save();
+    }
+
+    /// <summary>Resolve the saved graphics preferences into a runtime render-quality state.</summary>
+    public RenderQualityState GetRenderQuality()
+        => RenderQualityState.FromSettings(GetProceduralDetail(), GetPostProcessing(), GetRenderScale(), GetShadowQuality());
+
     public float GetLensFocalLength() => Math.Clamp(_settings.LensFocalLength, 1f, 500f);
 
     public string GetLensSensor() => LensPresets.Find(_settings.LensSensor)?.Id ?? "1/1.8";
@@ -155,10 +199,21 @@ public class SettingsService
         Save();
     }
 
-    public void SaveGeneral(string language, int msaaSamples, bool showGrid, string? theme = null, int? autoSaveSeconds = null, float? defaultFov = null, bool? showRenderStats = null, string? lengthUnit = null)
+    public void SaveGeneral(string language, int msaaSamples, bool showGrid, string? theme = null, int? autoSaveSeconds = null, float? defaultFov = null, bool? showRenderStats = null, string? lengthUnit = null,
+        float? renderScale = null, string? shadowQuality = null, bool? postProcessing = null, bool? proceduralDetail = null, string? graphicsPreset = null)
     {
         if (lengthUnit != null)
             _settings.LengthUnit = lengthUnit == "m" ? "m" : "mm";
+        if (renderScale.HasValue)
+            _settings.RenderScale = Math.Clamp(renderScale.Value, GraphicsQuality.MinRenderScale, GraphicsQuality.MaxRenderScale);
+        if (shadowQuality != null)
+            _settings.ShadowQuality = GraphicsQuality.NormalizeShadowQuality(shadowQuality);
+        if (postProcessing.HasValue)
+            _settings.PostProcessing = postProcessing.Value;
+        if (proceduralDetail.HasValue)
+            _settings.ProceduralDetail = proceduralDetail.Value;
+        if (graphicsPreset != null)
+            _settings.GraphicsPreset = GraphicsQuality.NormalizePreset(graphicsPreset);
         _settings.Language = language == "zh-CN" ? "zh-CN" : "en-US";
         _settings.MsaaSamples = Math.Clamp(msaaSamples, 1, 16);
         _settings.ShowGridByDefault = showGrid;
@@ -222,6 +277,11 @@ public class AppSettings
     public string LengthUnit { get; set; } = "mm";
     public float LensFocalLength { get; set; } = 6.5f;
     public string LensSensor { get; set; } = "1/1.8";
+    public float RenderScale { get; set; } = 1f;
+    public string ShadowQuality { get; set; } = "Medium";
+    public bool PostProcessing { get; set; } = true;
+    public bool ProceduralDetail { get; set; } = true;
+    public string GraphicsPreset { get; set; } = "High";
 
     public bool HasWindowLayout { get; set; }
     public double? WindowX { get; set; }

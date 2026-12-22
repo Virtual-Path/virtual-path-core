@@ -17,6 +17,12 @@ public interface IRenderSurface
     /// <summary>成像表面的像素高度</summary>
     int SurfaceHeight { get; }
 
+    /// <summary>Actual 3D render-target width (may be scaled by the graphics quality render scale).</summary>
+    int RenderTargetWidth => SurfaceWidth;
+
+    /// <summary>Actual 3D render-target height (may be scaled by the graphics quality render scale).</summary>
+    int RenderTargetHeight => SurfaceHeight;
+
     /// <summary>请求重绘。离屏宿主可借此决定何时渲染下一帧。</summary>
     void RequestRender();
 }
