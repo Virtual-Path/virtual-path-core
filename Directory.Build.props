@@ -1,7 +1,7 @@
 <Project>
   <PropertyGroup>
     <Nullable>enable</Nullable>
-    <Version>0.3.0</Version>
+    <Version>0.4.0</Version>
     <Product>Virtual Path Core</Product>
     <Company>Virtual Path Core contributors</Company>
     <Authors>Virtual Path Core contributors</Authors>

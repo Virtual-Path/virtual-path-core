@@ -41,7 +41,18 @@ namespace VirtualPathCore.Services
         private RenderPipeline pbrPipeline = null!;
         private RenderPipeline? gridPipeline;
         private RenderPipeline? gizmoPipeline;
+        private RenderPipeline? shadowPipeline;
         private Mesh? gridMesh;
+
+        private const int ShadowMapSize = 1024;
+        private uint _shadowFbo;
+        private uint _shadowTexture;
+        private uint _shadowDepthRbo;
+        private bool _shadowMapReady;
+        private bool _shadowsAvailable;
+        private Matrix4X4<float> _lightViewProj = Matrix4X4<float>.Identity;
+        private float _shadowStrength = 0.88f;
+        private static readonly Vector3D<float> FallbackLightDirection = Vector3D.Normalize(new Vector3D<float>(0.55f, -0.68f, 0.48f));
         private readonly Dictionary<string, int> _attribCache = new();
         private readonly Dictionary<string, int> _gridAttribCache = new();
         private readonly Dictionary<string, int> _gizmoAttribCache = new();
@@ -160,6 +171,24 @@ namespace VirtualPathCore.Services
 
             try
             {
+                string sVertPath = Path.Combine(shaderPath, "Shadow.vert");
+                string sFragPath = Path.Combine(shaderPath, "Shadow.frag");
+                if (File.Exists(sVertPath) && File.Exists(sFragPath))
+                {
+                    using Shader svs = new(renderer, ShaderType.VertexShader, File.ReadAllText(sVertPath));
+                    using Shader sfs = new(renderer, ShaderType.FragmentShader, File.ReadAllText(sFragPath));
+                    shadowPipeline = new RenderPipeline(renderer, svs, sfs);
+                    CreateShadowMap();
+                }
+            }
+            catch (Exception ex)
+            {
+                System.Diagnostics.Debug.WriteLine($"[SimpleDrawingService] Failed to set up shadow pass: {ex.Message}");
+                shadowPipeline = null;
+            }
+
+            try
+            {
                 string gridVertPath = Path.Combine(shaderPath, "Grid.vert");
                 string gridFragPath = Path.Combine(shaderPath, "Grid.frag");
                 if (File.Exists(gridVertPath) && File.Exists(gridFragPath))
@@ -203,6 +232,100 @@ namespace VirtualPathCore.Services
             BuildSectionPlaneMesh();
 
             _isInitialized = true;
+        }
+
+        private unsafe void CreateShadowMap()
+        {
+            if (shadowPipeline == null) return;
+            GL gl = renderer.GetContext();
+            _shadowTexture = gl.GenTexture();
+            gl.BindTexture(GLEnum.Texture2D, _shadowTexture);
+            gl.TexImage2D(GLEnum.Texture2D, 0, (int)GLEnum.Rgba8, ShadowMapSize, ShadowMapSize, 0,
+                GLEnum.Rgba, GLEnum.UnsignedByte, null);
+            gl.TexParameter(GLEnum.Texture2D, GLEnum.TextureMinFilter, (int)GLEnum.Nearest);
+            gl.TexParameter(GLEnum.Texture2D, GLEnum.TextureMagFilter, (int)GLEnum.Nearest);
+            gl.TexParameter(GLEnum.Texture2D, GLEnum.TextureWrapS, (int)GLEnum.ClampToEdge);
+            gl.TexParameter(GLEnum.Texture2D, GLEnum.TextureWrapT, (int)GLEnum.ClampToEdge);
+            gl.BindTexture(GLEnum.Texture2D, 0);
+
+            _shadowDepthRbo = gl.GenRenderbuffer();
+            gl.BindRenderbuffer(GLEnum.Renderbuffer, _shadowDepthRbo);
+            gl.RenderbufferStorage(GLEnum.Renderbuffer, GLEnum.DepthComponent24, ShadowMapSize, ShadowMapSize);
+            gl.BindRenderbuffer(GLEnum.Renderbuffer, 0);
+
+            _shadowFbo = gl.GenFramebuffer();
+            gl.BindFramebuffer(GLEnum.Framebuffer, _shadowFbo);
+            gl.FramebufferTexture2D(GLEnum.Framebuffer, GLEnum.ColorAttachment0, GLEnum.Texture2D, _shadowTexture, 0);
+            gl.FramebufferRenderbuffer(GLEnum.Framebuffer, GLEnum.DepthAttachment, GLEnum.Renderbuffer, _shadowDepthRbo);
+            _shadowMapReady = gl.CheckFramebufferStatus(GLEnum.Framebuffer) == GLEnum.FramebufferComplete;
+            gl.BindFramebuffer(GLEnum.Framebuffer, 0);
+
+            if (!_shadowMapReady)
+                DestroyShadowMap(gl);
+        }
+
+        private void DestroyShadowMap(GL gl)
+        {
+            if (_shadowFbo != 0) { gl.DeleteFramebuffer(_shadowFbo); _shadowFbo = 0; }
+            if (_shadowTexture != 0) { gl.DeleteTexture(_shadowTexture); _shadowTexture = 0; }
+            if (_shadowDepthRbo != 0) { gl.DeleteRenderbuffer(_shadowDepthRbo); _shadowDepthRbo = 0; }
+            _shadowMapReady = false;
+            _shadowsAvailable = false;
+        }
+
+        private unsafe void RenderShadowMap(IReadOnlyList<SceneObject> sceneObjects, GL gl)
+        {
+            _shadowsAvailable = false;
+            var directional = sceneService.Scene.Lighting.DirectionalLight;
+            bool castShadows = directional is not { Enabled: true } || directional.CastShadows;
+            if (!castShadows || !_shadowMapReady || shadowPipeline == null || sceneObjects.Count == 0)
+                return;
+
+            var bounds = ShadowMapMath.ComputeBounds(sceneObjects);
+            if (bounds == null)
+                return;
+
+            var lightDir = directional is { Enabled: true } ? directional.Direction : FallbackLightDirection;
+            _shadowStrength = directional is { Enabled: true } ? Math.Clamp(directional.ShadowStrength, 0f, 1f) : 0.88f;
+            _lightViewProj = ShadowMapMath.BuildLightViewProjection(bounds.Value, lightDir, out _);
+
+            int previousFbo = 0;
+            gl.GetInteger((GLEnum)0x8CA6, &previousFbo);
+
+            gl.BindFramebuffer(GLEnum.Framebuffer, _shadowFbo);
+            gl.Viewport(0, 0, ShadowMapSize, ShadowMapSize);
+            gl.Disable(GLEnum.ScissorTest);
+            gl.Disable(GLEnum.Blend);
+            gl.Enable(GLEnum.DepthTest);
+            gl.DepthMask(true);
+            gl.ColorMask(true, true, true, true);
+            gl.Disable(GLEnum.CullFace);
+            // White clears to a packed depth >= 1.0, which the shader treats as fully lit.
+            gl.ClearColor(1f, 1f, 1f, 1f);
+            gl.Clear((uint)(GLEnum.ColorBufferBit | GLEnum.DepthBufferBit));
+
+            shadowPipeline.Bind();
+            if (_batchPlan != null && _batchPlan.Batches.Count > 0)
+            {
+                shadowPipeline.SetUniform("ObjectToClip", _lightViewProj);
+                int batchCount = Math.Min(_batchPlan.Batches.Count, _batchMeshes.Count);
+                for (int i = 0; i < batchCount; i++)
+                {
+                    _batchMeshes[i].Draw();
+                    _frameDrawCalls++;
+                }
+            }
+            foreach (var obj in _batchPlan?.Unbatched ?? sceneObjects)
+            {
+                if (!obj.Active || obj.Mesh == null) continue;
+                shadowPipeline.SetUniform("ObjectToClip", obj.Transform.WorldMatrix * _lightViewProj);
+                obj.Mesh.Draw();
+                _frameDrawCalls++;
+            }
+            shadowPipeline.Unbind();
+
+            gl.BindFramebuffer(GLEnum.Framebuffer, (uint)previousFbo);
+            _shadowsAvailable = true;
         }
 
         private Mesh? _originMarkerMesh;
@@ -767,6 +890,7 @@ namespace VirtualPathCore.Services
             }
 
             EnsureBatches(sceneObjects);
+            RenderShadowMap(sceneObjects, gl);
 
             int w = SurfaceWidth;
             int h = SurfaceHeight;
@@ -857,6 +981,18 @@ namespace VirtualPathCore.Services
             for (int i = 0; i < indices.Length; i++)
                 indices[i] = (uint)i;
             _measureMesh = CreateSimpleMesh(vertices.ToArray(), indices, _gizmoAttribCache);
+        }
+
+        private void ApplyMaterialValues(Vector4D<float> albedo, float metallic, float roughness,
+            Vector3D<float> emissive, float emissiveIntensity, SurfaceDetail detail, float detailScale)
+        {
+            pbrPipeline.SetUniform("Albedo", albedo);
+            pbrPipeline.SetUniform("Metallic", metallic);
+            pbrPipeline.SetUniform("Roughness", roughness);
+            pbrPipeline.SetUniform("Emissive", emissive);
+            pbrPipeline.SetUniform("EmissiveIntensity", emissiveIntensity);
+            pbrPipeline.SetUniform("Detail", (int)detail);
+            pbrPipeline.SetUniform("DetailScale", detailScale);
         }
 
         private void DrawMeasurementOverlay(Camera cam, GL gl)
@@ -1040,32 +1176,6 @@ namespace VirtualPathCore.Services
                 gl.Disable(GLEnum.Blend);
             }
 
-            // Reference marker at origin
-            if (_originMarkerMesh != null)
-            {
-                var originMat = Matrix4X4.CreateScale(0.05f, 0.05f, 0.05f);
-                pbrPipeline.Bind();
-                pbrPipeline.SetUniform("Model", originMat);
-                pbrPipeline.SetUniform("ObjectToWorld", originMat);
-                pbrPipeline.SetUniform("WorldToObject", originMat.Invert());
-                pbrPipeline.SetUniform("ObjectToClip", originMat * cam.View * cam.Projection);
-                pbrPipeline.SetUniform("Albedo", new Vector4D<float>(0.3f, 0.3f, 0.3f, 1.0f));
-                pbrPipeline.SetUniform("Metallic", 0f);
-                pbrPipeline.SetUniform("Roughness", 1f);
-                pbrPipeline.SetUniform("HasAlbedoMap", 0);
-                pbrPipeline.SetUniform("HasNormalMap", 0);
-                pbrPipeline.SetUniform("CameraPos", cam.Position);
-                pbrPipeline.SetUniform("AmbientIntensity", 0.3f);
-                pbrPipeline.SetUniform("Light0Dir", Vector3D.Normalize(new Vector3D<float>(0.5f, -0.8f, 0.6f)));
-                pbrPipeline.SetUniform("Light0Color", Vector3D<float>.One);
-                pbrPipeline.SetUniform("Light0Intensity", 1.2f);
-                pbrPipeline.SetUniform("PointLightCount", 0);
-                pbrPipeline.SetUniform("ClipEnabled", 0);
-                _originMarkerMesh.Draw();
-                _frameDrawCalls++;
-                pbrPipeline.Unbind();
-            }
-
             // 背面剔除：MeshFactory 生成的三角形绕序是朝外的，可以正常剔除背面。
             //
             // 实测依据（MinimalRenderProgram，清屏后逐像素比对，并读回 GL 状态）：
@@ -1099,9 +1209,9 @@ namespace VirtualPathCore.Services
             }
             else
             {
-                pbrPipeline.SetUniform("Light0Dir", Vector3D.Normalize(new Vector3D<float>(0.5f, -0.8f, 0.6f)));
-                pbrPipeline.SetUniform("Light0Color", new Vector3D<float>(1.0f, 0.95f, 0.9f));
-                pbrPipeline.SetUniform("Light0Intensity", 1.2f);
+                pbrPipeline.SetUniform("Light0Dir", Vector3D.Normalize(FallbackLightDirection));
+                pbrPipeline.SetUniform("Light0Color", new Vector3D<float>(1.0f, 0.90f, 0.78f));
+                pbrPipeline.SetUniform("Light0Intensity", 3.4f);
             }
 
             var pointLights = lighting.PointLights.Where(l => l.Enabled).Take(4).ToList();
@@ -1115,7 +1225,36 @@ namespace VirtualPathCore.Services
             }
 
             pbrPipeline.SetUniform("CameraPos", cam.Position);
-            pbrPipeline.SetUniform("AmbientIntensity", Math.Clamp(lighting.Ambient.Intensity * 0.3f, 0f, 1f));
+            pbrPipeline.SetUniform("AmbientIntensity", Math.Clamp(lighting.Ambient.Intensity, 0f, 4f));
+            pbrPipeline.SetUniform("Exposure", 1.0f);
+
+            // Directional shadow map: bind on texture unit 2 (unit 0/1 are albedo/normal maps).
+            pbrPipeline.SetUniform("ShadowEnabled", _shadowsAvailable ? 1 : 0);
+            pbrPipeline.SetUniform("ShadowStrength", _shadowStrength);
+            pbrPipeline.SetUniform("ShadowTexelSize", 1f / ShadowMapSize);
+            pbrPipeline.SetUniform("LightViewProj", _lightViewProj);
+            if (_shadowMapReady)
+            {
+                gl.ActiveTexture(GLEnum.Texture2);
+                gl.BindTexture(GLEnum.Texture2D, _shadowTexture);
+                pbrPipeline.SetUniform("ShadowMap", 2);
+            }
+
+            // Reference marker at origin, lit by the same pipeline.
+            if (_originMarkerMesh != null)
+            {
+                var originMat = Matrix4X4.CreateScale(0.05f, 0.05f, 0.05f);
+                pbrPipeline.SetUniform("Model", originMat);
+                pbrPipeline.SetUniform("ObjectToWorld", originMat);
+                pbrPipeline.SetUniform("WorldToObject", originMat.Invert());
+                pbrPipeline.SetUniform("ObjectToClip", originMat * cam.View * cam.Projection);
+                ApplyMaterialValues(new Vector4D<float>(0.3f, 0.3f, 0.3f, 1f), 0f, 0.9f,
+                    Vector3D<float>.Zero, 0f, SurfaceDetail.None, 1f);
+                pbrPipeline.SetUniform("HasAlbedoMap", 0);
+                pbrPipeline.SetUniform("HasNormalMap", 0);
+                _originMarkerMesh.Draw();
+                _frameDrawCalls++;
+            }
 
             // Static same-material geometry is merged into world-space batches: one draw call per batch.
             if (_batchPlan != null && _batchPlan.Batches.Count > 0)
@@ -1136,6 +1275,10 @@ namespace VirtualPathCore.Services
                     pbrPipeline.SetUniform("Albedo", batch.Material.Albedo);
                     pbrPipeline.SetUniform("Metallic", batch.Material.Metallic);
                     pbrPipeline.SetUniform("Roughness", batch.Material.Roughness);
+                    pbrPipeline.SetUniform("Emissive", batch.Material.Emissive);
+                    pbrPipeline.SetUniform("EmissiveIntensity", batch.Material.EmissiveIntensity);
+                    pbrPipeline.SetUniform("Detail", (int)batch.Material.Detail);
+                    pbrPipeline.SetUniform("DetailScale", batch.Material.DetailScale);
                     _batchMeshes[i].Draw();
                     _frameDrawCalls++;
                 }
@@ -1167,13 +1310,14 @@ namespace VirtualPathCore.Services
                 pbrPipeline.SetUniform("WorldToObject", normalMatrix);
 
                 var material = obj.Material;
-                Vector4D<float> albedo = material?.Albedo ?? new Vector4D<float>(1.0f, 0.5f, 0.2f, 1.0f);
-                float metallic = material?.Metallic ?? 0.1f;
-                float roughness = material?.Roughness ?? 0.5f;
-
-                pbrPipeline.SetUniform("Albedo", albedo);
-                pbrPipeline.SetUniform("Metallic", metallic);
-                pbrPipeline.SetUniform("Roughness", roughness);
+                ApplyMaterialValues(
+                    material?.Albedo ?? new Vector4D<float>(1.0f, 0.5f, 0.2f, 1.0f),
+                    material?.Metallic ?? 0.1f,
+                    material?.Roughness ?? 0.5f,
+                    material?.Emissive ?? Vector3D<float>.Zero,
+                    material?.EmissiveIntensity ?? 0f,
+                    material?.Detail ?? SurfaceDetail.None,
+                    material?.DetailScale ?? 1f);
 
                 var albedoTexture = LoadTexture(material?.AlbedoMapPath);
                 var normalTexture = LoadTexture(material?.NormalMapPath);
@@ -1252,6 +1396,9 @@ namespace VirtualPathCore.Services
             pbrPipeline?.Dispose();
             gridPipeline?.Dispose();
             gizmoPipeline?.Dispose();
+            shadowPipeline?.Dispose();
+            shadowPipeline = null;
+            DestroyShadowMap(renderer.GetContext());
 
             gridMesh?.Dispose();
             _axisMesh?.Dispose();

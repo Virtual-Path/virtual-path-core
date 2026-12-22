@@ -21,6 +21,12 @@ public class Material : IDisposable
 
     public float EmissiveIntensity { get; set; } = 0.0f;
 
+    /// <summary>Procedural micro-surface style evaluated in the PBR fragment shader.</summary>
+    public SurfaceDetail Detail { get; set; } = SurfaceDetail.None;
+
+    /// <summary>World-space tiling multiplier for <see cref="Detail"/> (1 = metres).</summary>
+    public float DetailScale { get; set; } = 1.0f;
+
     public bool Wireframe { get; set; } = false;
 
     public bool CullFace { get; set; } = true;
@@ -71,6 +77,8 @@ public class Material : IDisposable
             Roughness = Roughness,
             Emissive = Emissive,
             EmissiveIntensity = EmissiveIntensity,
+            Detail = Detail,
+            DetailScale = DetailScale,
             Wireframe = Wireframe,
             CullFace = CullFace,
             DepthTest = DepthTest,
@@ -132,4 +140,22 @@ public enum BlendMode
     Masked,
     Transparent,
     Additive
+}
+
+/// <summary>
+/// Procedural surface detail kinds evaluated in world space by the PBR shader.
+/// Kept numeric so project files and batch keys stay serialization-friendly.
+/// </summary>
+public enum SurfaceDetail
+{
+    None = 0,
+    BrushedMetal = 1,
+    PaintedMetal = 2,
+    Concrete = 3,
+    Cardboard = 4,
+    Wood = 5,
+    Rubber = 6,
+    Screen = 7,
+    EpoxyFloor = 8,
+    WindowGlass = 9
 }

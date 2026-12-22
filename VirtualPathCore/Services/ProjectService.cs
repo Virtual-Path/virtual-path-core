@@ -27,7 +27,8 @@ public static class ProjectService
     public static void Save(string path, IReadOnlyList<SceneObjectViewModel> roots,
         AnimationService? animation = null, string? name = null,
         IReadOnlyList<ProjectMeasurementData>? measurements = null,
-        GraphDocument? sceneGraph = null, GraphDocument? logicGraph = null)
+        GraphDocument? sceneGraph = null, GraphDocument? logicGraph = null,
+        LightingData? lighting = null)
     {
         var directory = Path.GetDirectoryName(path);
         if (!string.IsNullOrEmpty(directory))
@@ -79,8 +80,53 @@ public static class ProjectService
 
         data.SceneGraph = sceneGraph?.Clone();
         data.LogicGraph = logicGraph?.Clone();
+        data.Lighting = lighting == null ? null : ToData(lighting);
 
         File.WriteAllText(path, JsonSerializer.Serialize(data, JsonOptions));
+    }
+
+    /// <summary>Load the optional scene lighting rig saved in a project file.</summary>
+    public static LightingData? LoadSceneLighting(string path)
+    {
+        if (!File.Exists(path)) return null;
+        try
+        {
+            var data = JsonSerializer.Deserialize<ProjectData>(File.ReadAllText(path));
+            return FromData(data?.Lighting);
+        }
+        catch
+        {
+            return null;
+        }
+    }
+
+    private static ProjectLightingData ToData(LightingData lighting) => new()
+    {
+        AmbientIntensity = lighting.Ambient.Intensity,
+        AmbientColor = new[] { lighting.Ambient.Color.X, lighting.Ambient.Color.Y, lighting.Ambient.Color.Z },
+        DirectionalLight = ToData(lighting.DirectionalLight),
+        PointLights = lighting.PointLights.Select(ToData).Where(l => l != null).Select(l => l!).ToList(),
+        SpotLights = lighting.SpotLights.Select(ToData).Where(l => l != null).Select(l => l!).ToList()
+    };
+
+    private static LightingData? FromData(ProjectLightingData? data)
+    {
+        if (data == null) return null;
+        var lighting = new LightingData();
+        lighting.Ambient.Intensity = data.AmbientIntensity;
+        lighting.Ambient.Color = ToVector3(data.AmbientColor, lighting.Ambient.Color);
+        lighting.DirectionalLight = FromData(data.DirectionalLight) as DirectionalLight;
+        foreach (var point in data.PointLights ?? new List<ProjectLightData>())
+        {
+            if (FromData(point) is PointLight light)
+                lighting.PointLights.Add(light);
+        }
+        foreach (var spot in data.SpotLights ?? new List<ProjectLightData>())
+        {
+            if (FromData(spot) is SpotLight light)
+                lighting.SpotLights.Add(light);
+        }
+        return lighting;
     }
 
     public static List<SceneObjectViewModel> Load(string path)
@@ -272,6 +318,8 @@ public static class ProjectService
         Roughness = material.Roughness,
         Emissive = new[] { material.Emissive.X, material.Emissive.Y, material.Emissive.Z },
         EmissiveIntensity = material.EmissiveIntensity,
+        Detail = (int)material.Detail,
+        DetailScale = material.DetailScale,
         AlbedoMapPath = material.AlbedoMapPath,
         NormalMapPath = material.NormalMapPath
     };
@@ -296,6 +344,8 @@ public static class ProjectService
                 Get(data.Emissive ?? Array.Empty<float>(), 1),
                 Get(data.Emissive ?? Array.Empty<float>(), 2)),
             EmissiveIntensity = data.EmissiveIntensity,
+            Detail = (SurfaceDetail)Math.Clamp(data.Detail, 0, (int)SurfaceDetail.WindowGlass),
+            DetailScale = data.DetailScale > 0.001f ? data.DetailScale : 1f,
             AlbedoMapPath = data.AlbedoMapPath,
             NormalMapPath = data.NormalMapPath
         };
@@ -325,6 +375,8 @@ public static class ProjectService
         {
             case DirectionalLight directional:
                 data.Direction = new[] { directional.Direction.X, directional.Direction.Y, directional.Direction.Z };
+                data.CastShadows = directional.CastShadows;
+                data.ShadowStrength = directional.ShadowStrength;
                 break;
             case PointLight point:
                 data.Position = new[] { point.Position.X, point.Position.Y, point.Position.Z };
@@ -332,6 +384,7 @@ public static class ProjectService
                 data.Linear = point.Linear;
                 data.Quadratic = point.Quadratic;
                 data.Distance = point.Distance;
+                data.CastShadows = point.CastShadows;
                 break;
             case SpotLight spot:
                 data.Position = new[] { spot.Position.X, spot.Position.Y, spot.Position.Z };
@@ -341,6 +394,7 @@ public static class ProjectService
                 data.Quadratic = spot.Quadratic;
                 data.CutOff = spot.CutOff;
                 data.OuterCutOff = spot.OuterCutOff;
+                data.CastShadows = spot.CastShadows;
                 break;
         }
 
@@ -368,6 +422,8 @@ public static class ProjectService
         {
             case DirectionalLight directional:
                 directional.Direction = ToVector3(data.Direction, -Vector3D<float>.UnitY);
+                directional.CastShadows = data.CastShadows;
+                directional.ShadowStrength = data.ShadowStrength;
                 break;
             case PointLight point:
                 point.Position = ToVector3(data.Position, Vector3D<float>.Zero);
@@ -375,6 +431,7 @@ public static class ProjectService
                 point.Linear = data.Linear;
                 point.Quadratic = data.Quadratic;
                 point.Distance = data.Distance;
+                point.CastShadows = data.CastShadows;
                 break;
             case SpotLight spot:
                 spot.Position = ToVector3(data.Position, Vector3D<float>.Zero);
@@ -384,6 +441,7 @@ public static class ProjectService
                 spot.Quadratic = data.Quadratic;
                 spot.CutOff = data.CutOff;
                 spot.OuterCutOff = data.OuterCutOff;
+                spot.CastShadows = data.CastShadows;
                 break;
         }
 

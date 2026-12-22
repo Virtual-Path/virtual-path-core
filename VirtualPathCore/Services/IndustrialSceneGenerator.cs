@@ -32,51 +32,54 @@ public static partial class IndustrialSceneGenerator
 {
     // ---------- material palette ----------
 
-    private readonly record struct Mat(float R, float G, float B, float Metallic, float Roughness);
+    private readonly record struct Mat(float R, float G, float B, float Metallic, float Roughness,
+        SurfaceDetail Detail = SurfaceDetail.None, float DetailScale = 1f, float EmissiveIntensity = 0f);
 
-    private static readonly Mat FloorEpoxy = new(0.27f, 0.29f, 0.32f, 0.04f, 0.74f);
-    private static readonly Mat FloorLine = new(0.94f, 0.72f, 0.10f, 0.02f, 0.62f);
-    private static readonly Mat HazardDark = new(0.11f, 0.11f, 0.12f, 0.02f, 0.72f);
-    private static readonly Mat SteelLight = new(0.62f, 0.65f, 0.68f, 0.40f, 0.34f);
-    private static readonly Mat SteelPolished = new(0.58f, 0.61f, 0.64f, 0.46f, 0.22f);
-    private static readonly Mat PlateSteel = new(0.55f, 0.58f, 0.62f, 0.40f, 0.34f);
-    private static readonly Mat SteelMid = new(0.48f, 0.51f, 0.55f, 0.42f, 0.40f);
-    private static readonly Mat SteelDark = new(0.24f, 0.26f, 0.29f, 0.34f, 0.46f);
-    private static readonly Mat Aluminum = new(0.76f, 0.79f, 0.82f, 0.50f, 0.27f);
-    private static readonly Mat Anodized = new(0.30f, 0.33f, 0.38f, 0.44f, 0.34f);
-    private static readonly Mat MachineBlue = new(0.15f, 0.36f, 0.66f, 0.18f, 0.38f);
-    private static readonly Mat MachineGrey = new(0.43f, 0.46f, 0.50f, 0.26f, 0.45f);
-    private static readonly Mat SafetyYellow = new(0.95f, 0.73f, 0.10f, 0.08f, 0.44f);
-    private static readonly Mat SafetyOrange = new(0.93f, 0.38f, 0.06f, 0.12f, 0.40f);
-    private static readonly Mat Rubber = new(0.11f, 0.11f, 0.12f, 0.02f, 0.82f);
-    private static readonly Mat Belt = new(0.14f, 0.14f, 0.15f, 0.03f, 0.72f);
-    private static readonly Mat Brass = new(0.84f, 0.65f, 0.26f, 0.62f, 0.29f);
-    private static readonly Mat Copper = new(0.82f, 0.45f, 0.24f, 0.62f, 0.32f);
-    private static readonly Mat Red = new(0.82f, 0.17f, 0.13f, 0.10f, 0.42f);
-    private static readonly Mat RedDark = new(0.52f, 0.12f, 0.10f, 0.10f, 0.50f);
-    private static readonly Mat Green = new(0.16f, 0.66f, 0.30f, 0.10f, 0.42f);
-    private static readonly Mat Blue = new(0.17f, 0.44f, 0.84f, 0.12f, 0.38f);
-    private static readonly Mat BlueAnodized = new(0.16f, 0.40f, 0.80f, 0.40f, 0.32f);
-    private static readonly Mat White = new(0.90f, 0.91f, 0.92f, 0.02f, 0.55f);
-    private static readonly Mat LabelWhite = new(0.93f, 0.93f, 0.90f, 0.0f, 0.70f);
-    private static readonly Mat PanelGrey = new(0.70f, 0.72f, 0.75f, 0.10f, 0.50f);
-    private static readonly Mat CartonBrown = new(0.74f, 0.56f, 0.34f, 0.0f, 0.88f);
-    private static readonly Mat CartonBlue = new(0.28f, 0.50f, 0.78f, 0.0f, 0.82f);
-    private static readonly Mat CartonWhite = new(0.84f, 0.82f, 0.78f, 0.0f, 0.85f);
-    private static readonly Mat CartonDamaged = new(0.78f, 0.25f, 0.20f, 0.0f, 0.84f);
-    private static readonly Mat Tape = new(0.84f, 0.70f, 0.46f, 0.04f, 0.42f);
-    private static readonly Mat Wood = new(0.66f, 0.50f, 0.31f, 0.0f, 0.86f);
-    private static readonly Mat Granite = new(0.17f, 0.18f, 0.20f, 0.12f, 0.36f);
-    private static readonly Mat WallGrey = new(0.42f, 0.44f, 0.47f, 0.05f, 0.75f);
-    private static readonly Mat WallBlue = new(0.24f, 0.31f, 0.40f, 0.08f, 0.68f);
-    private static readonly Mat GlassDark = new(0.10f, 0.16f, 0.24f, 0.35f, 0.12f);
-    private static readonly Mat BlackScreen = new(0.06f, 0.09f, 0.13f, 0.16f, 0.12f);
-    private static readonly Mat LampLit = new(1.0f, 0.96f, 0.82f, 0.0f, 0.25f);
-    private static readonly Mat BeaconRed = new(0.96f, 0.18f, 0.12f, 0.0f, 0.25f);
-    private static readonly Mat BeaconAmber = new(0.98f, 0.65f, 0.10f, 0.0f, 0.25f);
-    private static readonly Mat BeaconGreen = new(0.20f, 0.85f, 0.35f, 0.0f, 0.25f);
-    private static readonly Mat ScratchDark = new(0.12f, 0.12f, 0.14f, 0.20f, 0.50f);
-    private static readonly Mat StainBrown = new(0.30f, 0.21f, 0.13f, 0.05f, 0.85f);
+    // Albedo values are sRGB; the PBR shader linearises them, lights with GGX and
+    // tone-maps with ACES. Metallic / roughness follow a metallic-roughness workflow.
+    private static readonly Mat FloorEpoxy = new(0.19f, 0.21f, 0.24f, 0.02f, 0.44f, SurfaceDetail.EpoxyFloor, 1f);
+    private static readonly Mat FloorLine = new(0.95f, 0.72f, 0.10f, 0.02f, 0.50f, SurfaceDetail.PaintedMetal, 1.6f);
+    private static readonly Mat HazardDark = new(0.12f, 0.12f, 0.13f, 0.02f, 0.68f, SurfaceDetail.PaintedMetal, 1.5f);
+    private static readonly Mat SteelLight = new(0.72f, 0.75f, 0.78f, 0.94f, 0.24f, SurfaceDetail.BrushedMetal, 2.4f);
+    private static readonly Mat SteelPolished = new(0.76f, 0.78f, 0.81f, 0.98f, 0.14f, SurfaceDetail.BrushedMetal, 3.2f);
+    private static readonly Mat PlateSteel = new(0.64f, 0.67f, 0.70f, 0.92f, 0.28f, SurfaceDetail.BrushedMetal, 2.0f);
+    private static readonly Mat SteelMid = new(0.58f, 0.61f, 0.65f, 0.90f, 0.32f, SurfaceDetail.BrushedMetal, 2.2f);
+    private static readonly Mat SteelDark = new(0.30f, 0.32f, 0.36f, 0.86f, 0.36f, SurfaceDetail.BrushedMetal, 2.0f);
+    private static readonly Mat Aluminum = new(0.86f, 0.88f, 0.90f, 0.96f, 0.20f, SurfaceDetail.BrushedMetal, 3.0f);
+    private static readonly Mat Anodized = new(0.34f, 0.38f, 0.44f, 0.88f, 0.28f, SurfaceDetail.BrushedMetal, 2.5f);
+    private static readonly Mat MachineBlue = new(0.10f, 0.28f, 0.54f, 0.04f, 0.34f, SurfaceDetail.PaintedMetal, 1.4f);
+    private static readonly Mat MachineGrey = new(0.46f, 0.49f, 0.53f, 0.05f, 0.40f, SurfaceDetail.PaintedMetal, 1.4f);
+    private static readonly Mat SafetyYellow = new(0.93f, 0.69f, 0.08f, 0.02f, 0.36f, SurfaceDetail.PaintedMetal, 1.6f);
+    private static readonly Mat SafetyOrange = new(0.91f, 0.34f, 0.05f, 0.02f, 0.34f, SurfaceDetail.PaintedMetal, 1.6f);
+    private static readonly Mat Rubber = new(0.10f, 0.10f, 0.11f, 0.0f, 0.78f, SurfaceDetail.Rubber, 3.0f);
+    private static readonly Mat Belt = new(0.11f, 0.11f, 0.12f, 0.0f, 0.62f, SurfaceDetail.Rubber, 2.2f);
+    private static readonly Mat Brass = new(0.90f, 0.68f, 0.26f, 0.96f, 0.22f, SurfaceDetail.BrushedMetal, 3.0f);
+    private static readonly Mat Copper = new(0.90f, 0.48f, 0.26f, 0.96f, 0.26f, SurfaceDetail.BrushedMetal, 3.0f);
+    private static readonly Mat Red = new(0.74f, 0.11f, 0.09f, 0.03f, 0.36f, SurfaceDetail.PaintedMetal, 1.5f);
+    private static readonly Mat RedDark = new(0.46f, 0.09f, 0.07f, 0.03f, 0.44f, SurfaceDetail.PaintedMetal, 1.5f);
+    private static readonly Mat Green = new(0.10f, 0.52f, 0.22f, 0.03f, 0.36f, SurfaceDetail.PaintedMetal, 1.5f);
+    private static readonly Mat Blue = new(0.10f, 0.35f, 0.72f, 0.03f, 0.34f, SurfaceDetail.PaintedMetal, 1.5f);
+    private static readonly Mat BlueAnodized = new(0.14f, 0.38f, 0.82f, 0.86f, 0.28f, SurfaceDetail.BrushedMetal, 2.4f);
+    private static readonly Mat White = new(0.90f, 0.91f, 0.92f, 0.02f, 0.48f, SurfaceDetail.PaintedMetal, 1.4f);
+    private static readonly Mat LabelWhite = new(0.93f, 0.93f, 0.90f, 0.0f, 0.72f, SurfaceDetail.Cardboard, 2.5f);
+    private static readonly Mat PanelGrey = new(0.70f, 0.72f, 0.75f, 0.04f, 0.42f, SurfaceDetail.PaintedMetal, 1.2f);
+    private static readonly Mat CartonBrown = new(0.68f, 0.51f, 0.33f, 0.0f, 0.88f, SurfaceDetail.Cardboard, 2.0f);
+    private static readonly Mat CartonBlue = new(0.24f, 0.44f, 0.70f, 0.0f, 0.84f, SurfaceDetail.Cardboard, 2.0f);
+    private static readonly Mat CartonWhite = new(0.82f, 0.80f, 0.76f, 0.0f, 0.86f, SurfaceDetail.Cardboard, 2.0f);
+    private static readonly Mat CartonDamaged = new(0.74f, 0.23f, 0.18f, 0.0f, 0.86f, SurfaceDetail.Cardboard, 2.0f);
+    private static readonly Mat Tape = new(0.84f, 0.70f, 0.45f, 0.02f, 0.30f, SurfaceDetail.PaintedMetal, 2.5f);
+    private static readonly Mat Wood = new(0.62f, 0.45f, 0.27f, 0.0f, 0.82f, SurfaceDetail.Wood, 1.8f);
+    private static readonly Mat Granite = new(0.15f, 0.16f, 0.18f, 0.04f, 0.26f, SurfaceDetail.Concrete, 1.2f);
+    private static readonly Mat WallGrey = new(0.40f, 0.42f, 0.45f, 0.02f, 0.84f, SurfaceDetail.Concrete, 0.7f);
+    private static readonly Mat WallBlue = new(0.20f, 0.27f, 0.36f, 0.03f, 0.62f, SurfaceDetail.PaintedMetal, 1.0f);
+    private static readonly Mat GlassDark = new(0.10f, 0.17f, 0.28f, 0.20f, 0.06f, SurfaceDetail.WindowGlass, 1f, 1.4f);
+    private static readonly Mat BlackScreen = new(0.05f, 0.08f, 0.12f, 0.20f, 0.10f, SurfaceDetail.Screen, 1f, 0.55f);
+    private static readonly Mat LampLit = new(1.0f, 0.94f, 0.78f, 0.0f, 0.30f, SurfaceDetail.None, 1f, 3.2f);
+    private static readonly Mat BeaconRed = new(1.0f, 0.08f, 0.04f, 0.0f, 0.25f, SurfaceDetail.None, 1f, 1.9f);
+    private static readonly Mat BeaconAmber = new(1.0f, 0.52f, 0.03f, 0.0f, 0.25f, SurfaceDetail.None, 1f, 1.9f);
+    private static readonly Mat BeaconGreen = new(0.08f, 0.85f, 0.20f, 0.0f, 0.25f, SurfaceDetail.None, 1f, 1.7f);
+    private static readonly Mat ScratchDark = new(0.10f, 0.10f, 0.12f, 0.15f, 0.48f, SurfaceDetail.PaintedMetal, 1.5f);
+    private static readonly Mat StainBrown = new(0.28f, 0.19f, 0.11f, 0.0f, 0.82f, SurfaceDetail.Concrete, 1.0f);
 
     // ---------- public API ----------
 
@@ -119,6 +122,67 @@ public static partial class IndustrialSceneGenerator
                 BuildSurfaceDefect(scene, options, rng);
                 break;
         }
+        ApplyLighting(scene, options.SceneType);
+    }
+
+    /// <summary>
+    /// Studio-style factory lighting rig for generated scenes: a warm shadow-casting key
+    /// light plus two overhead fill lights (cool and warm) scaled to the stage bounds.
+    /// Stored on the scene lighting data rather than as scene objects so the object list
+    /// and scene statistics stay mesh-only.
+    /// </summary>
+    private static void ApplyLighting(SceneService scene, IndustrialSceneType type)
+    {
+        bool closeUp = type is IndustrialSceneType.BinPicking or IndustrialSceneType.Assembly
+            or IndustrialSceneType.Measurement or IndustrialSceneType.SurfaceDefect;
+        var lighting = scene.Scene.Lighting;
+        lighting.Ambient.Intensity = closeUp ? 0.58f : 0.42f;
+        lighting.Ambient.Color = new Vector3D<float>(0.5f, 0.55f, 0.65f);
+        lighting.DirectionalLight = new DirectionalLight
+        {
+            Name = "Factory Key",
+            Enabled = true,
+            Direction = closeUp
+                ? Vector3D.Normalize(new Vector3D<float>(0.58f, -0.62f, -0.42f))
+                : ShadowMapMath.DefaultDirection,
+            Color = new Vector3D<float>(1.0f, 0.88f, 0.72f),
+            Intensity = closeUp ? 4.0f : 4.4f,
+            CastShadows = true,
+            ShadowStrength = closeUp ? 0.88f : 0.96f
+        };
+
+        lighting.PointLights.Clear();
+        lighting.SpotLights.Clear();
+        var bounds = ShadowMapMath.ComputeBounds(scene.Scene.Objects);
+        Vector3D<float> center = bounds is { } b ? (b.Min + b.Max) * 0.5f : new Vector3D<float>(0f, 1f, 0f);
+        Vector3D<float> size = bounds is { } b2 ? b2.Max - b2.Min : new Vector3D<float>(8f, 3f, 6f);
+        float span = Math.Clamp(MathF.Max(size.X, size.Z), 2.5f, 10f);
+        float side = span * (closeUp ? 0.34f : 0.30f);
+        float frontZ = center.Z - span * (closeUp ? 0.24f : 0.16f);
+        float height = center.Y + MathF.Min(size.Y * 0.35f, 1.2f) + 0.5f;
+
+        lighting.PointLights.Add(new PointLight
+        {
+            Name = "Front Fill Cool",
+            Position = new Vector3D<float>(center.X - side, height, frontZ),
+            Color = new Vector3D<float>(0.72f, 0.84f, 1.0f),
+            Intensity = closeUp ? 3.2f : 2.2f,
+            Constant = 1f,
+            Linear = 0.09f,
+            Quadratic = 0.032f,
+            Distance = 30f
+        });
+        lighting.PointLights.Add(new PointLight
+        {
+            Name = "Front Fill Warm",
+            Position = new Vector3D<float>(center.X + side, height * 0.96f, frontZ),
+            Color = new Vector3D<float>(1.0f, 0.78f, 0.56f),
+            Intensity = closeUp ? 2.5f : 1.7f,
+            Constant = 1f,
+            Linear = 0.09f,
+            Quadratic = 0.032f,
+            Distance = 30f
+        });
     }
 
     // ---------- object helpers ----------
@@ -134,7 +198,11 @@ public static partial class IndustrialSceneGenerator
             {
                 Albedo = new Vector4D<float>(mat.R, mat.G, mat.B, 1f),
                 Metallic = mat.Metallic,
-                Roughness = mat.Roughness
+                Roughness = mat.Roughness,
+                Emissive = new Vector3D<float>(mat.R, mat.G, mat.B),
+                EmissiveIntensity = mat.EmissiveIntensity,
+                Detail = mat.Detail,
+                DetailScale = mat.DetailScale
             }
         };
         obj.Transform.Position = new Vector3D<float>(x, y, z);

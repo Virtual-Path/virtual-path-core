@@ -1,5 +1,6 @@
 ﻿using System;
 using System.Diagnostics;
+using System.IO;
 using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Input;
@@ -32,6 +33,13 @@ public unsafe class Renderer : OpenGlControlBase, IGraphicsHost<GL>, IRenderSurf
     private int _sceneW, _sceneH, _sceneSamples;
     private bool _sceneDirty = true;
     private double _lastFrameTime;
+
+    // Presentation post-processing (bloom + vignette). Runs only when blitting to the
+    // window framebuffer; the scene FBO stays clean for depth / colour export.
+    private RenderPipeline? _postPipeline;
+    private uint _quadVao, _quadVbo;
+    private uint _bloomFboA, _bloomTexA, _bloomFboB, _bloomTexB;
+    private int _bloomW, _bloomH;
 
     private int _msaaSamples = 4;
 
@@ -249,6 +257,9 @@ public unsafe class Renderer : OpenGlControlBase, IGraphicsHost<GL>, IRenderSurf
         if (_sceneFbo == 0 || context == null)
             return;
 
+        if (TryRenderPostProcess(targetFb))
+            return;
+
         var gl = context;
         gl.BindFramebuffer(GLEnum.ReadFramebuffer, _sceneFbo);
         gl.BindFramebuffer(GLEnum.DrawFramebuffer, targetFb);
@@ -256,6 +267,185 @@ public unsafe class Renderer : OpenGlControlBase, IGraphicsHost<GL>, IRenderSurf
             (uint)GLEnum.ColorBufferBit, GLEnum.Nearest);
         gl.BindFramebuffer(GLEnum.ReadFramebuffer, 0);
         gl.BindFramebuffer(GLEnum.DrawFramebuffer, 0);
+    }
+
+    private unsafe void InitializePostProcessing()
+    {
+        if (context == null) return;
+        string shaderPath = Path.Combine(AppContext.BaseDirectory, "Resources", "Shaders");
+        string vertPath = Path.Combine(shaderPath, "Post.vert");
+        string fragPath = Path.Combine(shaderPath, "Post.frag");
+        if (!File.Exists(vertPath) || !File.Exists(fragPath))
+            return;
+
+        try
+        {
+            using Shader vs = new(this, ShaderType.VertexShader, File.ReadAllText(vertPath));
+            using Shader fs = new(this, ShaderType.FragmentShader, File.ReadAllText(fragPath));
+            _postPipeline = new RenderPipeline(this, vs, fs);
+        }
+        catch (Exception ex)
+        {
+            Debug.WriteLine($"[Renderer] Failed to initialise post-processing: {ex.Message}");
+            _postPipeline = null;
+            return;
+        }
+
+        var gl = context;
+        _quadVao = gl.GenVertexArray();
+        _quadVbo = gl.GenBuffer();
+        gl.BindVertexArray(_quadVao);
+        gl.BindBuffer(GLEnum.ArrayBuffer, _quadVbo);
+        float[] quad =
+        {
+            -1f, -1f, 0f, 0f,
+             1f, -1f, 1f, 0f,
+            -1f,  1f, 0f, 1f,
+             1f,  1f, 1f, 1f
+        };
+        gl.BufferData<float>(GLEnum.ArrayBuffer, (uint)(quad.Length * sizeof(float)), quad, GLEnum.StaticDraw);
+        gl.EnableVertexAttribArray(0);
+        gl.VertexAttribPointer(0, 2, GLEnum.Float, false, 16, (void*)0);
+        gl.EnableVertexAttribArray(1);
+        gl.VertexAttribPointer(1, 2, GLEnum.Float, false, 16, (void*)8);
+        gl.BindVertexArray(0);
+    }
+
+    private void DestroyPostProcessing()
+    {
+        if (context == null) return;
+        var gl = context;
+        _postPipeline?.Dispose();
+        _postPipeline = null;
+        if (_quadVbo != 0) { gl.DeleteBuffer(_quadVbo); _quadVbo = 0; }
+        if (_quadVao != 0) { gl.DeleteVertexArray(_quadVao); _quadVao = 0; }
+        DestroyBloomTargets();
+    }
+
+    private void DestroyBloomTargets()
+    {
+        if (context == null) return;
+        var gl = context;
+        if (_bloomFboA != 0) { gl.DeleteFramebuffer(_bloomFboA); _bloomFboA = 0; }
+        if (_bloomFboB != 0) { gl.DeleteFramebuffer(_bloomFboB); _bloomFboB = 0; }
+        if (_bloomTexA != 0) { gl.DeleteTexture(_bloomTexA); _bloomTexA = 0; }
+        if (_bloomTexB != 0) { gl.DeleteTexture(_bloomTexB); _bloomTexB = 0; }
+        _bloomW = 0;
+        _bloomH = 0;
+    }
+
+    private bool EnsureBloomTargets(int width, int height)
+    {
+        if (context == null || width <= 0 || height <= 0) return false;
+        if (_bloomFboA != 0 && _bloomFboB != 0 && _bloomW == width && _bloomH == height)
+            return true;
+
+        DestroyBloomTargets();
+        var gl = context;
+
+        (uint fbo, uint tex) CreateTarget()
+        {
+            uint tex = gl.GenTexture();
+            gl.BindTexture(GLEnum.Texture2D, tex);
+            gl.TexImage2D(GLEnum.Texture2D, 0, (int)GLEnum.Rgba8, (uint)width, (uint)height, 0,
+                GLEnum.Rgba, GLEnum.UnsignedByte, null);
+            gl.TexParameter(GLEnum.Texture2D, GLEnum.TextureMinFilter, (int)GLEnum.Linear);
+            gl.TexParameter(GLEnum.Texture2D, GLEnum.TextureMagFilter, (int)GLEnum.Linear);
+            gl.TexParameter(GLEnum.Texture2D, GLEnum.TextureWrapS, (int)GLEnum.ClampToEdge);
+            gl.TexParameter(GLEnum.Texture2D, GLEnum.TextureWrapT, (int)GLEnum.ClampToEdge);
+            gl.BindTexture(GLEnum.Texture2D, 0);
+
+            uint fbo = gl.GenFramebuffer();
+            gl.BindFramebuffer(GLEnum.Framebuffer, fbo);
+            gl.FramebufferTexture2D(GLEnum.Framebuffer, GLEnum.ColorAttachment0, GLEnum.Texture2D, tex, 0);
+            bool complete = gl.CheckFramebufferStatus(GLEnum.Framebuffer) == GLEnum.FramebufferComplete;
+            gl.BindFramebuffer(GLEnum.Framebuffer, 0);
+            return (fbo, complete ? tex : 0);
+        }
+
+        (_bloomFboA, _bloomTexA) = CreateTarget();
+        (_bloomFboB, _bloomTexB) = CreateTarget();
+        if (_bloomTexA == 0 || _bloomTexB == 0)
+        {
+            DestroyBloomTargets();
+            return false;
+        }
+        _bloomW = width;
+        _bloomH = height;
+        return true;
+    }
+
+    private unsafe bool TryRenderPostProcess(uint targetFb)
+    {
+        if (context == null || _postPipeline == null || _quadVao == 0 || _sceneColorTex == 0)
+            return false;
+        int bw = Math.Max(1, _sceneW / 2);
+        int bh = Math.Max(1, _sceneH / 2);
+        if (!EnsureBloomTargets(bw, bh))
+            return false;
+
+        var gl = context;
+        var pipeline = _postPipeline;
+
+        gl.Disable(GLEnum.DepthTest);
+        gl.Disable(GLEnum.CullFace);
+        gl.Disable(GLEnum.ScissorTest);
+        gl.Disable(GLEnum.Blend);
+        gl.DepthMask(false);
+        gl.ColorMask(true, true, true, true);
+        gl.BindVertexArray(_quadVao);
+        pipeline.Bind();
+        gl.Disable(GLEnum.DepthTest);
+
+        // 1. Bright-pass + downsample into bloom A.
+        gl.BindFramebuffer(GLEnum.Framebuffer, _bloomFboA);
+        gl.Viewport(0, 0, (uint)bw, (uint)bh);
+        gl.ActiveTexture(GLEnum.Texture0);
+        gl.BindTexture(GLEnum.Texture2D, _sceneColorTex);
+        pipeline.SetUniform("SceneTex", 0);
+        pipeline.SetUniform("Mode", 0);
+        pipeline.SetUniform("TexelSize", new Silk.NET.Maths.Vector2D<float>(1f / _sceneW, 1f / _sceneH));
+        gl.DrawArrays(GLEnum.TriangleStrip, 0, 4);
+
+        // 2. Horizontal blur: A -> B.
+        gl.BindFramebuffer(GLEnum.Framebuffer, _bloomFboB);
+        gl.ActiveTexture(GLEnum.Texture0);
+        gl.BindTexture(GLEnum.Texture2D, _bloomTexA);
+        pipeline.SetUniform("SceneTex", 0);
+        pipeline.SetUniform("Mode", 1);
+        pipeline.SetUniform("TexelSize", new Silk.NET.Maths.Vector2D<float>(1f / bw, 0f));
+        gl.DrawArrays(GLEnum.TriangleStrip, 0, 4);
+
+        // 3. Vertical blur: B -> A.
+        gl.BindFramebuffer(GLEnum.Framebuffer, _bloomFboA);
+        gl.ActiveTexture(GLEnum.Texture0);
+        gl.BindTexture(GLEnum.Texture2D, _bloomTexB);
+        pipeline.SetUniform("SceneTex", 0);
+        pipeline.SetUniform("Mode", 2);
+        pipeline.SetUniform("TexelSize", new Silk.NET.Maths.Vector2D<float>(0f, 1f / bh));
+        gl.DrawArrays(GLEnum.TriangleStrip, 0, 4);
+
+        // 4. Composite scene + bloom onto the window framebuffer.
+        gl.BindFramebuffer(GLEnum.Framebuffer, targetFb);
+        gl.Viewport(0, 0, (uint)_sceneW, (uint)_sceneH);
+        gl.ActiveTexture(GLEnum.Texture0);
+        gl.BindTexture(GLEnum.Texture2D, _sceneColorTex);
+        pipeline.SetUniform("SceneTex", 0);
+        gl.ActiveTexture(GLEnum.Texture1);
+        gl.BindTexture(GLEnum.Texture2D, _bloomTexA);
+        pipeline.SetUniform("BloomTex", 1);
+        pipeline.SetUniform("Mode", 3);
+        pipeline.SetUniform("BloomStrength", 0.70f);
+        pipeline.SetUniform("VignetteStrength", 0.14f);
+        gl.DrawArrays(GLEnum.TriangleStrip, 0, 4);
+
+        gl.ActiveTexture(GLEnum.Texture0);
+        gl.BindTexture(GLEnum.Texture2D, 0);
+        gl.BindVertexArray(0);
+        gl.UseProgram(0);
+        gl.DepthMask(true);
+        gl.Enable(GLEnum.DepthTest);
+        return true;
     }
 
     private double CurrentDelta { get; set; }
@@ -268,6 +458,7 @@ public unsafe class Renderer : OpenGlControlBase, IGraphicsHost<GL>, IRenderSurf
         try
         {
             context ??= GL.GetApi(gl.GetProcAddress);
+            InitializePostProcessing();
             OnLoad?.Invoke();
             OnResize?.Invoke(PixelWidth, PixelHeight);
             RequestRender();
@@ -282,6 +473,7 @@ public unsafe class Renderer : OpenGlControlBase, IGraphicsHost<GL>, IRenderSurf
     {
         _stopwatch.Stop();
         OnUnload?.Invoke();
+        DestroyPostProcessing();
         DestroySceneFbo();
         context?.Dispose();
         context = null;

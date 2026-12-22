@@ -5,6 +5,20 @@ All notable changes to **Virtual Path Core** are documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.4.0] - 2026-12-22
+
+### Added
+
+- **Realistic rendering pipeline** — the viewport now draws industrial scenes with a physically based, shadowed, linear lighting model instead of flat per-pixel shading:
+  - **Cook-Torrance PBR** — `PBR.frag` rewritten around GGX normal distribution, Smith geometry and Schlick Fresnel for the directional key light and up to four point lights; albedo inputs (palette, colour pickers, textures) are linearised from sRGB, lit in linear space and tone-mapped with **ACES filmic** plus a subtle saturation / contrast grade before sRGB output.
+  - **Directional shadow mapping** — new `Shadow.vert` / `Shadow.frag` pass renders a 1024² packed-depth (RGBA8) shadow map fitted to the scene bounds (`ShadowMapMath`), sampled with 3×3 PCF, normal offset and slope bias; all batched static geometry and dynamic objects cast shadows, and the existing section-plane clipping is preserved in the main pass.
+  - **Analytic factory environment** — hemisphere diffuse irradiance plus roughness-aware specular reflections with overhead strip lights, front-wall windows and a warm side window, Fresnel roughness and an environment BRDF approximation; gives metals and glossy painted surfaces real reflections without an HDRI dependency.
+  - **Procedural world-space surface detail** — new `SurfaceDetail` styles evaluated in the shader with triplanar axis selection and normal perturbation: brushed metal streaks, painted-metal orange peel, concrete / plaster mottling, cardboard fibres, wood grain, rubber grain, emissive screen scanlines, epoxy floor mottling / scuffs / expansion joints and window-glass daylight gradient / clouds. `Material.Detail` and `DetailScale` are included in mesh batching keys and persisted in `.vpproj`.
+  - **Emissive materials & palette rebalance** — the industrial generator palette was moved to a metallic-roughness workflow (steels / aluminium / brass 0.86–0.98 metallic, painted metals low metallic with clearcoat-like highlights, floor as semi-gloss epoxy) and emissive lamps, beacons, HMI screens and window glass are wired through the shader.
+  - **Factory lighting rigs** — every generated industrial scene now sets a shadow-casting warm key light, cool and warm front fill point lights and ambient intensity scaled to its stage bounds (close-up scenes get brighter fill and a softer key). The rig is stored in `LightingData`, persisted in `.vpproj` (`ProjectLightingData`) and restored across undo / redo, clear and graph bake (`ReplaceSceneCommand` lighting snapshots); `SceneService.Clear()` resets lighting to defaults.
+  - **Presentation post-processing** — desktop `Renderer` adds a half-resolution bright-pass + separable Gaussian **bloom** and a gentle **vignette** when blitting the resolved scene to the window framebuffer (`Post.vert` / `Post.frag`); the scene FBO stays clean so depth maps, RGB captures, intrinsics and the headless CameraBridge remain untouched.
+  - Covered by new `RenderPipelineTests` (shadow-map bounds and light-matrix fit, batching by detail / emissive, material clone, material and lighting project round-trips, undo / redo lighting snapshots, generator lighting / material / emissive checks for all six scenes, shader contracts) — 266 tests total. App version bumped to **0.4.0**.
+
 ## [0.3.0] - 2026-12-22
 
 ### Added
@@ -105,5 +119,6 @@ First public release of the Apple-inspired editor, procedural industrial scenes 
 - Headless `CameraBridge` MJPEG server with depth / RGB / intrinsics endpoints.
 - Brand identity: terrain-triangle logo, wordmark, app icon and brand guide (`docs/brand/`).
 
+[0.4.0]: https://github.com/Virtual-Path/virtual-path-core/compare/v0.3.0...v0.4.0
 [0.3.0]: https://github.com/Virtual-Path/virtual-path-core/compare/v0.2.0...v0.3.0
 [0.2.0]: https://github.com/Virtual-Path/virtual-path-core/releases/tag/v0.2.0
