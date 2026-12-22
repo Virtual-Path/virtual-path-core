@@ -13,7 +13,7 @@
 
 <p align="center">
   <a href="https://github.com/Virtual-Path/virtual-path-core/releases/latest"><img src="https://img.shields.io/badge/下载-Windows_·_Linux_·_macOS-0A84FF?style=for-the-badge&logo=github&logoColor=white" alt="下载 Windows、Linux、macOS 安装包"/></a>
-  <a href="https://github.com/Virtual-Path/virtual-path-core/releases/latest"><img src="https://img.shields.io/badge/版本-v0.5.0-30D158?style=for-the-badge" alt="最新版本 v0.5.0"/></a>
+  <a href="https://github.com/Virtual-Path/virtual-path-core/releases/latest"><img src="https://img.shields.io/badge/版本-v0.5.1-30D158?style=for-the-badge" alt="最新版本 v0.5.1"/></a>
   <a href="README.md"><img src="https://img.shields.io/badge/Language-English-5E5CE6?style=for-the-badge" alt="English"/></a>
 </p>
 
@@ -54,7 +54,7 @@
 
 编辑器采用 Apple 风格的中性石墨灰界面，支持 **深色 / 浅色 / 跟随系统** 外观，**English（默认）与 简体中文** 运行时切换，配套 SF Symbols 风格描边图标与自绘对话框。
 
-| 40 | 6 | 3 | 2 | 26k+ | 0.5.0 |
+| 40 | 6 | 3 | 2 | 26k+ | 0.5.1 |
 | --- | --- | --- | --- | --- | --- |
 | 检测产线场景对象数量 | 程序化工业场景类型 | 实时相机输出（RGB · 深度 · 内参） | 界面语言（English · 简体中文） | 默认检测产线三角形数（程序化网格） | 当前版本 |
 
@@ -465,5 +465,5 @@ Virtual Path 徽记由家族共用的地形三角体拉伸而成：等高线场�
 本项目基于 **MIT License** 开源，详见 [`LICENSE`](LICENSE)。
 
 <p align="center">
-  <sub>Built with .NET 8 · Avalonia · OpenGL ES — Virtual Path Core 0.5.0</sub>
+  <sub>Built with .NET 8 · Avalonia · OpenGL ES — Virtual Path Core 0.5.1</sub>
 </p>

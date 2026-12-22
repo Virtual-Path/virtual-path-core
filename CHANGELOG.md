@@ -5,6 +5,13 @@ All notable changes to **Virtual Path Core** are documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.5.1] - 2026-12-22
+
+### Fixed
+
+- **Scene tree eye toggles** — tree rows now reserve space on the right for the overlay vertical scrollbar (`Margin="2,0,16,0"`), so the visibility eye icon is no longer covered or clipped when the scrollbar expands on hover or while scrolling.
+- **Empty status-bar chip** — the centre status message pill is hidden when `CameraInfo` is empty (`HasCameraInfo` binding), removing the stray grey rounded rectangle at the bottom centre of the window.
+
 ## [0.5.0] - 2026-12-22
 
 ### Added
@@ -137,6 +144,7 @@ First public release of the Apple-inspired editor, procedural industrial scenes 
 - Headless `CameraBridge` MJPEG server with depth / RGB / intrinsics endpoints.
 - Brand identity: terrain-triangle logo, wordmark, app icon and brand guide (`docs/brand/`).
 
+[0.5.1]: https://github.com/Virtual-Path/virtual-path-core/compare/v0.5.0...v0.5.1
 [0.5.0]: https://github.com/Virtual-Path/virtual-path-core/compare/v0.4.0...v0.5.0
 [0.4.0]: https://github.com/Virtual-Path/virtual-path-core/compare/v0.3.0...v0.4.0
 [0.3.0]: https://github.com/Virtual-Path/virtual-path-core/compare/v0.2.0...v0.3.0
