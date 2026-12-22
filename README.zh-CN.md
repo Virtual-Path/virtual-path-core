@@ -94,9 +94,9 @@
 | **视口交互** | CPU 射线三角形拾取、悬停轮廓、蓝色选中包围框、双击聚焦、可拖拽的移动 / 旋转 / 缩放操纵器（`1` `2` `3` 切换），支持平面手柄（XY / XZ / YZ）、吸附（0.25 单位 · 15° · 0.1，可切换或按住 `Ctrl`）、世界 / 局部坐标系（`X`）与始终置顶的操纵器绘制，每次拖拽合并为一步撤销 |
 | **CAD 工具集** | 毫米（默认）/ 米显示单位可在设置中切换（位置输入、包围盒尺寸、测量、阵列间距统一换算）；包围盒**尺寸**读数与一键**贴地** / **居中 (XZ)**；**测量**工具（`M`），支持顶点 / 边中点 / 面中心 / 地面捕捉、实时预览线与距离标签、测量列表；**参数化基础体**（长方体、圆柱、圆管、棱柱），修改尺寸与倒角直接重新生成网格而非缩放变换；多选后**对齐**（X/Y/Z 最小 / 居中 / 最大）、**等距分布**与**线性 / 环形阵列**；**STL / OBJ / glTF** 导入与 STL（二进制）/ OBJ + MTL / glTF 导出（STL/OBJ 按毫米读写）。**CAD 检查与装配**：实时**剖切平面**（X / Y / Z 轴、偏移、翻转，着色器裁剪并显示场景内平面网格）、**尺寸标注**（选中对象周围的宽 / 高 / 深尺寸线与标签）、**干涉检查**（包围盒重叠深度与接近间隙列表，阈值按当前单位输入）、**零件库**（托盘、纸箱、螺栓、法兰、支架、传感器立柱、齿轮、滚筒——落地的组合件，可一步撤销）、**BOM 导出**为 UTF-8 CSV（世界空间毫米尺寸、材质属性、参数化参数与层级名称） |
 | **节点图与视觉编程** | **场景图**提供 19 种节点（参数化基础体、变换、线性 / 环形 / **路径阵列**（直线或螺旋）、对齐、贴地、带种子的随机散布、**镜像**、**实例化**、**表面散布**、材质、合并 → 场景输出），内置 **5 个工业场景预设**（检测线、码垛堆叠、法兰螺栓环、表面散布底板、螺旋踏步），支持**自动烘焙**与可撤销的**烘焙到场景**；**逻辑图**提供 13 种节点（**On Start / On Tick / On Time** 事件 → **Move / Rotate / Scale Tween / Set Visible / Set Color** 动作，**If / Sequence** 流程，**Number / Compare / Random** 数据），具备确定性运行时、补间缓动、暂停与停止即恢复；自绘画布支持平移 / 缩放、多选（Ctrl+点击 / 框选）、复制 / 粘贴 / 创建副本、右键菜单、**分组框**、拖动节点、端口连线（含环检测）、可搜索节点库与按节点定义生成的属性检查器 |
-| **程序化工业场景** | 6 种精细场景，由倒角网格、车削体、管线和拉伸体构成：带视觉龙门架/机械臂/安全围栏/控制柜/信号灯的输送线、加强筋钢制料框、木托盘与贴带纸箱、机加工零件、花岗岩平台、V 型块、百分表、检测灯条。每个生成场景都带有按舞台尺寸拟合的灯光组（带阴影的暖色主光、冷 / 暖补光、环境光）、金属度-粗糙度材质调色板、程序化表面细节以及自发光灯具、信号灯、HMI 屏幕与窗玻璃；灯光组随 `.vpproj` 持久化并在撤销 / 重做时恢复 |
+| **程序化工业场景** | 6 种精细场景，由倒角网格、车削体、管线和拉伸体构成：带视觉龙门架/机械臂/安全围栏/控制柜/信号灯的输送线、加强筋钢制料框、木托盘与贴带纸箱、机加工零件、花岗岩平台、V 型块、百分表、检测灯条。每个生成场景都带有按舞台尺寸拟合的灯光组（带阴影的暖色主光、冷 / 暖补光、环境光）、金属度-粗糙度材质调色板、程序化表面细节以及自发光灯具、信号灯、HMI 屏幕与窗玻璃；灯光组随 `.vpproj` 持久化并在撤销 / 重做时恢复。每个生成场景还自带一套**循环预置动画**——输送线上的工件移动与机械臂摆动、料框零件抬升旋转、进料纸箱输送与机械臂摆动、装配板抬升与快速夹钳开合、百分表指针与量块摆动、检测灯条往复扫描——可在时间轴预览，也可通过 CameraBridge 实时推流给 `virtual-path-vision` |
 | **虚拟相机** | 桌面窗口 + 无头 `VirtualPathCore.CameraBridge`：`/cam1` MJPEG 流、`/cam1/depth`（16 位 PNG，毫米）、`/cam1/rgb`（JPEG）、`/cam1/intrinsics`（JSON）；桌面窗口内置**镜头与传感器参数化**——焦距（mm）与 1/2.8″、1/1.8″、2/3″、1″ 传感器预设，实时显示水平 / 垂直 / 对角视场，**应用到视口**会更新相机 FOV 与导出的内参，并持久化到设置 |
-| **视觉数据集导出** | 生成 `depth.png`、`rgb.png`、`intrinsics.json`、`instances.json`、`manifest.json`、`pointcloud.ply`，可直接供 `virtual-path-vision` 使用；CameraBridge 支持 `--scene`、`--seed`、`--workpieces`、`--no-defects` 与批量 `--export-vision --variants N` |
+| **视觉数据集导出** | 生成 `depth.png`、`rgb.png`、`intrinsics.json`、`instances.json`、`manifest.json`、`pointcloud.ply`，可直接供 `virtual-path-vision` 使用；CameraBridge 支持 `--scene`、`--seed`、`--workpieces`、`--no-defects` 与批量 `--export-vision --variants N`；`--serve --scene <name>` 会自动播放该场景的循环预置动画 |
 | **检查器** | 分页布局（**对象**：变换 / 尺寸 / 参数；**外观**：材质 / 反照率 / 灯光；**布置**：剖切平面 / 尺寸标注 / 干涉检查 / 测量 / 对齐 / 阵列），可复用的 `SliderField` 行（带可编辑数值框）、分区重置按钮、RGB 色块 + 十六进制读数、材质预设（钢/铝/黄铜/橡胶/塑料/木材）、贴图选择与清除 |
 | **场景树** | 多选（Ctrl+点击）、右键菜单（重命名/聚焦/复制/显隐/移到根节点/删除）、拖拽调整层级、搜索清除与空结果提示、眼睛显隐开关 |
 | **时间轴与动画** | 可折叠底部时间轴：**按属性分轨**（位置 / 旋转 / 缩放）、**可拖动关键帧**（0.1 秒吸附，拖到另一关键帧上自动合并）、**播放头磁吸**、分通道添加关键帧按钮、关键帧**缓动**（线性 / 缓入 / 缓出 / 缓入缓出 / 阶梯）、当前对象关键帧列表（跳转 / 缓动 / 删除）及播放实时同步；通道与缓动随 `.vpproj` 持久化 |
@@ -146,7 +146,7 @@ dotnet run --project VirtualPathCore.CameraBridge -- --serve [--port 8080] [--wi
 | `GET /cam1/rgb` | 与深度图对齐的单帧 JPEG 彩色图 |
 | `GET /cam1/intrinsics` | JSON 内参（`width, height, fx, fy, cx, cy, near, far, depthUnit, depthScale`）与相机位姿 |
 
-`fx = fy = height / (2 · tan(fov/2))`，`cx = width / 2`，`cy = height / 2`。追加 `--scene bin-picking --seed 42 --workpieces 8` 可提供任意程序化场景；未知路径返回 `404` 及端点列表。
+`fx = fy = height / (2 · tan(fov/2))`，`cx = width / 2`，`cy = height / 2`。追加 `--scene bin-picking --seed 42 --workpieces 8` 可提供任意程序化场景，并自动播放其**循环预置动画**；未知路径返回 `404` 及端点列表。
 
 **批量数据集导出**
 
@@ -154,7 +154,7 @@ dotnet run --project VirtualPathCore.CameraBridge -- --serve [--port 8080] [--wi
 dotnet run --project VirtualPathCore.CameraBridge -- --export-vision ./vision-dataset --scene palletizing --variants 5 --seed 100
 ```
 
-`--scene` 支持 `inspection-line`、`bin-picking`、`palletizing`、`assembly`、`measurement`、`surface-defect`；`--no-defects` 可去除异常对象。
+`--scene` 支持 `inspection-line`、`bin-picking`、`palletizing`、`assembly`、`measurement`、`surface-defect`；`--no-defects` 可去除异常对象。批量数据集在动画时间 0 处捕获场景。
 
 与 **virtual-path-vision** 配合：选择 *网络流*，主机 `127.0.0.1`，端口 `8080`，路径 `/cam1`；3D 面板会从同一 Base URL 读取 `/cam1/depth`、`/cam1/rgb` 与 `/cam1/intrinsics`。
 
@@ -231,7 +231,7 @@ flowchart TB
 | 图像 | StbImageSharp、自研 PNG16 编码器与 JPEG 编码 |
 | 模型 I/O | glTF 2.0 / GLB、STL（二进制 + ASCII，毫米）、OBJ / MTL（毫米）导入；glTF、二进制 STL、OBJ + MTL 导出；`.vpproj` JSON 项目格式 |
 | 节点图 | 自研场景图求值器与视觉脚本运行时；自绘 Avalonia 画布（`NodeGraphControl`），不依赖第三方节点编辑器库 |
-| 测试 | xUnit —— 几何、项目往返、拾取、动画、场景生成、CAD 单位 / 放置 / 阵列 / 参数化基础体 / STL 与 OBJ 编解码 / 测量捕捉、剖切平面裁剪数学、干涉检查、尺寸标注几何、镜头数学、零件库与 BOM 导出、节点图求值、几何节点、预设与视觉脚本运行时、阴影贴图包围盒与光源拟合、材质细节 / 灯光持久化、程序化合批、着色器契约与画质预设 / 渲染比例解析（269 项测试） |
+| 测试 | xUnit —— 几何、项目往返、拾取、动画、场景生成、CAD 单位 / 放置 / 阵列 / 参数化基础体 / STL 与 OBJ 编解码 / 测量捕捉、剖切平面裁剪数学、干涉检查、尺寸标注几何、镜头数学、零件库与 BOM 导出、节点图求值、几何节点、预设与视觉脚本运行时、阴影贴图包围盒与光源拟合、材质细节 / 灯光持久化、程序化合批、着色器契约与画质预设 / 渲染比例解析（284 项测试） |
 
 ---
 
@@ -363,7 +363,7 @@ virtual-path-core/
 │       └── Components/                # AppMenu、DialogTitleBar、MainView 视口宿主
 ├── VirtualPathCore.Desktop/           # 桌面宿主可执行项目（Avalonia）
 ├── VirtualPathCore.CameraBridge/      # 无头 MJPEG 服务 + 批量数据集导出
-├── VirtualPathCore.Tests/             # xUnit 回归测试（269 项）
+├── VirtualPathCore.Tests/             # xUnit 回归测试（284 项）
 └── VirtualPathCore.sln
 ```
 
@@ -426,7 +426,7 @@ Virtual Path 徽记由家族共用的地形三角体拉伸而成：等高线场�
 
 1. Fork 仓库并创建功能分支。
 2. 遵循现有的 MVVM、服务与 XAML 样式约定；新增界面文案需同时写入中英文语言字典。
-3. 使用 `dotnet build VirtualPathCore.sln` 与 `dotnet test VirtualPathCore.sln` 验证（269 项测试）。
+3. 使用 `dotnet build VirtualPathCore.sln` 与 `dotnet test VirtualPathCore.sln` 验证（284 项测试）。
 4. 按 PR 模板提交 Pull Request，UI 改动请附改动前后截图。
 
 参与即表示同意遵守我们的[行为准则](CODE_OF_CONDUCT.md)。如发现安全问题，请按 [SECURITY.md](SECURITY.md) 私下报告，不要公开提交 Issue。

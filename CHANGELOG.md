@@ -7,6 +7,17 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- **Industrial scene preset animations**: every generated industrial scene now ships with a seamless looping keyframe animation on the editor timeline and plays it automatically in CameraBridge `--serve --scene <name>` (ready for `virtual-path-vision`):
+  - Inspection Line — workpieces ride the conveyor with wrap-around while the robot arm sweeps;
+  - Bin Picking — the robot arm sweeps while a bin part lifts out, spins 360° and settles back;
+  - Palletizing — infeed cartons advance along the roller conveyor while the robot arm sweeps;
+  - Assembly — the plate / bracket / boss assembly lifts and seats while both toggle-clamp handles open and close;
+  - Measurement — the dial-indicator needle sweeps and the slotted gauge block turns back and forth;
+  - Surface Defect — the inspection light bar scans back and forth over the test plate.
+  - `IndustrialSceneOptions.IncludeAnimation` (default `true`) controls the preset, keyframes persist in `.vpproj`, the Industrial Scene dialog shows an animation hint, and children of animated objects stay out of static mesh batches so they follow their parents during playback. Test suite updated (284 tests).
+
 ### Changed
 
 - **Repository cleanup & open-source compliance**:

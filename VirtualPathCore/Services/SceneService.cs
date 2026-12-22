@@ -86,6 +86,24 @@ public class SceneService
     /// <summary>Ask the renderer to rebuild cached draw batches (e.g. after keyframe edits).</summary>
     public void InvalidateRenderCache() => RenderStateChanged?.Invoke();
 
+    /// <summary>
+    /// True when <paramref name="obj"/> has animation keyframes or inherits motion from an
+    /// animated ancestor. Such objects must stay out of static batches so every frame uses
+    /// the current pose.
+    /// </summary>
+    public bool IsAnimatedOrDescendant(SceneObject? obj)
+    {
+        var animated = Animation?.Keyframes;
+        if (animated == null || animated.Count == 0)
+            return false;
+        for (var current = obj; current != null; current = current.Parent)
+        {
+            if (animated.TryGetValue(current, out var frames) && frames.Count > 0)
+                return true;
+        }
+        return false;
+    }
+
     private SceneObjectViewModel? _hoveredObject;
 
     /// <summary>Object currently under the mouse cursor in the viewport (highlighted on hover).</summary>

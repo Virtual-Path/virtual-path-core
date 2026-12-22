@@ -23,6 +23,8 @@ public sealed class IndustrialSceneOptions
     public int Seed { get; set; } = 42;
     public int WorkpieceCount { get; set; } = 8;
     public bool IncludeDefects { get; set; } = true;
+    /// <summary>Attach the scene type's looping preset animation to <see cref="SceneService.Animation"/>.</summary>
+    public bool IncludeAnimation { get; set; } = true;
 }
 
 public sealed record SceneCameraPreset(Vector3D<float> Target, float Distance, float PitchDegrees, float YawDegrees, float FovDegrees);
@@ -123,6 +125,8 @@ public static partial class IndustrialSceneGenerator
                 break;
         }
         ApplyLighting(scene, options.SceneType);
+        if (options.IncludeAnimation)
+            ApplyPresetAnimation(scene, options.SceneType);
     }
 
     /// <summary>

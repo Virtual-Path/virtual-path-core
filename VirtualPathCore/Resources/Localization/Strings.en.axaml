@@ -169,6 +169,7 @@
     <x:String x:Key="IsGenerate">Generate into editor</x:String>
     <x:String x:Key="IsExportVision">Export Vision Package...</x:String>
     <x:String x:Key="IsExportHint">Vision Package exports depth.png (16-bit mm), rgb.png, intrinsics.json, instances.json (object labels + transforms), manifest.json and pointcloud.ply (coloured, millimetres) into the selected folder. Edit the generated objects in the Scene tree / Properties panel before exporting.</x:String>
+    <x:String x:Key="IsAnimationHint">Every generated scene includes a looping preset animation. Press Play in the timeline to preview it in the editor, or serve it live with CameraBridge (--serve --scene) for virtual-path-vision.</x:String>
     <x:String x:Key="IsTypesHeader">SCENE TYPES</x:String>
     <x:String x:Key="IsTypesText">Inspection Line - conveyor line with drive, vision gantry, robot arm, totes and workpieces&#x0a;Bin Picking - robot over a ribbed steel bin with scattered shafts, blocks, balls, nuts and bushings&#x0a;Palletizing - robot beside a stacked pallet, infeed roller conveyor and taped cartons&#x0a;Assembly - cast base, tooling plate, locator pins, clamped anodized plate, bracket and optional misplaced spacer&#x0a;Measurement - granite plate on a stand with gauge blocks, V-block, dial indicator, pin and reference sphere&#x0a;Surface Defect - clamped steel test plate under a light bar with scratches, pit and stain</x:String>
     <x:String x:Key="IsClose">Close</x:String>

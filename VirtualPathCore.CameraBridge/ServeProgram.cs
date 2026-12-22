@@ -74,6 +74,8 @@ internal static class ServeProgram
             var preset = IndustrialSceneGenerator.GetCameraPreset(sceneOptions!.SceneType);
             drawing.SetCameraPose(preset.Target, preset.Distance, preset.PitchDegrees, preset.YawDegrees);
             drawing.SetCameraFov(preset.FovDegrees);
+            // Generated scenes ship with a looping preset animation; play it for the live stream.
+            sceneService.Animation?.Play();
         }
         else
         {
@@ -82,6 +84,8 @@ internal static class ServeProgram
         }
 
         Console.WriteLine($"  camera pos : {drawing.CameraPosition}");
+        if (generatedScene && sceneService.Animation is { } presetAnimation)
+            Console.WriteLine($"  animation  : looping preset ({presetAnimation.MaxTime:0.#} s)");
 
         server.Start();
 

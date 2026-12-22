@@ -131,7 +131,12 @@ Select a mesh object and scroll to **Material** in the Inspector:
 5. Change a keyframe's interpolation in the **easing** combo box in the keyframe list: *Linear*,
    *Ease In*, *Ease Out*, *Ease In-Out* or *Step*.
 6. Press **Play** (triangle) to preview, **Pause** to hold, **Stop** to return to `0.00s`. Objects
-   with keyframes stay unbatched while playing so animation updates every frame.
+   with keyframes — and their children — stay unbatched while playing so animation updates every
+   frame.
+7. Every generated industrial scene comes with a **looping preset animation** already on the
+   timeline: select any moving object to inspect its keyframes, or press **Play** immediately to
+   preview the conveyor, robot, clamp, gauge or light-bar motion. The same preset plays
+   automatically in CameraBridge `--serve --scene <name>`.
 
 ## 7. Tune settings
 

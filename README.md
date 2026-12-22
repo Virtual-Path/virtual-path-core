@@ -94,9 +94,9 @@ The editor is designed with an Apple-inspired neutral graphite interface, suppor
 | **Viewport Interaction** | CPU ray-triangle picking, hover outline, blue selection bounding box, double-click to frame, interactive Move / Rotate / Scale gizmo drag (`1` `2` `3`) with plane handles (XY / XZ / YZ), snapping (0.25 units · 15° · 0.1, toggle or hold `Ctrl`), World / Local orientation (`X`) and always-on-top gizmo rendering, single-step undo per drag |
 | **CAD Toolkit** | Millimetre (default) / metre display units switchable in Settings (position inputs, bounds, measurements, array spacing); bounding-box **Size** read-out with one-click **Drop to Floor** and **Center XZ**; **Measure** tool (`M`) with vertex / edge-midpoint / face-centre / ground snapping, live preview line + distance label and saved measurement list; **parametric primitives** (box, cylinder, tube, prism) whose dimensions and bevel regenerate the mesh instead of scaling the transform; **align** (min / centre / max on X/Y/Z), **distribute** and **linear / circular arrays** with multi-selection; **STL / OBJ / glTF** import and STL (binary) / OBJ + MTL / glTF export using millimetres for STL/OBJ. **CAD inspection & assembly**: live **section plane** (X / Y / Z axis, offset, flip, shader clipping with an in-scene plane grid), **dimension overlay** (W / H / D lines and labels around the selected object), **interference check** (bounding-box overlap depth and near-gap clearance list, threshold in the active unit), **parts library** (pallet, carton, bolt, flange, bracket, sensor post, gear, roller — floor-resting assemblies inserted as undoable steps), **BOM export** to UTF-8 CSV with world millimetre dimensions, material properties, parametric parameters and hierarchical names |
 | **Node Graph & Visual Scripting** | **Scene Graph** builds objects procedurally with 19 node types (parametric primitives, Transform, Linear / Circular / **Path Array** (line or helix), Align, Drop to Floor, seeded Scatter, **Mirror**, **Instance**, **Surface Scatter**, Material, Group → Scene Output) plus **5 built-in industrial presets** (Inspection Line, Pallet Stack, Flange Bolt Circle, Surface Scatter Plate, Helical Steps) and **auto-bake** / undoable **Bake to Scene**; **Logic Graph** drives objects while playing with 13 node types (**On Start / On Tick / On Time** events → **Move / Rotate / Scale Tween / Set Visible / Set Color** actions, **If / Sequence** flow, **Number / Compare / Random** data), deterministic runtime, tween easing, pause and reset-on-stop; custom-drawn canvas with pan / zoom, multi-select (Ctrl+click / marquee), copy / paste / duplicate, right-click context menu, **group frames**, node dragging, port-to-port wires with cycle checks, searchable palette and a schema-driven node inspector |
-| **Procedural Industrial Scenes** | 6 detailed scene types built from chamfered meshes, lathes, tubes and extrusions — conveyor line with vision gantry, robot arm, safety fences, control cabinet, stack lights, ribbed steel bins, slatted pallets with taped cartons, machined parts, granite surface plate, V-block, dial indicator, inspection light bar. Every generated scene ships with a stage-fitted lighting rig (warm shadow-casting key light, cool + warm fill lights, ambient), a metallic-roughness material palette, procedural surface detail and emissive lamps, beacons, HMI screens and window glass; the rig persists in `.vpproj` and across undo / redo |
+| **Procedural Industrial Scenes** | 6 detailed scene types built from chamfered meshes, lathes, tubes and extrusions — conveyor line with vision gantry, robot arm, safety fences, control cabinet, stack lights, ribbed steel bins, slatted pallets with taped cartons, machined parts, granite surface plate, V-block, dial indicator, inspection light bar. Every generated scene ships with a stage-fitted lighting rig (warm shadow-casting key light, cool + warm fill lights, ambient), a metallic-roughness material palette, procedural surface detail and emissive lamps, beacons, HMI screens and window glass; the rig persists in `.vpproj` and across undo / redo. Every generated scene also ships with a **looping preset animation** — workpieces riding the conveyor with a sweeping robot arm, a bin part lift-and-spin, infeed cartons with robot sweep, an assembly plate lift with toggle clamps, a dial-indicator needle and gauge-part sweep, and a scanning inspection light bar — previewable on the timeline or streamed live through CameraBridge for `virtual-path-vision` |
 | **Virtual Camera** | Desktop window + headless `VirtualPathCore.CameraBridge`: `/cam1` MJPEG stream, `/cam1/depth` (16-bit PNG, millimetres), `/cam1/rgb` (JPEG), `/cam1/intrinsics` (JSON); **lens & sensor parametrisation** in the desktop window — focal length (mm) and 1/2.8″, 1/1.8″, 2/3″ or 1″ sensor presets with live HFOV / VFOV / DFOV read-out, **Apply to viewport** updates the camera FOV and exported intrinsics, persisted to settings |
-| **Vision Dataset Export** | `depth.png`, `rgb.png`, `intrinsics.json`, `instances.json`, `manifest.json`, `pointcloud.ply` ready for `virtual-path-vision`; CameraBridge supports `--scene`, `--seed`, `--workpieces`, `--no-defects` and batch `--export-vision --variants N` |
+| **Vision Dataset Export** | `depth.png`, `rgb.png`, `intrinsics.json`, `instances.json`, `manifest.json`, `pointcloud.ply` ready for `virtual-path-vision`; CameraBridge supports `--scene`, `--seed`, `--workpieces`, `--no-defects` and batch `--export-vision --variants N`; `--serve --scene <name>` plays the scene's looping preset animation live |
 | **Inspector** | Tabbed layout (**Object** transform / size / parameters, **Look** material / albedo / light, **Arrange** section plane / dimensions / interference check / measurements / align / arrays), reusable `SliderField` rows with editable numeric fields, per-section reset, RGB colour swatch + hex readout, material presets (steel, aluminium, brass, rubber, plastic, wood), texture pickers and clear buttons |
 | **Scene Tree** | Multi-select (Ctrl+click), right-click context menu (rename, focus, duplicate, show/hide, move to root, delete), drag-and-drop reparenting, search with clear / no-results state, eye visibility toggles |
 | **Timeline & Animation** | Collapsible timeline dock with **per-property tracks** (Position / Rotation / Scale), **draggable keyframes** (0.1 s snapping, merges when dropped onto another key), magnetic **playhead snapping**, per-channel key buttons, keyframe **easing** (Linear, Ease In, Ease Out, Ease In-Out, Step), per-object keyframe list (jump / easing / delete) and live playback sync; channels and easing persist in `.vpproj` |
@@ -146,7 +146,7 @@ dotnet run --project VirtualPathCore.CameraBridge -- --serve [--port 8080] [--wi
 | `GET /cam1/rgb` | One-shot JPEG colour frame aligned with the depth image |
 | `GET /cam1/intrinsics` | JSON intrinsics (`width, height, fx, fy, cx, cy, near, far, depthUnit, depthScale`) + camera pose |
 
-`fx = fy = height / (2 · tan(fov/2))`, `cx = width / 2`, `cy = height / 2`. Add `--scene bin-picking --seed 42 --workpieces 8` to serve any procedural scene; unknown paths return `404` with the endpoint list.
+`fx = fy = height / (2 · tan(fov/2))`, `cx = width / 2`, `cy = height / 2`. Add `--scene bin-picking --seed 42 --workpieces 8` to serve any procedural scene with its **looping preset animation** playing automatically; unknown paths return `404` with the endpoint list.
 
 **Batch dataset export**
 
@@ -154,7 +154,7 @@ dotnet run --project VirtualPathCore.CameraBridge -- --serve [--port 8080] [--wi
 dotnet run --project VirtualPathCore.CameraBridge -- --export-vision ./vision-dataset --scene palletizing --variants 5 --seed 100
 ```
 
-`--scene` accepts `inspection-line`, `bin-picking`, `palletizing`, `assembly`, `measurement`, `surface-defect`; `--no-defects` omits anomalies.
+`--scene` accepts `inspection-line`, `bin-picking`, `palletizing`, `assembly`, `measurement`, `surface-defect`; `--no-defects` omits anomalies. Batch packages capture the scene at animation time 0.
 
 Pairing with **virtual-path-vision**: choose source *Network Stream*, host `127.0.0.1`, port `8080`, path `/cam1`; the 3D panel consumes `/cam1/depth`, `/cam1/rgb` and `/cam1/intrinsics` from the same base URL.
 
@@ -232,7 +232,7 @@ flowchart TB
 | Imaging | StbImageSharp, ImageSharp-free PNG16 writer and JPEG encoder |
 | Model I/O | glTF 2.0 / GLB, STL (binary + ASCII, mm) and OBJ / MTL (mm) import; glTF, binary STL and OBJ + MTL export; `.vpproj` JSON project format |
 | Node graphs | Built-in scene graph evaluator and visual-script runtime; custom-drawn Avalonia canvas (`NodeGraphControl`) with no external node-editor dependency |
-| Tests | xUnit — geometry, project round-trips, picking, animation, scene generator, CAD units / placement / arrays / parametric primitives / STL & OBJ codecs / measurement snapping, section-plane clipping math, interference checker, dimension geometry, lens math, parts library & BOM exporter, node graph evaluation, geometry nodes, presets & visual-script runtime, shadow-map bounds & light fit, material detail / lighting persistence, procedural batching, shader contracts and graphics quality presets / render-scale resolution (269 tests) |
+| Tests | xUnit — geometry, project round-trips, picking, animation, scene generator, CAD units / placement / arrays / parametric primitives / STL & OBJ codecs / measurement snapping, section-plane clipping math, interference checker, dimension geometry, lens math, parts library & BOM exporter, node graph evaluation, geometry nodes, presets & visual-script runtime, shadow-map bounds & light fit, material detail / lighting persistence, procedural batching, shader contracts and graphics quality presets / render-scale resolution (284 tests) |
 
 ---
 
@@ -364,7 +364,7 @@ virtual-path-core/
 │       └── Components/                # AppMenu, DialogTitleBar, MainView viewport host
 ├── VirtualPathCore.Desktop/           # Desktop host executable (Avalonia)
 ├── VirtualPathCore.CameraBridge/      # Headless MJPEG server + batch dataset export
-├── VirtualPathCore.Tests/             # xUnit regression tests (269 tests)
+├── VirtualPathCore.Tests/             # xUnit regression tests (284 tests)
 └── VirtualPathCore.sln
 ```
 
@@ -427,7 +427,7 @@ Contributions are welcome! Please read [CONTRIBUTING.md](CONTRIBUTING.md) first:
 
 1. Fork the repository and create a feature branch.
 2. Follow the existing MVVM, service and XAML styling conventions; add new strings to both language dictionaries.
-3. Verify with `dotnet build VirtualPathCore.sln` and `dotnet test VirtualPathCore.sln` (269 tests).
+3. Verify with `dotnet build VirtualPathCore.sln` and `dotnet test VirtualPathCore.sln` (284 tests).
 4. Open a pull request using the PR template, attaching before/after screenshots for UI work.
 
 By participating you agree to our [Code of Conduct](CODE_OF_CONDUCT.md). For security issues, please follow [SECURITY.md](SECURITY.md) and report privately — never in a public issue.
