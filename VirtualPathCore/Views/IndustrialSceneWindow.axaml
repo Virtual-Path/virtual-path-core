@@ -57,6 +57,8 @@
                             <TextBlock x:Name="StatusText" FontSize="12" Foreground="{DynamicResource AccentGreenBrush}" TextWrapping="Wrap" Text="" LineHeight="17"/>
                             <TextBlock FontSize="12" Foreground="{DynamicResource TextTertiaryBrush}" TextWrapping="Wrap" LineHeight="18"
                                        Text="{DynamicResource IsExportHint}"/>
+                            <TextBlock FontSize="12" Foreground="{DynamicResource TextTertiaryBrush}" TextWrapping="Wrap" LineHeight="18"
+                                       Text="{DynamicResource IsAnimationHint}"/>
                         </StackPanel>
                     </Border>
 

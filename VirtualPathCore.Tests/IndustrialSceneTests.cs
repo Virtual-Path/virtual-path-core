@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.IO;
 using System.Linq;
 using System.Text;
+using Silk.NET.Maths;
 using VirtualPathCore.Services;
 using VirtualPathCore.ViewModels;
 using Xunit;
@@ -141,6 +142,146 @@ public class IndustrialSceneTests
         var preset = IndustrialSceneGenerator.GetCameraPreset(type);
         Assert.True(preset.Distance > 0f);
     }
+
+    [Theory]
+    [InlineData(IndustrialSceneType.InspectionLine, new[] { "Robot_Arm", "WP_Red_Box_00" })]
+    [InlineData(IndustrialSceneType.BinPicking, new[] { "Robot_Arm", "Part_Defect_MissingHole" })]
+    [InlineData(IndustrialSceneType.Palletizing, new[] { "Robot_Arm", "Carton_Infeed_0" })]
+    [InlineData(IndustrialSceneType.Assembly, new[] { "Assembly_Plate", "Assembly_Clamp_0_Handle" })]
+    [InlineData(IndustrialSceneType.Measurement, new[] { "Gauge_DialNeedle", "Gauge_SlotBlock" })]
+    [InlineData(IndustrialSceneType.SurfaceDefect, new[] { "Inspection_LightBar_Housing", "Inspection_LightBar_Emitter" })]
+    public void Generator_AttachesLoopingPresetAnimation(IndustrialSceneType type, string[] expectedAnimated)
+    {
+        var scene = new SceneService();
+        IndustrialSceneGenerator.Build(scene, new IndustrialSceneOptions
+        {
+            SceneType = type,
+            Seed = 42,
+            WorkpieceCount = 8,
+            IncludeDefects = true
+        });
+
+        var animation = scene.Animation;
+        Assert.NotNull(animation);
+        Assert.NotEmpty(animation!.Keyframes);
+        Assert.InRange(animation.MaxTime, 1.0, 10.0);
+        foreach (var frames in animation.Keyframes.Values)
+        {
+            Assert.NotEmpty(frames);
+            foreach (var frame in frames)
+            {
+                Assert.True(double.IsFinite(frame.Time));
+                Assert.InRange(frame.Time, 0.0, animation.MaxTime + 1e-6);
+            }
+        }
+
+        var animatedNames = Flatten(scene.SceneObjects)
+            .Where(vm => animation.Keyframes.ContainsKey(vm.SceneObject))
+            .Select(vm => vm.Name)
+            .ToHashSet();
+        foreach (var name in expectedAnimated)
+            Assert.Contains(name, animatedNames);
+    }
+
+    [Theory]
+    [InlineData(IndustrialSceneType.InspectionLine)]
+    [InlineData(IndustrialSceneType.BinPicking)]
+    [InlineData(IndustrialSceneType.Palletizing)]
+    [InlineData(IndustrialSceneType.Assembly)]
+    [InlineData(IndustrialSceneType.Measurement)]
+    [InlineData(IndustrialSceneType.SurfaceDefect)]
+    public void Generator_PresetAnimationLoopsSeamlesslyAndMovesObjects(IndustrialSceneType type)
+    {
+        var scene = new SceneService();
+        IndustrialSceneGenerator.Build(scene, new IndustrialSceneOptions
+        {
+            SceneType = type,
+            Seed = 42,
+            WorkpieceCount = 8,
+            IncludeDefects = true
+        });
+
+        var animation = scene.Animation!;
+        var animated = animation.Keyframes.Keys.ToList();
+        var initial = animated.ToDictionary(o => o, o => (o.Transform.Position, o.Transform.Rotation, o.Transform.Scale));
+
+        animation.Seek(animation.MaxTime * 0.3);
+        bool moved = animated.Any(o =>
+        {
+            var (p0, q0, _) = initial[o];
+            var p1 = o.Transform.Position;
+            var q1 = o.Transform.Rotation;
+            float dx = p1.X - p0.X, dy = p1.Y - p0.Y, dz = p1.Z - p0.Z;
+            float dp = MathF.Sqrt(dx * dx + dy * dy + dz * dz);
+            float dq = MathF.Abs(QuaternionDot(q0, q1));
+            return dp > 1e-3f || dq < 0.9999f;
+        });
+        Assert.True(moved, $"{type} preset animation did not move any object");
+
+        animation.Seek(animation.MaxTime);
+        foreach (var o in animated)
+        {
+            var (p0, q0, s0) = initial[o];
+            var p1 = o.Transform.Position;
+            var q1 = o.Transform.Rotation;
+            var s1 = o.Transform.Scale;
+            Assert.True(MathF.Abs(p1.X - p0.X) < 1e-3f && MathF.Abs(p1.Y - p0.Y) < 1e-3f && MathF.Abs(p1.Z - p0.Z) < 1e-3f,
+                $"{type}/{o.Name} does not loop back to its start position");
+            Assert.True(MathF.Abs(MathF.Abs(QuaternionDot(q0, q1)) - 1f) < 1e-3f,
+                $"{type}/{o.Name} does not loop back to its start rotation");
+            Assert.True(MathF.Abs(s1.X - s0.X) < 1e-4f && MathF.Abs(s1.Y - s0.Y) < 1e-4f && MathF.Abs(s1.Z - s0.Z) < 1e-4f,
+                $"{type}/{o.Name} changed scale unexpectedly");
+        }
+
+        animation.Seek(0);
+        animation.Play();
+        animation.Update(0.5);
+        Assert.True(animation.CurrentTime > 0);
+        animation.Update(animation.MaxTime * 1.5);
+        Assert.InRange(animation.CurrentTime, 0.0, animation.MaxTime);
+    }
+
+    [Fact]
+    public void Generator_PresetAnimationCanBeDisabled()
+    {
+        var scene = new SceneService();
+        IndustrialSceneGenerator.Build(scene, new IndustrialSceneOptions
+        {
+            SceneType = IndustrialSceneType.InspectionLine,
+            IncludeAnimation = false
+        });
+        Assert.Null(scene.Animation);
+    }
+
+    [Fact]
+    public void Generator_PresetAnimationSurvivesProjectRoundTrip()
+    {
+        var scene = new SceneService();
+        IndustrialSceneGenerator.Build(scene, new IndustrialSceneOptions
+        {
+            SceneType = IndustrialSceneType.Measurement,
+            Seed = 42,
+            WorkpieceCount = 8,
+            IncludeDefects = true
+        });
+        int keyCount = scene.Animation!.Keyframes.Sum(pair => pair.Value.Count);
+        string path = Path.Combine(Path.GetTempPath(), "vp-ind-anim-" + Guid.NewGuid().ToString("N") + ".vpproj");
+        try
+        {
+            ProjectService.Save(path, scene.SceneObjects.ToList(), scene.Animation);
+            var loaded = ProjectService.LoadWithKeyframes(path);
+            Assert.Equal(keyCount, loaded.Keyframes.Count);
+            Assert.Contains(loaded.Keyframes, k => k.ObjectPath.Contains('/'));
+            Assert.Contains(loaded.Keyframes, k => k.Channels != null && k.Channels.Contains("Rotation"));
+        }
+        finally
+        {
+            if (File.Exists(path)) File.Delete(path);
+        }
+    }
+
+    private static float QuaternionDot(Quaternion<float> a, Quaternion<float> b)
+        => a.X * b.X + a.Y * b.Y + a.Z * b.Z + a.W * b.W;
 
     [Fact]
     public void DepthSnapshot_LinearizesDepthToMillimetres()

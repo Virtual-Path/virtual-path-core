@@ -1,9 +1,9 @@
 # CameraBridge API Reference
 
 `VirtualPathCore.CameraBridge` is a headless virtual machine-vision camera: it renders a
-procedural scene (or the animated demo line) into an offscreen OpenGL ES 3 framebuffer and
-exposes depth, colour, camera intrinsics and a live MJPEG stream over HTTP, or exports
-labelled dataset packages for [`virtual-path-vision`](https://github.com/Virtual-Path).
+procedural scene with its looping preset animation (or the animated demo line) into an
+offscreen OpenGL ES 3 framebuffer and exposes depth, colour, camera intrinsics and a live MJPEG
+stream over HTTP, or exports labelled dataset packages for [`virtual-path-vision`](https://github.com/Virtual-Path).
 
 It is cross-platform (Windows, Linux, macOS): JPEG frames come from the managed baseline
 `JpegEncoder` and PNGs from the managed `Png16Writer`, and the GLFW native library is
@@ -30,12 +30,25 @@ dotnet run --project VirtualPathCore.CameraBridge -- --help
 | `--fps <int>` | `30` | Target frame rate of the render/streaming loop |
 | `--width <int>` | `1280` | Image width in pixels |
 | `--height <int>` | `720` | Image height in pixels |
-| `--scene <name>` | _(none → animated DemoScene)_ | Procedural scene to serve: `inspection-line`, `bin-picking`, `palletizing`, `assembly`, `measurement`, `surface-defect` |
+| `--scene <name>` | _(none → animated DemoScene)_ | Procedural scene to serve: `inspection-line`, `bin-picking`, `palletizing`, `assembly`, `measurement`, `surface-defect`; each plays its looping preset animation |
 | `--seed <int>` | `42` | Deterministic procedural seed (procedural scenes only) |
 | `--workpieces <int>` | `8` | Workpiece count (procedural scenes only) |
 | `--no-defects` | off | Omit injected surface/geometry defects |
 
-Without `--scene` the server animates a built-in production-line demo scene. Press `Ctrl+C` to stop.
+Without `--scene` the server animates a built-in production-line demo scene. With `--scene`, the
+chosen procedural scene is served with its built-in looping preset animation playing automatically.
+Press `Ctrl+C` to stop.
+
+Every procedural scene ships with a preset animation (8–10 s seamless loop):
+
+| Scene | Preset motion |
+| --- | --- |
+| `inspection-line` | Workpieces ride the conveyor from the infeed to the outfeed end while the robot arm sweeps |
+| `bin-picking` | The robot arm sweeps and a bin part lifts out, spins 360° and settles back |
+| `palletizing` | Infeed cartons advance along the roller conveyor while the robot arm sweeps |
+| `assembly` | The plate / bracket / boss assembly lifts and seats while both toggle-clamp handles open and close |
+| `measurement` | The dial-indicator needle sweeps and the slotted gauge block turns back and forth |
+| `surface-defect` | The inspection light bar scans back and forth over the test plate |
 
 ### `--export-vision <directory>`
 
@@ -52,6 +65,7 @@ Without `--scene` the server animates a built-in production-line demo scene. Pre
 
 Scene names are matched leniently (`bin`, `pick`, `pallet`, `stack`, `assembl`, `measure`,
 `gauge`, `surface`, `defect`); anything else falls back to `inspection-line`.
+Batch packages capture the scene at animation time 0 (the initial pose).
 
 ## HTTP API (`--serve`)
 

@@ -4,6 +4,7 @@ using System.Text.Json;
 using Silk.NET.Maths;
 using VirtualPathCore.Models;
 using VirtualPathCore.Services;
+using VirtualPathCore.ViewModels;
 
 namespace VirtualPathCore.Tests;
 
@@ -162,6 +163,29 @@ public class AnimationServiceTests
         animation.ClearKeyframes(cube.SceneObject);
         Assert.Equal(0.0, animation.MaxTime, 3);
         Assert.Empty(animation.GetKeyframes(cube.SceneObject));
+    }
+
+    [Fact]
+    public void SceneService_FlagsAnimatedObjectsAndTheirDescendants()
+    {
+        var scene = new SceneService();
+        var parent = scene.AddCube("Parent");
+        var child = SceneObjectViewModel.CreateCube("Child");
+        parent.AddChildViewModel(child);
+        scene.SubscribeTo(parent);
+        var other = scene.AddCube("Other");
+
+        var animation = new AnimationService();
+        animation.AddChannelKeyframe(parent.SceneObject, AnimationChannel.Position, 0, Vector3D<float>.Zero, Quaternion<float>.Identity, Vector3D<float>.One);
+        animation.AddChannelKeyframe(parent.SceneObject, AnimationChannel.Position, 1, new Vector3D<float>(1, 0, 0), Quaternion<float>.Identity, Vector3D<float>.One);
+        scene.Animation = animation;
+
+        Assert.True(scene.IsAnimatedOrDescendant(parent.SceneObject));
+        Assert.True(scene.IsAnimatedOrDescendant(child.SceneObject));
+        Assert.False(scene.IsAnimatedOrDescendant(other.SceneObject));
+
+        scene.Animation = null;
+        Assert.False(scene.IsAnimatedOrDescendant(child.SceneObject));
     }
 
     [Fact]

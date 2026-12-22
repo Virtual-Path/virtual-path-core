@@ -79,6 +79,12 @@ public partial class MainViewModel : ViewModelBase
         _currentSceneSeed = options.Seed;
         _currentWorkpieceCount = options.WorkpieceCount;
         _currentIncludeDefects = options.IncludeDefects;
+        StopScriptPlayback();
+        IsAnimating = false;
+        _syncingAnimationTime = true;
+        AnimationTime = 0;
+        _syncingAnimationTime = false;
+        _sceneService.Animation?.Seek(0);
         ClearMeasurementState();
         ClearInterferenceResults();
         SetSelection(Array.Empty<SceneObjectViewModel>());

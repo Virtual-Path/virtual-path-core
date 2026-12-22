@@ -1070,15 +1070,20 @@ namespace VirtualPathCore.Services
             _batchMeshes.Clear();
 
             var selected = sceneService.SelectedObject?.SceneObject;
-            var animated = sceneService.Animation?.Keyframes;
             var runtime = sceneService.ScriptRuntime;
             _batchPlan = MeshBatcher.BuildPlan(sceneObjects, obj =>
             {
                 if (ReferenceEquals(obj, selected))
                     return true;
-                if (runtime != null && runtime.MayAffect(obj))
-                    return true;
-                return animated != null && animated.TryGetValue(obj, out var frames) && frames.Count > 0;
+                if (runtime != null)
+                {
+                    for (var current = obj; current != null; current = current.Parent)
+                    {
+                        if (runtime.MayAffect(current))
+                            return true;
+                    }
+                }
+                return sceneService.IsAnimatedOrDescendant(obj);
             });
 
             foreach (var batch in _batchPlan.Batches)

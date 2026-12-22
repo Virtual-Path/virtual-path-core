@@ -31,7 +31,8 @@ internal static class Program
         Console.WriteLine("  --export-vision <dir> [--out <dir>] [--scene <name>] [--variants <n>]");
         Console.WriteLine("          [--seed <n>] [--workpieces <n>] [--no-defects] [--width <n>] [--height <n>]");
         Console.WriteLine();
-        Console.WriteLine("Scenes: inspection-line, bin-picking, palletizing, assembly, measurement, surface-defect.");
+        Console.WriteLine("Scenes: inspection-line, bin-picking, palletizing, assembly, measurement, surface-defect");
+        Console.WriteLine("        (every procedural scene ships with a looping preset animation).");
         Console.WriteLine("See docs/camerabridge-api.md for HTTP endpoints and dataset formats.");
     }
 
