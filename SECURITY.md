@@ -4,8 +4,8 @@
 
 | Version | Supported |
 | --- | --- |
-| 0.2.x | ✅ Active development |
-| < 0.2 | ❌ No longer supported |
+| 0.5.x | ✅ Active development |
+| < 0.5 | ❌ No longer supported |
 
 Only the latest release on the `master` branch receives fixes.
 

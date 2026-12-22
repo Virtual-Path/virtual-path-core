@@ -46,7 +46,7 @@ body:
     attributes:
       label: Version
       description: See Help → About in the app.
-      placeholder: "0.2.0"
+      placeholder: "0.5.1"
     validations:
       required: true
   - type: input

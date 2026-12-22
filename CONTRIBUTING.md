@@ -23,7 +23,7 @@ cd virtual-path-core/VirtualPath-EngineClient
 
 dotnet restore VirtualPathCore.sln
 dotnet build VirtualPathCore.sln
-dotnet test  VirtualPathCore.sln            # 148 tests
+dotnet test  VirtualPathCore.sln            # 269 tests
 
 # Desktop editor
 dotnet run --project VirtualPathCore.Desktop
@@ -49,6 +49,7 @@ The solution contains four projects:
 - **Theming** — use brush resources from `Resources/Themes/DarkTheme.axaml` / `LightTheme.axaml` via `{DynamicResource ...Brush}` so Dark, Light and Follow System all work at runtime. Both theme dictionaries must expose the same keys. Icons use the stroked `helpers:LineIcon` control with geometry from `Resources/Themes/Icons.axaml`.
 - **Scene generation** — procedural models are built with `Helpers/MeshBuilder.cs` (chamfered boxes, lathes, tubes, tori, prisms) rather than raw primitives; keep normals unit-length and winding outward-facing. New scene types should be covered in `VirtualPathCore.Tests/IndustrialSceneTests.cs`.
 - **Tests** — add regression tests for engine, persistence, picking, animation and exporter changes. Keep tests fast and deterministic (no GPU or network required).
+- **Dependencies & licensing** — new runtime or test packages must be added to [`THIRD-PARTY-NOTICES.md`](THIRD-PARTY-NOTICES.md) with their exact version and license (and a full license text if it is not already reproduced there). Do not add assets without a clear license/provenance note.
 - **XAML** — follow the existing card/toolbar design system; prefer `Border.card`, `Border.toolgroup`, `Button.primary/secondary/ghost` and the spacing tokens already in use. UI strings must stay localizable.
 
 ## Pull requests

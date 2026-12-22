@@ -227,7 +227,7 @@ flowchart TB
 | --- | --- |
 | UI framework | Avalonia UI 12.2 (Fluent theme + custom neutral graphite design system) |
 | Language | C# 12 / .NET 8 with nullable reference types (built with the .NET 11 SDK pinned in `global.json`) |
-| Graphics | OpenGL ES 3.0 via Silk.NET 2.23, custom PBR / Grid / Gizmo / Canvas shaders |
+| Graphics | OpenGL ES 3.0 via Silk.NET 2.23, custom PBR / Grid / Gizmo / Shadow / Post shaders |
 | MVVM | CommunityToolkit.Mvvm 8.4 source generators |
 | Imaging | StbImageSharp, ImageSharp-free PNG16 writer and JPEG encoder |
 | Model I/O | glTF 2.0 / GLB, STL (binary + ASCII, mm) and OBJ / MTL (mm) import; glTF, binary STL and OBJ + MTL export; `.vpproj` JSON project format |
@@ -353,7 +353,7 @@ Virtual-Path-Core/
     │   ├── Helpers/                   # MeshFactory, MeshBuilder, LineIcon, converters
     │   ├── Resources/
     │   │   ├── Localization/          # Strings.en.axaml · Strings.zh-CN.axaml
-    │   │   ├── Shaders/               # PBR, Grid, Gizmo (GLSL ES 3.0)
+    │   │   ├── Shaders/               # PBR, Grid, Gizmo, Shadow, Post (GLSL ES 3.0)
     │   │   └── Themes/                # DarkTheme, LightTheme, Icons
     │   ├── Services/                  # Scene, generator, picking, settings, themes, localization, export
     │   │   └── Graph/                 # NodeRegistry, SceneGraphEvaluator, VisualScriptRuntime
@@ -425,7 +425,7 @@ Contributions are welcome! Please read [CONTRIBUTING.md](CONTRIBUTING.md) first:
 
 1. Fork the repository and create a feature branch.
 2. Follow the existing MVVM, service and XAML styling conventions; add new strings to both language dictionaries.
-3. Verify with `dotnet build VirtualPathCore.sln` and `dotnet test VirtualPathCore.sln` (148 tests).
+3. Verify with `dotnet build VirtualPathCore.sln` and `dotnet test VirtualPathCore.sln` (269 tests).
 4. Open a pull request using the PR template, attaching before/after screenshots for UI work.
 
 By participating you agree to our [Code of Conduct](CODE_OF_CONDUCT.md). For security issues, please follow [SECURITY.md](SECURITY.md) and report privately — never in a public issue.
@@ -437,7 +437,7 @@ By participating you agree to our [Code of Conduct](CODE_OF_CONDUCT.md). For sec
 | [CONTRIBUTORS.md](CONTRIBUTORS.md) | Maintainer and community contributors, and how to be listed |
 | [CODE_OF_CONDUCT.md](CODE_OF_CONDUCT.md) | Contributor Covenant 2.1 |
 | [SECURITY.md](SECURITY.md) | Supported versions and private vulnerability reporting |
-| [THIRD-PARTY-NOTICES.md](THIRD-PARTY-NOTICES.md) | Runtime and test dependencies with licenses |
+| [THIRD-PARTY-NOTICES.md](THIRD-PARTY-NOTICES.md) | Runtime and test dependencies with licenses and full license texts |
 | [docs/first-scene.md](docs/first-scene.md) | First-scene walkthrough tutorial: generate, edit, animate, capture and export |
 | [docs/camerabridge-api.md](docs/camerabridge-api.md) | CameraBridge API reference: CLI flags, HTTP endpoints, intrinsics and dataset schemas |
 | [docs/accessibility.md](docs/accessibility.md) | Keyboard, screen-reader names, contrast audit and known limitations |

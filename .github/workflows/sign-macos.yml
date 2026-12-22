@@ -10,9 +10,9 @@ on:
   workflow_dispatch:
     inputs:
       tag:
-        description: 'Release tag to build and optionally attach signed bundles to (e.g. v0.2.0)'
+        description: 'Release tag to build and optionally attach signed bundles to (e.g. v0.5.1)'
         required: true
-        default: 'v0.2.0'
+        default: 'v0.5.1'
       upload_to_release:
         description: 'Upload the signed zips to that GitHub release (clobbers the unsigned assets)'
         type: boolean

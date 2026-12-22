@@ -162,7 +162,8 @@ Open **Settings** with the gear button or `Ctrl+,`. Preferences are grouped into
 
 ## 7b. CAD tools
 
-- **Parametric primitives** — the **+ Primitive** menu adds a Parametric Box, Cylinder, Tube or
+- **Parametric primitives** — the **Add → Parametric primitives** menu (toolbar **Add** flyout or
+  **Scene → Add**) adds a Parametric Box, Cylinder, Tube or
   Prism. Select it and edit **Parameters** in the Inspector (dimensions, bevel, wall thickness,
   segments/sides): the mesh is regenerated at the exact size instead of scaling the transform, and
   every edit is undoable.
