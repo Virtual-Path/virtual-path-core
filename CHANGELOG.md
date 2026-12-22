@@ -5,6 +5,16 @@ All notable changes to **Virtual Path Core** are documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [Unreleased]
+
+### Changed
+
+- **Repository cleanup & open-source compliance**:
+  - Rewrote `THIRD-PARTY-NOTICES.md` with the complete runtime / build / test dependency graph (including transitive Avalonia, SkiaSharp, HarfBuzzSharp, System.* and xunit packages), corrected licenses (ANGLE / Skia BSD-3-Clause, GLFW Zlib, Inter SIL OFL 1.1, xunit Apache-2.0, remaining packages MIT) and embedded the full MIT, Apache-2.0, SIL OFL 1.1, BSD-3-Clause and Zlib license texts; the file is already copied into every release package and the Windows installer.
+  - Documented asset provenance: `VirtualPathCore/Resources/Models/README.md` records the MIT-licensed `Sphere.glb` test fixture, and `docs/brand/README.md` adds a license note for the original Sigilgen brand assets and outlined fonts.
+  - Refreshed outdated documentation / metadata: `CONTRIBUTING.md` and README test counts (269), `SECURITY.md` supported versions (0.5.x), `packaging/README.md` version examples and shader list, `docs/first-scene.md` Add → Parametric primitives path, bug-report version placeholder, macOS signing default tag and README shader lists.
+  - Removed duplicate `.idea/` and `*.userprefs` entries from `.gitignore`; removed stale duplicate README / CONTRIBUTING copies from the parent workspace folder and local ignored IDE caches from the repository root.
+
 ## [0.5.1] - 2026-12-22
 
 ### Fixed
@@ -144,6 +154,7 @@ First public release of the Apple-inspired editor, procedural industrial scenes 
 - Headless `CameraBridge` MJPEG server with depth / RGB / intrinsics endpoints.
 - Brand identity: terrain-triangle logo, wordmark, app icon and brand guide (`docs/brand/`).
 
+[Unreleased]: https://github.com/Virtual-Path/virtual-path-core/compare/v0.5.1...HEAD
 [0.5.1]: https://github.com/Virtual-Path/virtual-path-core/compare/v0.5.0...v0.5.1
 [0.5.0]: https://github.com/Virtual-Path/virtual-path-core/compare/v0.4.0...v0.5.0
 [0.4.0]: https://github.com/Virtual-Path/virtual-path-core/compare/v0.3.0...v0.4.0

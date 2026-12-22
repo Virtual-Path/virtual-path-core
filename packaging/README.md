@@ -17,8 +17,8 @@ All assets are listed in `SHA256SUMS.txt` on the release page.
 
 ## Triggering a release build
 
-- **Tag push:** pushing a tag such as `v0.3.0` runs the workflow and creates/updates the release.
-- **Manual:** Actions → **Release packages** → Run workflow, enter the existing tag (e.g. `v0.2.0`).
+- **Tag push:** pushing a tag such as `v0.5.1` runs the workflow and creates/updates the release.
+- **Manual:** Actions → **Release packages** → Run workflow, enter the existing tag (e.g. `v0.5.1`).
   Assets are uploaded with `gh release upload --clobber`, so rebuilding a tag replaces its assets.
 
 The workflow installs both the .NET 11 SDK (pinned in `global.json`; Avalonia 12 requires its Roslyn 4.14+
@@ -42,12 +42,14 @@ dotnet publish VirtualPathCore.Desktop/VirtualPathCore.Desktop.csproj -c Release
 ```
 
 Keep the `Resources/Shaders` folder next to the executable (or in `Contents/MacOS/Resources/Shaders` inside
-the `.app`) — the PBR, grid, gizmo and canvas shaders are loaded from `AppContext.BaseDirectory`.
+the `.app`) — the PBR, grid, gizmo, shadow and post-processing shaders are loaded from `AppContext.BaseDirectory`.
+`LICENSE`, `THIRD-PARTY-NOTICES.md` (which contains the full third-party license texts) and `README.md` are
+copied into every release package by the workflow.
 
 ### Linux AppImage locally
 
 ```bash
-v=0.2.0
+v=0.5.1
 appdir=dist/VirtualPathCore.AppDir
 mkdir -p "$appdir/usr/bin" "$appdir/usr/share/applications" "$appdir/usr/share/icons/hicolor/256x256/apps"
 cp -R publish/linux-x64/. "$appdir/usr/bin/"
@@ -67,7 +69,7 @@ Install [Inno Setup 6](https://jrsoftware.org/isinfo.php), publish `win-x64` int
 `__VERSION__` in `packaging/windows/VirtualPathCore.iss` with the version string and compile:
 
 ```powershell
-(Get-Content packaging/windows/VirtualPathCore.iss -Raw) -replace '__VERSION__', '0.2.0' |
+(Get-Content packaging/windows/VirtualPathCore.iss -Raw) -replace '__VERSION__', '0.5.1' |
   Set-Content packaging/windows/_generated.iss -Encoding ASCII
 & "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe" packaging/windows/_generated.iss
 Remove-Item packaging/windows/_generated.iss

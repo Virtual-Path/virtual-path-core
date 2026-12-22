@@ -226,7 +226,7 @@ flowchart TB
 | --- | --- |
 | UI 框架 | Avalonia UI 12.2（Fluent 主题 + 自研中性石墨灰设计系统） |
 | 语言 | C# 12 / .NET 8（可空引用类型；使用 `global.json` 锁定的 .NET 11 SDK 构建） |
-| 图形 | OpenGL ES 3.0（Silk.NET 2.23），自研 PBR / Grid / Gizmo / Canvas 着色器 |
+| 图形 | OpenGL ES 3.0（Silk.NET 2.23），自研 PBR / Grid / Gizmo / Shadow / Post 着色器 |
 | MVVM | CommunityToolkit.Mvvm 8.4 源生成器 |
 | 图像 | StbImageSharp、自研 PNG16 编码器与 JPEG 编码 |
 | 模型 I/O | glTF 2.0 / GLB、STL（二进制 + ASCII，毫米）、OBJ / MTL（毫米）导入；glTF、二进制 STL、OBJ + MTL 导出；`.vpproj` JSON 项目格式 |
@@ -352,7 +352,7 @@ Virtual-Path-Core/
     │   ├── Helpers/                   # MeshFactory、MeshBuilder、LineIcon、转换器
     │   ├── Resources/
     │   │   ├── Localization/          # Strings.en.axaml · Strings.zh-CN.axaml
-    │   │   ├── Shaders/               # PBR、Grid、Gizmo（GLSL ES 3.0）
+    │   │   ├── Shaders/               # PBR、Grid、Gizmo、Shadow、Post（GLSL ES 3.0）
     │   │   └── Themes/                # DarkTheme、LightTheme、Icons
     │   ├── Services/                  # 场景、生成器、拾取、设置、主题、本地化、导出
     │   │   └── Graph/                 # NodeRegistry、SceneGraphEvaluator、VisualScriptRuntime
@@ -424,7 +424,7 @@ Virtual Path 徽记由家族共用的地形三角体拉伸而成：等高线场�
 
 1. Fork 仓库并创建功能分支。
 2. 遵循现有的 MVVM、服务与 XAML 样式约定；新增界面文案需同时写入中英文语言字典。
-3. 使用 `dotnet build VirtualPathCore.sln` 与 `dotnet test VirtualPathCore.sln` 验证（148 项测试）。
+3. 使用 `dotnet build VirtualPathCore.sln` 与 `dotnet test VirtualPathCore.sln` 验证（269 项测试）。
 4. 按 PR 模板提交 Pull Request，UI 改动请附改动前后截图。
 
 参与即表示同意遵守我们的[行为准则](CODE_OF_CONDUCT.md)。如发现安全问题，请按 [SECURITY.md](SECURITY.md) 私下报告，不要公开提交 Issue。
@@ -436,7 +436,7 @@ Virtual Path 徽记由家族共用的地形三角体拉伸而成：等高线场�
 | [CONTRIBUTORS.md](CONTRIBUTORS.md) | 维护者与社区贡献者名单，以及如何被收录 |
 | [CODE_OF_CONDUCT.md](CODE_OF_CONDUCT.md) | 贡献者公约 2.1（Contributor Covenant） |
 | [SECURITY.md](SECURITY.md) | 支持版本与私有漏洞报告流程 |
-| [THIRD-PARTY-NOTICES.md](THIRD-PARTY-NOTICES.md) | 运行时与测试依赖及其许可证 |
+| [THIRD-PARTY-NOTICES.md](THIRD-PARTY-NOTICES.md) | 运行时与测试依赖、许可证及完整许可证文本 |
 | [docs/first-scene.md](docs/first-scene.md) | 首个场景快速上手教程：生成、编辑、动画、虚拟相机与数据导出 |
 | [docs/camerabridge-api.md](docs/camerabridge-api.md) | CameraBridge API 参考：命令行参数、HTTP 端点、相机内参与数据集格式 |
 | [docs/accessibility.md](docs/accessibility.md) | 键盘操作、屏幕阅读器名称、对比度审计与已知限制 |

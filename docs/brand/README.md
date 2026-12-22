@@ -60,6 +60,14 @@ The logo and wordmark use outlines compiled from the generator's brain: Archivo 
 the name, Inter SemiBold for the descriptor and IBM Plex Mono for the technical labels. Nothing here
 relies on a system font, and the runtime assets are images, so the app needs no embedded brand fonts.
 
+## License
+
+All brand assets in this directory and the runtime copies in `VirtualPathCore/Assets/` are original
+works created for Virtual Path Core and are released under the repository's [MIT License](../../LICENSE).
+The font outlines baked into the logo artwork remain subject to their respective font licenses
+(Inter and IBM Plex Mono under the SIL Open Font License 1.1; Archivo under the SIL Open Font
+License 1.1) — no font files are distributed with the brand kit.
+
 ## Regenerating
 
 The scenes are plain JSON. Change a fill, layout or title in any `*.scene.json` and call `render_scene`
