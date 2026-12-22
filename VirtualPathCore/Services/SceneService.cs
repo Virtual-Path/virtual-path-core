@@ -350,6 +350,7 @@ public class SceneService
         _scene.Lighting.DirectionalLight = null;
         _scene.Lighting.PointLights.Clear();
         _scene.Lighting.SpotLights.Clear();
+        _scene.Lighting.Ambient = new AmbientLight();
         SceneObjects.Clear();
         SelectedObject = null;
         _hoveredObject = null;

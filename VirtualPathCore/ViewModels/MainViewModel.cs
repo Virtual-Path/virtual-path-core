@@ -63,6 +63,7 @@ public partial class MainViewModel : ViewModelBase
     {
         if (options == null) throw new ArgumentNullException(nameof(options));
         var before = _sceneService.SceneObjects.ToList();
+        var beforeLighting = ReplaceSceneCommand.CloneLighting(_sceneService.Scene.Lighting);
         bool wasRecording = UndoRedoManager.Instance.RecordingEnabled;
         UndoRedoManager.Instance.RecordingEnabled = false;
         try
@@ -73,6 +74,7 @@ public partial class MainViewModel : ViewModelBase
         {
             UndoRedoManager.Instance.RecordingEnabled = wasRecording;
         }
+        var afterLighting = ReplaceSceneCommand.CloneLighting(_sceneService.Scene.Lighting);
         _currentSceneType = options.SceneType;
         _currentSceneSeed = options.Seed;
         _currentWorkpieceCount = options.WorkpieceCount;
@@ -85,7 +87,7 @@ public partial class MainViewModel : ViewModelBase
         UndoRedoManager.Instance.Clear();
         if (wasRecording)
         {
-            UndoRedoManager.Instance.Record(new ReplaceSceneCommand(_sceneService, "Generate industrial scene", before, after, OnSceneReplaced));
+            UndoRedoManager.Instance.Record(new ReplaceSceneCommand(_sceneService, "Generate industrial scene", before, after, OnSceneReplaced, beforeLighting, afterLighting));
         }
         IndustrialSceneGenerated?.Invoke(IndustrialSceneGenerator.GetCameraPreset(options.SceneType));
         IsModified = true;
@@ -299,7 +301,8 @@ public partial class MainViewModel : ViewModelBase
             try
             {
                 ProjectService.Save(AutoSavePath, _sceneService.SceneObjects.ToList(), _sceneService.Animation,
-                    Path.GetFileNameWithoutExtension(AutoSavePath), MeasurementDataSnapshot(), SceneGraph, LogicGraph);
+                    Path.GetFileNameWithoutExtension(AutoSavePath), MeasurementDataSnapshot(), SceneGraph, LogicGraph,
+                    _sceneService.Scene.Lighting);
             }
             finally
             {
@@ -1562,8 +1565,9 @@ public partial class MainViewModel : ViewModelBase
         var before = _sceneService.SceneObjects.ToList();
         ReplaceSceneCommand? command = null;
         bool wasRecording = UndoRedoManager.Instance.RecordingEnabled;
+        var keepLighting = ReplaceSceneCommand.CloneLighting(_sceneService.Scene.Lighting);
         if (recordUndo && wasRecording)
-            command = new ReplaceSceneCommand(_sceneService, "Bake scene graph", before, roots, OnSceneReplaced);
+            command = new ReplaceSceneCommand(_sceneService, "Bake scene graph", before, roots, OnSceneReplaced, keepLighting, keepLighting);
 
         UndoRedoManager.Instance.RecordingEnabled = false;
         try
@@ -2086,13 +2090,14 @@ public partial class MainViewModel : ViewModelBase
             return;
 
         var before = _sceneService.SceneObjects.ToList();
+        var beforeLighting = ReplaceSceneCommand.CloneLighting(_sceneService.Scene.Lighting);
         UndoRedoManager.Instance.Execute(new ReplaceSceneCommand(_sceneService, "Clear scene", before, Array.Empty<SceneObjectViewModel>(), () =>
         {
             SetSelection(Array.Empty<SceneObjectViewModel>());
             ClearInterferenceResults();
             RefreshKeyframes();
             _sceneService.Invalidate();
-        }));
+        }, beforeLighting, null));
         IsModified = true;
     }
 
@@ -2138,6 +2143,7 @@ public partial class MainViewModel : ViewModelBase
             // the user's current scene.
             var loaded = ProjectService.LoadWithMeasurements(path);
             var roots = loaded.Roots;
+            var savedLighting = ProjectService.LoadSceneLighting(path);
 
             _suppressDirty = true;
             bool wasRecording = UndoRedoManager.Instance.RecordingEnabled;
@@ -2147,6 +2153,8 @@ public partial class MainViewModel : ViewModelBase
                 _sceneService.Clear();
                 foreach (var root in roots)
                     _sceneService.AddExisting(root);
+                if (savedLighting != null)
+                    ApplySceneLighting(savedLighting);
 
                 RestoreAnimation(loaded.Keyframes, roots);
                 RestoreMeasurements(loaded.Measurements);
@@ -2183,11 +2191,23 @@ public partial class MainViewModel : ViewModelBase
         }
     }
 
+    private void ApplySceneLighting(LightingData lighting)
+    {
+        var target = _sceneService.Scene.Lighting;
+        target.Ambient.Intensity = lighting.Ambient.Intensity;
+        target.Ambient.Color = lighting.Ambient.Color;
+        target.DirectionalLight = lighting.DirectionalLight;
+        target.PointLights.Clear();
+        target.PointLights.AddRange(lighting.PointLights);
+        target.SpotLights.Clear();
+        target.SpotLights.AddRange(lighting.SpotLights);
+    }
+
     private async Task SaveProjectToAsync(string path)
     {
         try
         {
-            ProjectService.Save(path, _sceneService.SceneObjects.ToList(), _sceneService.Animation, null, MeasurementDataSnapshot(), SceneGraph, LogicGraph);
+            ProjectService.Save(path, _sceneService.SceneObjects.ToList(), _sceneService.Animation, null, MeasurementDataSnapshot(), SceneGraph, LogicGraph, _sceneService.Scene.Lighting);
             _projectFilePath = path;
             IsModified = false;
             App.SettingsService.AddRecentProject(path);

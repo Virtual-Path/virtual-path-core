@@ -7,8 +7,10 @@ using VirtualPathCore.Helpers;
 
 namespace VirtualPathCore.Services;
 
-/// <summary>Material parameters a mesh batch is grouped by (Albedo / Metallic / Roughness).</summary>
-public readonly record struct BatchMaterial(Vector4D<float> Albedo, float Metallic, float Roughness);
+/// <summary>Material parameters a mesh batch is grouped by (PBR + procedural detail + emissive).</summary>
+public readonly record struct BatchMaterial(
+    Vector4D<float> Albedo, float Metallic, float Roughness,
+    Vector3D<float> Emissive, float EmissiveIntensity, SurfaceDetail Detail, float DetailScale);
 
 /// <summary>World-space merged geometry for all batchable objects sharing one material.</summary>
 public sealed class MeshBatch
@@ -61,7 +63,8 @@ public static class MeshBatcher
                 continue;
             }
 
-            var key = new BatchMaterial(material!.Albedo, material.Metallic, material.Roughness);
+            var key = new BatchMaterial(material!.Albedo, material.Metallic, material.Roughness,
+                material.Emissive, material.EmissiveIntensity, material.Detail, material.DetailScale);
             if (!builders.TryGetValue(key, out var builder))
             {
                 builder = new Builder();

@@ -194,6 +194,39 @@ the `.vpproj` project:
   right-drag / middle-drag and zoom with the wheel. Undo / redo (`Ctrl+Z` / `Ctrl+Y`) works for
   all graph edits, `Del` deletes the selection and **Fit View** frames the whole graph.
 
+## 7d. Realistic rendering & lighting
+
+- **Linear PBR** — albedo colours from the palette, colour pickers and textures are converted from
+  sRGB to linear, lit with a Cook-Torrance GGX / Smith / Schlick model and tone-mapped with ACES
+  before sRGB output. Metallic / roughness now behave like a standard metallic-roughness workflow:
+  bare metals use high metallic values and tinted reflections, painted parts use low metallic and
+  sharp clearcoat-like highlights, and rubber / cardboard / wood stay rough and diffuse.
+- **Shadows** — the directional key light renders a 1024² packed-depth shadow map fitted to the
+  scene bounds (including children and moving objects) and samples it with 3×3 PCF, normal offset
+  and slope bias. Shadows are visible on the floor, walls and other objects; `CastShadows` /
+  `ShadowStrength` on a directional light control the effect. The section plane still clips the
+  main pass normally.
+- **Environment & emissive lighting** — ambient lighting uses a procedural factory environment
+  (cool sky / ceiling, neutral horizon, dark floor bounce) for diffuse irradiance and roughness-aware
+  specular reflections with soft overhead strip lights and window panels. Emissive materials make
+  lamps, stack-light beacons, HMI screens, the inspection ring light and window glass glow.
+- **Procedural surface detail** — generated materials carry a `SurfaceDetail` style evaluated in
+  world space with normal perturbation: brushed metal streaks, painted-metal orange peel, concrete
+  mottling, cardboard fibres, wood grain, rubber grain, screen scanlines, epoxy floor mottling /
+  scuffs / expansion joints and window-glass daylight gradient. Detail settings are stored per
+  material and persist in `.vpproj`.
+- **Lighting rigs** — every generated industrial scene sets a warm shadow-casting key light, cool
+  and warm fill point lights and ambient intensity scaled to the stage bounds (close-up scenes get
+  brighter fill and a softer key). The rig is saved in the project file and restored on undo / redo,
+  clear and scene-graph bake; clearing a scene resets lighting to defaults.
+- **Presentation post-processing** — the desktop viewport adds a half-resolution bright-pass bloom
+  (soft glow around bright lamps, glass and highlights) and a subtle vignette when presenting the
+  frame. These effects are display-only: the scene render target used for depth / RGB export,
+  intrinsics and the headless CameraBridge stays clean and physically consistent.
+- **Performance** — shadow and post passes are skipped/cached when nothing changes, static
+  same-material geometry is still merged by full material key (including detail and emissive), and
+  the renderer remains on-demand: it only draws when the scene, camera or UI requests a frame.
+
 ## 8. Virtual camera and exports
 
 - **Virtual Camera** in the toolbar opens a window with a **Lens & Sensor** card, the live endpoint
@@ -239,7 +272,8 @@ See the [CameraBridge API reference](camerabridge-api.md) for every endpoint, CL
 - **Ctrl+S** saves the project as `.vpproj` (scene graph, materials, textures, lights, animation
   keyframes with channels and easing, camera-independent data). **Ctrl+Shift+S** saves a copy.
 - **Ctrl+O** opens a project; you can also drag a `.vpproj`, `.gltf`, `.glb`, `.stl` or `.obj` file onto the window.
-- Measurements, parametric primitive parameters and both node graphs (scene / logic) are stored in the project file as well.
+- Measurements, parametric primitive parameters, material detail / emissive settings, the scene
+  lighting rig and both node graphs (scene / logic) are stored in the project file as well.
 - Recent projects appear in the empty Inspector when nothing is selected.
 - Window layout, open panes and appearance are remembered between sessions (**Window → Reset Window
   Layout** restores the default).

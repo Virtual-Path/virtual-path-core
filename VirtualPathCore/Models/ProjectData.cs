@@ -20,6 +20,18 @@ public class ProjectData
 
     /// <summary>Event/flow visual script driving objects while playing (optional).</summary>
     public GraphDocument? LogicGraph { get; set; }
+
+    /// <summary>Scene-wide lighting rig (optional; generated scenes store their key/fill lights here).</summary>
+    public ProjectLightingData? Lighting { get; set; }
+}
+
+public class ProjectLightingData
+{
+    public float AmbientIntensity { get; set; } = 1f;
+    public float[] AmbientColor { get; set; } = new[] { 0.03f, 0.03f, 0.03f };
+    public ProjectLightData? DirectionalLight { get; set; }
+    public List<ProjectLightData> PointLights { get; set; } = new();
+    public List<ProjectLightData> SpotLights { get; set; } = new();
 }
 
 public class ProjectMeasurementData
@@ -76,6 +88,8 @@ public class ProjectMaterialData
     public float Roughness { get; set; } = 1f;
     public float[] Emissive { get; set; } = new[] { 0f, 0f, 0f };
     public float EmissiveIntensity { get; set; }
+    public int Detail { get; set; }
+    public float DetailScale { get; set; } = 1f;
     public string? AlbedoMapPath { get; set; }
     public string? NormalMapPath { get; set; }
 }
@@ -95,4 +109,6 @@ public class ProjectLightData
     public float Distance { get; set; } = 100f;
     public float CutOff { get; set; } = 0.218f;
     public float OuterCutOff { get; set; } = 0.262f;
+    public bool CastShadows { get; set; } = true;
+    public float ShadowStrength { get; set; } = 1f;
 }
