@@ -13,7 +13,7 @@
 
 <p align="center">
   <a href="https://github.com/Virtual-Path/virtual-path-core/releases/latest"><img src="https://img.shields.io/badge/Download-Windows_·_Linux_·_macOS-0A84FF?style=for-the-badge&logo=github&logoColor=white" alt="Download latest release for Windows, Linux and macOS"/></a>
-  <a href="https://github.com/Virtual-Path/virtual-path-core/releases/latest"><img src="https://img.shields.io/badge/Release-v0.5.0-30D158?style=for-the-badge" alt="Latest release v0.5.0"/></a>
+  <a href="https://github.com/Virtual-Path/virtual-path-core/releases/latest"><img src="https://img.shields.io/badge/Release-v0.5.1-30D158?style=for-the-badge" alt="Latest release v0.5.1"/></a>
   <a href="README.zh-CN.md"><img src="https://img.shields.io/badge/语言-简体中文-5E5CE6?style=for-the-badge" alt="简体中文"/></a>
 </p>
 
@@ -54,7 +54,7 @@
 
 The editor is designed with an Apple-inspired neutral graphite interface, supporting **Dark, Light and Follow System** appearance, **English (default) and 简体中文** runtime language switching, a vector icon set and app-drawn dialogs.
 
-| 40 | 6 | 3 | 2 | 26k+ | 0.5.0 |
+| 40 | 6 | 3 | 2 | 26k+ | 0.5.1 |
 | --- | --- | --- | --- | --- | --- |
 | scene objects in the Inspection Line | procedural industrial scene types | live camera outputs (RGB · depth · intrinsics) | interface languages (English · 简体中文) | triangles in the default industrial line (procedural meshes) | current release |
 
@@ -466,5 +466,5 @@ See [CONTRIBUTORS.md](CONTRIBUTORS.md) for the full list and how to be added aft
 Distributed under the **MIT License**. See [`LICENSE`](LICENSE) for details.
 
 <p align="center">
-  <sub>Built with .NET 8 · Avalonia · OpenGL ES — Virtual Path Core 0.5.0</sub>
+  <sub>Built with .NET 8 · Avalonia · OpenGL ES — Virtual Path Core 0.5.1</sub>
 </p>

@@ -160,6 +160,11 @@ public partial class MainViewModel : ViewModelBase
     [ObservableProperty]
     private string _cameraInfo = "";
 
+    /// <summary>Hide the status-bar message pill when there is no message (avoids an empty grey chip).</summary>
+    public bool HasCameraInfo => !string.IsNullOrWhiteSpace(CameraInfo);
+
+    partial void OnCameraInfoChanged(string value) => OnPropertyChanged(nameof(HasCameraInfo));
+
     // Viewport toggles
     [ObservableProperty]
     private bool _showTopView;
