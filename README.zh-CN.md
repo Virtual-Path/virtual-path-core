@@ -248,20 +248,20 @@ flowchart TB
 git clone https://github.com/Virtual-Path/virtual-path-core.git
 cd virtual-path-core
 
-dotnet build VirtualPath-EngineClient/VirtualPathCore.sln
-dotnet test  VirtualPath-EngineClient/VirtualPathCore.sln
+dotnet build VirtualPathCore.sln
+dotnet test  VirtualPathCore.sln
 
 # 启动桌面编辑器
-dotnet run --project VirtualPath-EngineClient/VirtualPathCore.Desktop
+dotnet run --project VirtualPathCore.Desktop
 
 # 启动无头虚拟相机
-dotnet run --project VirtualPath-EngineClient/VirtualPathCore.CameraBridge -- --serve --port 8080
+dotnet run --project VirtualPathCore.CameraBridge -- --serve --port 8080
 ```
 
 ### 发布为独立程序
 
 ```bash
-dotnet publish VirtualPath-EngineClient/VirtualPathCore.Desktop -c Release -r win-x64 --self-contained
+dotnet publish VirtualPathCore.Desktop -c Release -r win-x64 --self-contained
 ```
 
 > 桌面项目已配置 Windows、Linux、macOS（`win-x64`、`linux-x64`、`osx-x64`、`osx-arm64`）单文件自包含发布支持。
@@ -337,32 +337,34 @@ dotnet publish VirtualPath-EngineClient/VirtualPathCore.Desktop -c Release -r wi
 ## 项目结构
 
 ```text
-Virtual-Path-Core/
+virtual-path-core/
+├── .github/                           # CI、发布工作流、Issue 模板、Dependabot
 ├── docs/
 │   ├── brand/                         # Sigilgen 生成的 Logo、徽记、字标与品牌指南
 │   └── screenshots/                   # README 截图
-└── VirtualPath-EngineClient/
-    ├── VirtualPathCore/               # 引擎库（Avalonia + OpenGL ES）
-    │   ├── Assets/                    # Logo.png、AppIcon.png / .ico
-    │   ├── Controls/                  # NumericBox、SliderField、TimelineControl、NodeGraphControl（可复用控件）
-    │   ├── Contracts/                 # 图形 / 绘制抽象
-    │   ├── Graphics/
-    │   │   ├── Core/                  # 场景图、Transform、Camera、Material、Light
-    │   │   └── OpenGL/                # Renderer、Shader、Mesh、Texture、Pipeline
-    │   ├── Helpers/                   # MeshFactory、MeshBuilder、LineIcon、转换器
-    │   ├── Resources/
-    │   │   ├── Localization/          # Strings.en.axaml · Strings.zh-CN.axaml
-    │   │   ├── Shaders/               # PBR、Grid、Gizmo、Shadow、Post（GLSL ES 3.0）
-    │   │   └── Themes/                # DarkTheme、LightTheme、Icons
-    │   ├── Services/                  # 场景、生成器、拾取、设置、主题、本地化、导出
-    │   │   └── Graph/                 # NodeRegistry、SceneGraphEvaluator、VisualScriptRuntime
-    │   ├── ViewModels/                # MainViewModel、SceneObjectViewModel
-    │   └── Views/                     # MainWindow、NodeGraphWindow、对话框、关于、StartupWindow
-    │       └── Components/            # AppMenu、DialogTitleBar、MainView 视口宿主
-    ├── VirtualPathCore.Desktop/       # 桌面宿主可执行项目（Avalonia）
-    ├── VirtualPathCore.CameraBridge/  # 无头 MJPEG 服务 + 批量数据集导出
-    ├── VirtualPathCore.Tests/         # xUnit 回归测试（269 项）
-    └── VirtualPathCore.sln
+├── packaging/                         # Windows / Linux / macOS 打包脚本与元数据
+├── VirtualPathCore/                   # 引擎库（Avalonia + OpenGL ES）
+│   ├── Assets/                        # Logo.png、AppIcon.png / .ico
+│   ├── Controls/                      # NumericBox、SliderField、TimelineControl、NodeGraphControl（可复用控件）
+│   ├── Contracts/                     # 图形 / 绘制抽象
+│   ├── Graphics/
+│   │   ├── Core/                      # 场景图、Transform、Camera、Material、Light
+│   │   └── OpenGL/                    # Renderer、Shader、Mesh、Texture、Pipeline
+│   ├── Helpers/                       # MeshFactory、MeshBuilder、LineIcon、转换器
+│   ├── Resources/
+│   │   ├── Localization/              # Strings.en.axaml · Strings.zh-CN.axaml
+│   │   ├── Models/                    # 测试模型夹具（Sphere.glb）
+│   │   ├── Shaders/                   # PBR、Grid、Gizmo、Shadow、Post（GLSL ES 3.0）
+│   │   └── Themes/                    # DarkTheme、LightTheme、Icons
+│   ├── Services/                      # 场景、生成器、拾取、设置、主题、本地化、导出
+│   │   └── Graph/                     # NodeRegistry、SceneGraphEvaluator、VisualScriptRuntime
+│   ├── ViewModels/                    # MainViewModel、SceneObjectViewModel
+│   └── Views/                         # MainWindow、NodeGraphWindow、对话框、关于、StartupWindow
+│       └── Components/                # AppMenu、DialogTitleBar、MainView 视口宿主
+├── VirtualPathCore.Desktop/           # 桌面宿主可执行项目（Avalonia）
+├── VirtualPathCore.CameraBridge/      # 无头 MJPEG 服务 + 批量数据集导出
+├── VirtualPathCore.Tests/             # xUnit 回归测试（269 项）
+└── VirtualPathCore.sln
 ```
 
 ---
