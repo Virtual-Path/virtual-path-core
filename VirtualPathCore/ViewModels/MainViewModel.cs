@@ -78,6 +78,7 @@ public partial class MainViewModel : ViewModelBase
         _currentWorkpieceCount = options.WorkpieceCount;
         _currentIncludeDefects = options.IncludeDefects;
         ClearMeasurementState();
+        ClearInterferenceResults();
         SetSelection(Array.Empty<SceneObjectViewModel>());
         RefreshKeyframes();
         var after = _sceneService.SceneObjects.ToList();
@@ -95,6 +96,7 @@ public partial class MainViewModel : ViewModelBase
     {
         StopScriptPlayback();
         ClearMeasurementState();
+        ClearInterferenceResults();
         SetSelection(Array.Empty<SceneObjectViewModel>());
         RefreshKeyframes();
         if (!string.IsNullOrWhiteSpace(SearchFilter))
@@ -250,8 +252,11 @@ public partial class MainViewModel : ViewModelBase
         UnitService.Changed += OnUnitChanged;
         // Default array spacing is 0.5 m along X, expressed in the active display unit.
         ArraySpacingX = UnitService.ToDisplay(0.5f);
+        _sectionOffsetDisplay = UnitService.ToDisplay(0.5f);
+        _interferenceClearanceDisplay = UnitService.ToDisplay(0.005f);
         _lastUnitScale = UnitService.Scale;
         OnUnitChanged();
+        ApplySectionPlane();
         OnUndoStateChanged();
         RefreshRecentProjects();
         RefreshKeyframes();
@@ -317,6 +322,7 @@ public partial class MainViewModel : ViewModelBase
             entry.RefreshLabel();
         UpdateMeasureHint();
         RefreshKeyframes();
+        RefreshInterferenceResults();
     }
 
     private void OnUnitChanged()
@@ -328,8 +334,12 @@ public partial class MainViewModel : ViewModelBase
             ArraySpacingX = MathF.Round(ArraySpacingX * ratio, 4);
             ArraySpacingY = MathF.Round(ArraySpacingY * ratio, 4);
             ArraySpacingZ = MathF.Round(ArraySpacingZ * ratio, 4);
+            SectionOffsetDisplay = MathF.Round(SectionOffsetDisplay * ratio, 4);
+            InterferenceClearanceDisplay = MathF.Round(InterferenceClearanceDisplay * ratio, 4);
         }
         _lastUnitScale = scale;
+        OnPropertyChanged(nameof(LengthUnit));
+        OnPropertyChanged(nameof(UnitSuffix));
         OnPropertyChanged(nameof(PositionMinDisplay));
         OnPropertyChanged(nameof(PositionMaxDisplay));
         OnPropertyChanged(nameof(LengthIncrement));
@@ -338,6 +348,7 @@ public partial class MainViewModel : ViewModelBase
         foreach (var entry in Measurements)
             entry.RefreshLabel();
         UpdateMeasureHint();
+        RefreshInterferenceResults();
     }
 
     /// <summary>Slider range for position inputs in the active display unit (±100 m).</summary>
@@ -390,6 +401,7 @@ public partial class MainViewModel : ViewModelBase
         OnPropertyChanged(nameof(IsInspectorObjectTab));
         OnPropertyChanged(nameof(IsInspectorAppearanceTab));
         OnPropertyChanged(nameof(IsInspectorArrangeTab));
+        OnPropertyChanged(nameof(ShowEmptyState));
     }
 
     partial void OnShowGridChanged(bool value)
@@ -1033,7 +1045,7 @@ public partial class MainViewModel : ViewModelBase
     public bool HasMeasurements => Measurements.Count > 0;
     public bool HasPendingMeasurement => _sceneService.Measurements.HasPending;
     public bool ShowMeasureCard => IsMeasureMode || HasMeasurements;
-    public bool ShowEmptyState => HasNoSelectedObject && !ShowMeasureCard;
+    public bool ShowEmptyState => HasNoSelectedObject && !ShowMeasureCard && !IsInspectorArrangeTab;
 
     [ObservableProperty]
     private bool _isMeasureMode;
@@ -1335,6 +1347,156 @@ public partial class MainViewModel : ViewModelBase
         _sceneService.Invalidate();
     }
 
+    // ======================= CAD inspection, dimensions, parts & BOM =======================
+
+    public string LengthUnit => UnitService.Unit;
+    public string UnitSuffix => " " + UnitService.Unit;
+    public string[] SectionAxisNames { get; } = { "X", "Y", "Z" };
+
+    [ObservableProperty]
+    private bool _sectionPlaneEnabled;
+
+    [ObservableProperty]
+    private int _sectionAxisIndex = 1;
+
+    [ObservableProperty]
+    private float _sectionOffsetDisplay;
+
+    [ObservableProperty]
+    private bool _sectionFlip;
+
+    partial void OnSectionPlaneEnabledChanged(bool value)
+    {
+        ApplySectionPlane();
+        if (value)
+            InspectorTab = 2;
+    }
+
+    partial void OnSectionAxisIndexChanged(int value) => ApplySectionPlane();
+    partial void OnSectionOffsetDisplayChanged(float value) => ApplySectionPlane();
+    partial void OnSectionFlipChanged(bool value) => ApplySectionPlane();
+
+    private void ApplySectionPlane()
+    {
+        _sceneService.SectionPlane = new SectionPlaneState(
+            SectionPlaneEnabled,
+            Math.Clamp(SectionAxisIndex, 0, 2),
+            UnitService.FromDisplay(SectionOffsetDisplay),
+            SectionFlip);
+    }
+
+    [RelayCommand]
+    private void ToggleSectionPlane() => SectionPlaneEnabled = !SectionPlaneEnabled;
+
+    [RelayCommand]
+    private void FlipSectionPlane() => SectionFlip = !SectionFlip;
+
+    [ObservableProperty]
+    private bool _showDimensions;
+
+    partial void OnShowDimensionsChanged(bool value)
+    {
+        _sceneService.ShowSelectionDimensions = value;
+        if (value)
+            InspectorTab = 2;
+    }
+
+    [RelayCommand]
+    private void ToggleDimensions() => ShowDimensions = !ShowDimensions;
+
+    public ObservableCollection<InterferenceEntry> InterferenceResults { get; } = new();
+    public bool HasInterferenceResults => InterferenceResults.Count > 0;
+
+    [ObservableProperty]
+    private string _interferenceSummary = "";
+
+    public bool HasInterferenceSummary => !string.IsNullOrEmpty(InterferenceSummary);
+
+    partial void OnInterferenceSummaryChanged(string value) => OnPropertyChanged(nameof(HasInterferenceSummary));
+
+    [ObservableProperty]
+    private float _interferenceClearanceDisplay;
+
+    partial void OnInterferenceClearanceDisplayChanged(float value)
+    {
+        if (HasInterferenceResults || HasInterferenceSummary)
+            RunInterferenceCheckCore(switchTab: false);
+    }
+
+    [RelayCommand]
+    private void RunInterferenceCheck() => RunInterferenceCheckCore(switchTab: true);
+
+    private void RunInterferenceCheckCore(bool switchTab)
+    {
+        float clearance = UnitService.FromDisplay(MathF.Max(0f, InterferenceClearanceDisplay));
+        var report = InterferenceChecker.Check(_sceneService.SceneObjects, clearance);
+        InterferenceResults.Clear();
+        foreach (var pair in report.Pairs)
+            InterferenceResults.Add(new InterferenceEntry(pair));
+        InterferenceSummary = report.Pairs.Count == 0
+            ? L["InterferenceNone"]
+            : string.Format(L["InterferenceSummary"], report.IntersectingCount, report.NearCount);
+        OnPropertyChanged(nameof(HasInterferenceResults));
+        CameraInfo = InterferenceSummary;
+        if (switchTab)
+            InspectorTab = 2;
+    }
+
+    /// <summary>Re-run the last interference check after language or unit changes (without switching tabs).</summary>
+    private void RefreshInterferenceResults()
+    {
+        if (HasInterferenceResults || HasInterferenceSummary)
+            RunInterferenceCheckCore(switchTab: false);
+    }
+
+    private void ClearInterferenceResults()
+    {
+        if (InterferenceResults.Count > 0)
+            InterferenceResults.Clear();
+        if (!string.IsNullOrEmpty(InterferenceSummary))
+            InterferenceSummary = "";
+        OnPropertyChanged(nameof(HasInterferenceResults));
+    }
+
+    [RelayCommand]
+    private void AddPart(string? id)
+    {
+        var definition = PartsLibrary.Find(id);
+        if (definition == null)
+            return;
+        var part = definition.Build();
+        var usedNames = new HashSet<string>(_sceneService.SceneObjects.Select(o => o.Name), StringComparer.OrdinalIgnoreCase);
+        part.Name = MakeUniqueName(part.Name, usedNames);
+        AddWithUndo(part);
+        CameraInfo = string.Format(L["VmPartAdded"], L[definition.TitleKey]);
+    }
+
+    [RelayCommand]
+    private async Task ExportBom()
+    {
+        var topLevel = GetTopLevel();
+        if (topLevel == null) return;
+
+        var file = await topLevel.StorageProvider.SaveFilePickerAsync(new FilePickerSaveOptions
+        {
+            Title = L["DlgExportBom"],
+            SuggestedFileName = "bom.csv",
+            DefaultExtension = "csv",
+            FileTypeChoices = new[] { new FilePickerFileType(L["FtCsv"]) { Patterns = new[] { "*.csv" } } }
+        });
+        if (file == null) return;
+
+        try
+        {
+            BomExporter.ExportCsv(file.Path.LocalPath, _sceneService.SceneObjects.ToList());
+            CameraInfo = string.Format(L["VmExported"], Path.GetFileName(file.Path.LocalPath));
+        }
+        catch (Exception ex)
+        {
+            await ShowErrorAsync(L["VmExportFailed"], ex.Message);
+        }
+    }
+
     // ======================= Node graphs (scene building + visual scripting) =======================
 
     /// <summary>Procedural scene-building graph (persisted in the project file).</summary>
@@ -1409,6 +1571,7 @@ public partial class MainViewModel : ViewModelBase
             StopScriptPlayback();
             _sceneService.Clear();
             ClearMeasurementState();
+            ClearInterferenceResults();
             SetSelection(Array.Empty<SceneObjectViewModel>());
             foreach (var root in roots)
                 _sceneService.AddExisting(root);
@@ -1846,6 +2009,7 @@ public partial class MainViewModel : ViewModelBase
         {
             _sceneService.Clear();
             ClearMeasurementState();
+            ClearInterferenceResults();
             StopScriptPlayback();
             SceneGraph = NodeRegistry.CreateDefaultSceneGraph();
             LogicGraph = NodeRegistry.CreateDefaultLogicGraph();
@@ -1925,6 +2089,7 @@ public partial class MainViewModel : ViewModelBase
         UndoRedoManager.Instance.Execute(new ReplaceSceneCommand(_sceneService, "Clear scene", before, Array.Empty<SceneObjectViewModel>(), () =>
         {
             SetSelection(Array.Empty<SceneObjectViewModel>());
+            ClearInterferenceResults();
             RefreshKeyframes();
             _sceneService.Invalidate();
         }));
@@ -1985,6 +2150,7 @@ public partial class MainViewModel : ViewModelBase
 
                 RestoreAnimation(loaded.Keyframes, roots);
                 RestoreMeasurements(loaded.Measurements);
+                ClearInterferenceResults();
                 StopScriptPlayback();
                 SceneGraph = loaded.SceneGraph?.Clone() ?? NodeRegistry.CreateEmptySceneGraph();
                 LogicGraph = loaded.LogicGraph?.Clone() ?? NodeRegistry.CreateDefaultLogicGraph();
@@ -2202,6 +2368,25 @@ public sealed partial class MeasurementEntry : ObservableObject
         {
             IsLabelVisible = false;
         }
+    }
+}
+
+public sealed class InterferenceEntry
+{
+    public bool IsIntersecting { get; }
+    public bool IsNear => !IsIntersecting;
+    public string Title { get; }
+    public string Detail { get; }
+
+    public InterferenceEntry(InterferencePair pair)
+    {
+        IsIntersecting = pair.Intersects;
+        Title = $"{pair.NameA}  ×  {pair.NameB}";
+        var L = LocalizationService.Instance;
+        Detail = pair.Intersects
+            ? string.Format(L["InterferenceOverlap"], UnitService.Format(pair.Depth),
+                UnitService.Format(pair.Overlap.X), UnitService.Format(pair.Overlap.Y), UnitService.Format(pair.Overlap.Z))
+            : string.Format(L["InterferenceGap"], UnitService.Format(pair.Gap));
     }
 }
 

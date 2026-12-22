@@ -243,9 +243,52 @@ public partial class MainView : UserControl
         if (_overlayTimer == null)
         {
             _overlayTimer = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(50) };
-            _overlayTimer.Tick += (_, _) => UpdateMeasureOverlay();
+            _overlayTimer.Tick += (_, _) =>
+            {
+                UpdateMeasureOverlay();
+                UpdateDimensionOverlay();
+            };
         }
         _overlayTimer.Start();
+    }
+
+    /// <summary>Keep CAD width / height / depth labels anchored to the selected object's dimension lines.</summary>
+    private void UpdateDimensionOverlay()
+    {
+        if (_viewModel == null || DrawingService == null)
+            return;
+        var selected = _viewModel.SelectedObject;
+        if (!_viewModel.ShowDimensions || selected == null || PickingService.GetWorldBounds(selected) is not { } bounds)
+        {
+            DimXLabel.IsVisible = false;
+            DimYLabel.IsVisible = false;
+            DimZLabel.IsVisible = false;
+            return;
+        }
+
+        var camera = DrawingService.Camera;
+        float width = ViewWidth;
+        float height = ViewHeight;
+        var lines = DimensionGeometry.ForBounds(bounds);
+        var L = LocalizationService.Instance;
+        PlaceDimensionLabel(DimXLabel, DimXText, lines[0], $"{L["DimWidth"]} {UnitService.Format(bounds.Size.X)}", camera, width, height);
+        PlaceDimensionLabel(DimYLabel, DimYText, lines[1], $"{L["DimHeight"]} {UnitService.Format(bounds.Size.Y)}", camera, width, height);
+        PlaceDimensionLabel(DimZLabel, DimZText, lines[2], $"{L["DimDepth"]} {UnitService.Format(bounds.Size.Z)}", camera, width, height);
+    }
+
+    private static void PlaceDimensionLabel(Border label, TextBlock text, DimensionLine line, string value,
+        VirtualPathCore.Graphics.Core.Camera camera, float width, float height)
+    {
+        var projected = PickingService.Project(line.Midpoint, camera, width, height);
+        if (projected == null)
+        {
+            label.IsVisible = false;
+            return;
+        }
+        text.Text = value;
+        label.IsVisible = true;
+        Canvas.SetLeft(label, projected.Value.X + 8);
+        Canvas.SetTop(label, projected.Value.Y - 22);
     }
 
     /// <summary>Keep measurement labels and the live distance preview anchored to world points.</summary>

@@ -13,7 +13,7 @@
 
 <p align="center">
   <a href="https://github.com/Virtual-Path/virtual-path-core/releases/latest"><img src="https://img.shields.io/badge/Download-Windows_·_Linux_·_macOS-0A84FF?style=for-the-badge&logo=github&logoColor=white" alt="Download latest release for Windows, Linux and macOS"/></a>
-  <a href="https://github.com/Virtual-Path/virtual-path-core/releases/latest"><img src="https://img.shields.io/badge/Release-v0.2.0-30D158?style=for-the-badge" alt="Latest release v0.2.0"/></a>
+  <a href="https://github.com/Virtual-Path/virtual-path-core/releases/latest"><img src="https://img.shields.io/badge/Release-v0.3.0-30D158?style=for-the-badge" alt="Latest release v0.3.0"/></a>
   <a href="README.zh-CN.md"><img src="https://img.shields.io/badge/语言-简体中文-5E5CE6?style=for-the-badge" alt="简体中文"/></a>
 </p>
 
@@ -54,7 +54,7 @@
 
 The editor is designed with an Apple-inspired neutral graphite interface, supporting **Dark, Light and Follow System** appearance, **English (default) and 简体中文** runtime language switching, a vector icon set and app-drawn dialogs.
 
-| 40 | 6 | 3 | 2 | 26k+ | 0.2.0 |
+| 40 | 6 | 3 | 2 | 26k+ | 0.3.0 |
 | --- | --- | --- | --- | --- | --- |
 | scene objects in the Inspection Line | procedural industrial scene types | live camera outputs (RGB · depth · intrinsics) | interface languages (English · 简体中文) | triangles in the default industrial line (procedural meshes) | current release |
 
@@ -90,12 +90,12 @@ The editor is designed with an Apple-inspired neutral graphite interface, suppor
 | --- | --- |
 | **PBR 3D Viewport** | Cook-Torrance metallic-roughness pipeline, real-time depth-buffer capture, MSAA 1×–16×, multi-viewport (Perspective + Top / Front / Right), grid and axis indicator, toggleable render stats overlay (FPS / frame time, draw calls, visible objects, triangles, vertices), **static mesh batching** (same-material untextured meshes merged into world-space batches — one draw call per material; selected and animated objects stay dynamic) |
 | **Viewport Interaction** | CPU ray-triangle picking, hover outline, blue selection bounding box, double-click to frame, interactive Move / Rotate / Scale gizmo drag (`1` `2` `3`) with plane handles (XY / XZ / YZ), snapping (0.25 units · 15° · 0.1, toggle or hold `Ctrl`), World / Local orientation (`X`) and always-on-top gizmo rendering, single-step undo per drag |
-| **CAD Toolkit** | Millimetre (default) / metre display units switchable in Settings (position inputs, bounds, measurements, array spacing); bounding-box **Size** read-out with one-click **Drop to Floor** and **Center XZ**; **Measure** tool (`M`) with vertex / edge-midpoint / face-centre / ground snapping, live preview line + distance label and saved measurement list; **parametric primitives** (box, cylinder, tube, prism) whose dimensions and bevel regenerate the mesh instead of scaling the transform; **align** (min / centre / max on X/Y/Z), **distribute** and **linear / circular arrays** with multi-selection; **STL / OBJ / glTF** import and STL (binary) / OBJ + MTL / glTF export using millimetres for STL/OBJ |
+| **CAD Toolkit** | Millimetre (default) / metre display units switchable in Settings (position inputs, bounds, measurements, array spacing); bounding-box **Size** read-out with one-click **Drop to Floor** and **Center XZ**; **Measure** tool (`M`) with vertex / edge-midpoint / face-centre / ground snapping, live preview line + distance label and saved measurement list; **parametric primitives** (box, cylinder, tube, prism) whose dimensions and bevel regenerate the mesh instead of scaling the transform; **align** (min / centre / max on X/Y/Z), **distribute** and **linear / circular arrays** with multi-selection; **STL / OBJ / glTF** import and STL (binary) / OBJ + MTL / glTF export using millimetres for STL/OBJ. **CAD inspection & assembly**: live **section plane** (X / Y / Z axis, offset, flip, shader clipping with an in-scene plane grid), **dimension overlay** (W / H / D lines and labels around the selected object), **interference check** (bounding-box overlap depth and near-gap clearance list, threshold in the active unit), **parts library** (pallet, carton, bolt, flange, bracket, sensor post, gear, roller — floor-resting assemblies inserted as undoable steps), **BOM export** to UTF-8 CSV with world millimetre dimensions, material properties, parametric parameters and hierarchical names |
 | **Node Graph & Visual Scripting** | **Scene Graph** builds objects procedurally with 19 node types (parametric primitives, Transform, Linear / Circular / **Path Array** (line or helix), Align, Drop to Floor, seeded Scatter, **Mirror**, **Instance**, **Surface Scatter**, Material, Group → Scene Output) plus **5 built-in industrial presets** (Inspection Line, Pallet Stack, Flange Bolt Circle, Surface Scatter Plate, Helical Steps) and **auto-bake** / undoable **Bake to Scene**; **Logic Graph** drives objects while playing with 13 node types (**On Start / On Tick / On Time** events → **Move / Rotate / Scale Tween / Set Visible / Set Color** actions, **If / Sequence** flow, **Number / Compare / Random** data), deterministic runtime, tween easing, pause and reset-on-stop; custom-drawn canvas with pan / zoom, multi-select (Ctrl+click / marquee), copy / paste / duplicate, right-click context menu, **group frames**, node dragging, port-to-port wires with cycle checks, searchable palette and a schema-driven node inspector |
 | **Procedural Industrial Scenes** | 6 detailed scene types built from chamfered meshes, lathes, tubes and extrusions — conveyor line with vision gantry, robot arm, safety fences, control cabinet, stack lights, ribbed steel bins, slatted pallets with taped cartons, machined parts, granite surface plate, V-block, dial indicator, inspection light bar |
-| **Virtual Camera** | Desktop window + headless `VirtualPathCore.CameraBridge`: `/cam1` MJPEG stream, `/cam1/depth` (16-bit PNG, millimetres), `/cam1/rgb` (JPEG), `/cam1/intrinsics` (JSON) |
+| **Virtual Camera** | Desktop window + headless `VirtualPathCore.CameraBridge`: `/cam1` MJPEG stream, `/cam1/depth` (16-bit PNG, millimetres), `/cam1/rgb` (JPEG), `/cam1/intrinsics` (JSON); **lens & sensor parametrisation** in the desktop window — focal length (mm) and 1/2.8″, 1/1.8″, 2/3″ or 1″ sensor presets with live HFOV / VFOV / DFOV read-out, **Apply to viewport** updates the camera FOV and exported intrinsics, persisted to settings |
 | **Vision Dataset Export** | `depth.png`, `rgb.png`, `intrinsics.json`, `instances.json`, `manifest.json`, `pointcloud.ply` ready for `virtual-path-vision`; CameraBridge supports `--scene`, `--seed`, `--workpieces`, `--no-defects` and batch `--export-vision --variants N` |
-| **Inspector** | Tabbed layout (**Object** transform / size / parameters, **Look** material / albedo / light, **Arrange** align / arrays / measurements), reusable `SliderField` rows with editable numeric fields, per-section reset, RGB colour swatch + hex readout, material presets (steel, aluminium, brass, rubber, plastic, wood), texture pickers and clear buttons |
+| **Inspector** | Tabbed layout (**Object** transform / size / parameters, **Look** material / albedo / light, **Arrange** section plane / dimensions / interference check / measurements / align / arrays), reusable `SliderField` rows with editable numeric fields, per-section reset, RGB colour swatch + hex readout, material presets (steel, aluminium, brass, rubber, plastic, wood), texture pickers and clear buttons |
 | **Scene Tree** | Multi-select (Ctrl+click), right-click context menu (rename, focus, duplicate, show/hide, move to root, delete), drag-and-drop reparenting, search with clear / no-results state, eye visibility toggles |
 | **Timeline & Animation** | Collapsible timeline dock with **per-property tracks** (Position / Rotation / Scale), **draggable keyframes** (0.1 s snapping, merges when dropped onto another key), magnetic **playhead snapping**, per-channel key buttons, keyframe **easing** (Linear, Ease In, Ease Out, Ease In-Out, Step), per-object keyframe list (jump / easing / delete) and live playback sync; channels and easing persist in `.vpproj` |
 | **Bilingual & Themes** | Runtime **English / 简体中文** switching (English default) and **Follow System / Dark / Light** appearance; settings persisted to `%APPDATA%\VirtualPathCore\settings.json` |
@@ -230,7 +230,7 @@ flowchart TB
 | Imaging | StbImageSharp, ImageSharp-free PNG16 writer and JPEG encoder |
 | Model I/O | glTF 2.0 / GLB, STL (binary + ASCII, mm) and OBJ / MTL (mm) import; glTF, binary STL and OBJ + MTL export; `.vpproj` JSON project format |
 | Node graphs | Built-in scene graph evaluator and visual-script runtime; custom-drawn Avalonia canvas (`NodeGraphControl`) with no external node-editor dependency |
-| Tests | xUnit — geometry, project round-trips, picking, animation, scene generator, CAD units / placement / arrays / parametric primitives / STL & OBJ codecs / measurement snapping, node graph evaluation, geometry nodes, presets & visual-script runtime (230 tests) |
+| Tests | xUnit — geometry, project round-trips, picking, animation, scene generator, CAD units / placement / arrays / parametric primitives / STL & OBJ codecs / measurement snapping, section-plane clipping math, interference checker, dimension geometry, lens math, parts library & BOM exporter, node graph evaluation, geometry nodes, presets & visual-script runtime (249 tests) |
 
 ---
 
@@ -278,6 +278,8 @@ dotnet publish VirtualPath-EngineClient/VirtualPathCore.Desktop -c Release -r wi
 | **`Ctrl`+click object** | Toggle the object in a multi-selection (viewport or scene tree) for align / distribute / arrays |
 | **Double-click object** | Frame object |
 | **`M`** | Toggle the Measure tool; click two snapped points (vertex / edge midpoint / face centre / ground) to record a distance; `Esc` cancels the pending point |
+| **Dimensions** (toolbar) | Toggle width / height / depth dimension lines and labels around the selected object |
+| **Arrange tab** | Enable the live **section plane** (axis, offset, flip), run **Check interference** with a clearance threshold, and insert parts from the **Parts** menu |
 | **Node Graph** (toolbar) | Open the scene / logic node graph editor: drag from an output port to an input port to connect, drag nodes to move (all selected nodes move together), drag empty space to box-select, right-drag to pan, scroll to zoom, `Ctrl+click` toggles selection, `Ctrl+C` / `Ctrl+V` copy / paste, `Ctrl+D` duplicate, `Ctrl+G` / `Ctrl+Shift+G` group / ungroup, `Del` deletes, `Ctrl+Z` / `Ctrl+Y` undo / redo, right-click opens the context menu, **Presets** loads built-in industrial layouts |
 | **Drag gizmo handles** | Move / Rotate / Scale selected object; drag the small squares to move in a plane (XY / XZ / YZ) |
 | **`1` / `2` / `3`** | Switch gizmo mode: Move / Rotate / Scale |
@@ -314,6 +316,7 @@ All preferences are stored in `%APPDATA%\VirtualPathCore\settings.json`:
 | Appearance | Follow System, Dark, Light | Runtime switch, persisted |
 | Default MSAA | 1×, 2×, 4×, 8×, 16× | Applied immediately |
 | Default camera FOV | 20°–90° (default 45°) | Applied immediately and used when the viewport camera is created; scene presets can override it |
+| Lens & sensor | focal length 1–500 mm, 1/2.8″ / 1/1.8″ / 2/3″ / 1″ sensor | Set by **Apply to viewport** in Virtual Camera; drives the viewport FOV and intrinsics |
 | Show grid on startup | On / Off | Restored on next launch |
 | Show render stats overlay | On / Off (default On) | Viewport overlay with FPS, frame time, draw calls, objects, triangles and vertices |
 | Auto-save | Off, 30 s, 1 min, 5 min | Writes `%APPDATA%\VirtualPathCore\autosave.vpproj` |
@@ -349,7 +352,7 @@ Virtual-Path-Core/
     │       └── Components/            # AppMenu, DialogTitleBar, MainView viewport host
     ├── VirtualPathCore.Desktop/       # Desktop host executable (Avalonia)
     ├── VirtualPathCore.CameraBridge/  # Headless MJPEG server + batch dataset export
-    ├── VirtualPathCore.Tests/         # xUnit regression tests (230 tests)
+    ├── VirtualPathCore.Tests/         # xUnit regression tests (249 tests)
     └── VirtualPathCore.sln
 ```
 
@@ -390,6 +393,8 @@ The deterministic Sigilgen scenes, SVG sources, PNG exports and full rationale l
 - [x] Linux & macOS packaging (tar.gz + AppImage · macOS `.app` bundles) and Windows installer; optional macOS signing/notarization workflow
 - [x] Avalonia 12.2 migration on the .NET 11 SDK
 - [x] Tutorials and reference docs ([first-scene walkthrough](docs/first-scene.md), [CameraBridge API](docs/camerabridge-api.md))
+- [x] Node graph & visual scripting: scene graph, logic graph, industrial presets, multi-select, grouping and extra geometry nodes
+- [x] CAD second tier: section plane, dimension overlay, interference check, lens parametrisation, parts library and BOM export
 
 ---
 
@@ -449,5 +454,5 @@ See [CONTRIBUTORS.md](CONTRIBUTORS.md) for the full list and how to be added aft
 Distributed under the **MIT License**. See [`LICENSE`](LICENSE) for details.
 
 <p align="center">
-  <sub>Built with .NET 8 · Avalonia · OpenGL ES — Virtual Path Core 0.2.0</sub>
+  <sub>Built with .NET 8 · Avalonia · OpenGL ES — Virtual Path Core 0.3.0</sub>
 </p>

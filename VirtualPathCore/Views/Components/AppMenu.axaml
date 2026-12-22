@@ -17,6 +17,7 @@
             <MenuItem Header="{DynamicResource MenuExportModel}" Command="{Binding ExportModelCommand}"/>
             <MenuItem Header="{DynamicResource MenuExportStl}" Command="{Binding ExportStlCommand}"/>
             <MenuItem Header="{DynamicResource MenuExportObj}" Command="{Binding ExportObjCommand}"/>
+            <MenuItem Header="{DynamicResource MenuExportBom}" Command="{Binding ExportBomCommand}"/>
             <Separator/>
             <MenuItem Header="{DynamicResource MenuExportDepth}" Command="{Binding ExportDepthMapCommand}"/>
             <MenuItem Header="{DynamicResource MenuExportIntrinsics}" Command="{Binding ExportCameraIntrinsicsCommand}"/>
@@ -43,7 +44,21 @@
             <MenuItem Header="{DynamicResource MenuAddParamTube}" Command="{Binding AddParametricTubeCommand}"/>
             <MenuItem Header="{DynamicResource MenuAddParamPrism}" Command="{Binding AddParametricPrismCommand}"/>
             <Separator/>
+            <MenuItem Header="{DynamicResource MenuPartsLibrary}">
+                <MenuItem Header="{DynamicResource PartPallet}" Command="{Binding AddPartCommand}" CommandParameter="pallet"/>
+                <MenuItem Header="{DynamicResource PartCarton}" Command="{Binding AddPartCommand}" CommandParameter="carton"/>
+                <MenuItem Header="{DynamicResource PartBolt}" Command="{Binding AddPartCommand}" CommandParameter="bolt"/>
+                <MenuItem Header="{DynamicResource PartFlange}" Command="{Binding AddPartCommand}" CommandParameter="flange"/>
+                <MenuItem Header="{DynamicResource PartBracket}" Command="{Binding AddPartCommand}" CommandParameter="bracket"/>
+                <MenuItem Header="{DynamicResource PartSensorPost}" Command="{Binding AddPartCommand}" CommandParameter="sensor-post"/>
+                <MenuItem Header="{DynamicResource PartGear}" Command="{Binding AddPartCommand}" CommandParameter="gear"/>
+                <MenuItem Header="{DynamicResource PartRoller}" Command="{Binding AddPartCommand}" CommandParameter="roller"/>
+            </MenuItem>
+            <Separator/>
             <MenuItem Header="{DynamicResource ToolMeasure}" Command="{Binding ToggleMeasureModeCommand}"/>
+            <MenuItem Header="{DynamicResource ToolDimensions}" Command="{Binding ToggleDimensionsCommand}"/>
+            <MenuItem Header="{DynamicResource SectionEnable}" Command="{Binding ToggleSectionPlaneCommand}"/>
+            <MenuItem Header="{DynamicResource BtnCheckInterference}" Command="{Binding RunInterferenceCheckCommand}"/>
             <Separator/>
             <MenuItem Header="{DynamicResource MenuAddDirectionalLight}" Command="{Binding AddDirectionalLightCommand}"/>
             <MenuItem Header="{DynamicResource MenuAddPointLight}" Command="{Binding AddPointLightCommand}"/>

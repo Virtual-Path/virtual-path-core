@@ -5,10 +5,18 @@ All notable changes to **Virtual Path Core** are documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
-## [Unreleased]
+## [0.3.0] - 2026-12-22
 
 ### Added
 
+- **CAD second tier** — inspection, assembly and camera calibration tools:
+  - **Live section plane** — `SectionPlaneState` drives new `ClipEnabled` / `ClipPlane` uniforms in the PBR fragment shader so geometry on one side of an axis-aligned plane is discarded live in the viewport (including quad views). Controls live in the Inspector **Arrange** tab: enable, axis X / Y / Z, offset in the active unit, **Flip**; an orange grid marks the cutting plane (`SimpleDrawingService.DrawSectionPlane`).
+  - **Dimension overlay** — toolbar **Dimensions** toggle (and **Show dimensions** in Arrange) draws colour-coded width / height / depth lines around the selected object via `DimensionGeometry` plus projected W / H / D labels in the viewport (red X, green Y, cyan Z), formatted in the active unit.
+  - **Interference check** — `InterferenceChecker` compares world-space AABBs of every active mesh (including children of assemblies, ignoring lights and hidden objects), reporting overlapping pairs sorted by penetration depth (overlap X / Y / Z) and near contacts within a clearance threshold; the Arrange card shows the summary and a scrollable result list (red for overlaps, yellow for near gaps).
+  - **Lens & sensor parametrisation** — Virtual Camera window gains a **Lens & Sensor** card: focal length (1–500 mm), sensor presets 1/2.8″, 1/1.8″, 2/3″ and 1″ (`LensSpec`, `LensPresets`), live HFOV / VFOV / DFOV read-out, and **Apply to viewport** which sets the camera vertical FOV (clamped to 20°–90°), updates the intrinsics preview and persists focal length + sensor in settings.
+  - **Parts library** — `PartsLibrary` with eight procedural, floor-resting industrial assemblies (Pallet, Carton, Bolt, Flange, Bracket, Sensor Post, Gear, Roller) inserted from the new **Parts** toolbar menu or **Scene → Parts Library** as undoable steps with unique names; assemblies expand in the scene tree and Carton stays parametric.
+  - **BOM export** — **File → Export BOM (CSV)…** (`BomExporter`) writes UTF-8-with-BOM CSV with one row per active mesh: hierarchical name (`Pallet/Runner`), kind, world-space length / height / depth in millimetres, world position, material, metallic, roughness and parametric parameters.
+  - Covered by new `CadInspectionTests` + `SettingsTests` (section clip-vector math for all axes and flip, interference overlaps / near gaps / children / hidden / light filtering / result cap, dimension geometry, lens FOV formulas, clamp and sensor presets, all eight parts resting on the floor, BOM rows / hierarchy / CSV escaping / UTF-8 BOM) — 249 tests total. App version bumped to **0.3.0**.
 - **Node graph Phase 3** — presets, canvas productivity and extra geometry nodes:
   - **Built-in industrial presets** (Scene Graph → **Presets**): Inspection Line (conveyor + 6 workpieces), Pallet Stack (3 × 2 × 3 cartons), Flange with Bolt Circle (flange + 8 bolts), Surface Scatter Plate (14 chips on a plate), Helical Steps (18 steps on a two-turn helix) — each loads as an undoable graph edit, auto-bakes and frames the view.
   - **New geometry nodes**: **Mirror** (mirrors items across X/Y/Z planes with flipped mesh winding, positions and rotations), **Path Array** (line or helix placement with count, start/end, radius, turns, rise, start angle), **Instance** (replaces marker transforms with prototype copies), **Surface Scatter** (seeded, area-weighted scattering over input mesh surfaces with min-normal-Y filter, normal alignment, offset and scale jitter) — 19 scene nodes in total.
@@ -97,5 +105,5 @@ First public release of the Apple-inspired editor, procedural industrial scenes 
 - Headless `CameraBridge` MJPEG server with depth / RGB / intrinsics endpoints.
 - Brand identity: terrain-triangle logo, wordmark, app icon and brand guide (`docs/brand/`).
 
-[Unreleased]: https://github.com/Virtual-Path/virtual-path-core/compare/v0.2.0...HEAD
+[0.3.0]: https://github.com/Virtual-Path/virtual-path-core/compare/v0.2.0...v0.3.0
 [0.2.0]: https://github.com/Virtual-Path/virtual-path-core/releases/tag/v0.2.0

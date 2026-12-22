@@ -30,8 +30,15 @@ uniform sampler2D AlbedoMap;
 uniform int HasNormalMap;
 uniform sampler2D NormalMap;
 
+// Live section plane: fragments on the positive side of the plane are discarded.
+uniform int ClipEnabled;
+uniform vec4 ClipPlane;
+
 void main()
 {
+    if (ClipEnabled == 1 && dot(VS_WorldPos, ClipPlane.xyz) + ClipPlane.w > 0.0)
+        discard;
+
     vec3 N = normalize(VS_Normal);
 
     vec3 V = normalize(CameraPos - VS_WorldPos);

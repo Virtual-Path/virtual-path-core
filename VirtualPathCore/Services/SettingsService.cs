@@ -136,6 +136,17 @@ public class SettingsService
         Save();
     }
 
+    public float GetLensFocalLength() => Math.Clamp(_settings.LensFocalLength, 1f, 500f);
+
+    public string GetLensSensor() => LensPresets.Find(_settings.LensSensor)?.Id ?? "1/1.8";
+
+    public void SetLens(float focalLengthMm, string? sensorId)
+    {
+        _settings.LensFocalLength = Math.Clamp(focalLengthMm, 1f, 500f);
+        _settings.LensSensor = LensPresets.Find(sensorId)?.Id ?? "1/1.8";
+        Save();
+    }
+
     public string GetLengthUnit() => _settings.LengthUnit == "m" ? "m" : "mm";
 
     public void SetLengthUnit(string unit)
@@ -209,6 +220,8 @@ public class AppSettings
     public float DefaultFov { get; set; } = 45f;
     public bool ShowRenderStats { get; set; } = true;
     public string LengthUnit { get; set; } = "mm";
+    public float LensFocalLength { get; set; } = 6.5f;
+    public string LensSensor { get; set; } = "1/1.8";
 
     public bool HasWindowLayout { get; set; }
     public double? WindowX { get; set; }
