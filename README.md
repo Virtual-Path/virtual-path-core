@@ -91,7 +91,7 @@ The editor is designed with an Apple-inspired neutral graphite interface, suppor
 | **PBR 3D Viewport** | Cook-Torrance metallic-roughness pipeline, real-time depth-buffer capture, MSAA 1×–16×, multi-viewport (Perspective + Top / Front / Right), grid and axis indicator, toggleable render stats overlay (FPS / frame time, draw calls, visible objects, triangles, vertices), **static mesh batching** (same-material untextured meshes merged into world-space batches — one draw call per material; selected and animated objects stay dynamic) |
 | **Viewport Interaction** | CPU ray-triangle picking, hover outline, blue selection bounding box, double-click to frame, interactive Move / Rotate / Scale gizmo drag (`1` `2` `3`) with plane handles (XY / XZ / YZ), snapping (0.25 units · 15° · 0.1, toggle or hold `Ctrl`), World / Local orientation (`X`) and always-on-top gizmo rendering, single-step undo per drag |
 | **CAD Toolkit** | Millimetre (default) / metre display units switchable in Settings (position inputs, bounds, measurements, array spacing); bounding-box **Size** read-out with one-click **Drop to Floor** and **Center XZ**; **Measure** tool (`M`) with vertex / edge-midpoint / face-centre / ground snapping, live preview line + distance label and saved measurement list; **parametric primitives** (box, cylinder, tube, prism) whose dimensions and bevel regenerate the mesh instead of scaling the transform; **align** (min / centre / max on X/Y/Z), **distribute** and **linear / circular arrays** with multi-selection; **STL / OBJ / glTF** import and STL (binary) / OBJ + MTL / glTF export using millimetres for STL/OBJ |
-| **Node Graph & Visual Scripting** | **Scene Graph** builds objects procedurally (parametric primitives, Transform, Linear / Circular Array, Align, Drop to Floor, seeded Scatter, Material, Group → Scene Output) with **auto-bake** and undoable **Bake to Scene**; **Logic Graph** drives objects while playing (**On Start / On Tick / On Time** events → **Move / Rotate / Scale Tween / Set Visible / Set Color** actions, **If / Sequence** flow, **Number / Compare / Random** data) with a deterministic runtime, tween easing, pause and reset-on-stop; custom-drawn canvas with pan / zoom, node dragging, port-to-port wires with cycle checks, searchable palette and a schema-driven node inspector |
+| **Node Graph & Visual Scripting** | **Scene Graph** builds objects procedurally with 19 node types (parametric primitives, Transform, Linear / Circular / **Path Array** (line or helix), Align, Drop to Floor, seeded Scatter, **Mirror**, **Instance**, **Surface Scatter**, Material, Group → Scene Output) plus **5 built-in industrial presets** (Inspection Line, Pallet Stack, Flange Bolt Circle, Surface Scatter Plate, Helical Steps) and **auto-bake** / undoable **Bake to Scene**; **Logic Graph** drives objects while playing with 13 node types (**On Start / On Tick / On Time** events → **Move / Rotate / Scale Tween / Set Visible / Set Color** actions, **If / Sequence** flow, **Number / Compare / Random** data), deterministic runtime, tween easing, pause and reset-on-stop; custom-drawn canvas with pan / zoom, multi-select (Ctrl+click / marquee), copy / paste / duplicate, right-click context menu, **group frames**, node dragging, port-to-port wires with cycle checks, searchable palette and a schema-driven node inspector |
 | **Procedural Industrial Scenes** | 6 detailed scene types built from chamfered meshes, lathes, tubes and extrusions — conveyor line with vision gantry, robot arm, safety fences, control cabinet, stack lights, ribbed steel bins, slatted pallets with taped cartons, machined parts, granite surface plate, V-block, dial indicator, inspection light bar |
 | **Virtual Camera** | Desktop window + headless `VirtualPathCore.CameraBridge`: `/cam1` MJPEG stream, `/cam1/depth` (16-bit PNG, millimetres), `/cam1/rgb` (JPEG), `/cam1/intrinsics` (JSON) |
 | **Vision Dataset Export** | `depth.png`, `rgb.png`, `intrinsics.json`, `instances.json`, `manifest.json`, `pointcloud.ply` ready for `virtual-path-vision`; CameraBridge supports `--scene`, `--seed`, `--workpieces`, `--no-defects` and batch `--export-vision --variants N` |
@@ -230,7 +230,7 @@ flowchart TB
 | Imaging | StbImageSharp, ImageSharp-free PNG16 writer and JPEG encoder |
 | Model I/O | glTF 2.0 / GLB, STL (binary + ASCII, mm) and OBJ / MTL (mm) import; glTF, binary STL and OBJ + MTL export; `.vpproj` JSON project format |
 | Node graphs | Built-in scene graph evaluator and visual-script runtime; custom-drawn Avalonia canvas (`NodeGraphControl`) with no external node-editor dependency |
-| Tests | xUnit — geometry, project round-trips, picking, animation, scene generator, CAD units / placement / arrays / parametric primitives / STL & OBJ codecs / measurement snapping, node graph evaluation & visual-script runtime (220 tests) |
+| Tests | xUnit — geometry, project round-trips, picking, animation, scene generator, CAD units / placement / arrays / parametric primitives / STL & OBJ codecs / measurement snapping, node graph evaluation, geometry nodes, presets & visual-script runtime (230 tests) |
 
 ---
 
@@ -278,7 +278,7 @@ dotnet publish VirtualPath-EngineClient/VirtualPathCore.Desktop -c Release -r wi
 | **`Ctrl`+click object** | Toggle the object in a multi-selection (viewport or scene tree) for align / distribute / arrays |
 | **Double-click object** | Frame object |
 | **`M`** | Toggle the Measure tool; click two snapped points (vertex / edge midpoint / face centre / ground) to record a distance; `Esc` cancels the pending point |
-| **Node Graph** (toolbar) | Open the scene / logic node graph editor: drag from an output port to an input port to connect, drag nodes to move, drag empty space to pan, scroll to zoom, `Del` deletes the selected node, `Ctrl+Z` / `Ctrl+Y` undo / redo graph edits |
+| **Node Graph** (toolbar) | Open the scene / logic node graph editor: drag from an output port to an input port to connect, drag nodes to move (all selected nodes move together), drag empty space to box-select, right-drag to pan, scroll to zoom, `Ctrl+click` toggles selection, `Ctrl+C` / `Ctrl+V` copy / paste, `Ctrl+D` duplicate, `Ctrl+G` / `Ctrl+Shift+G` group / ungroup, `Del` deletes, `Ctrl+Z` / `Ctrl+Y` undo / redo, right-click opens the context menu, **Presets** loads built-in industrial layouts |
 | **Drag gizmo handles** | Move / Rotate / Scale selected object; drag the small squares to move in a plane (XY / XZ / YZ) |
 | **`1` / `2` / `3`** | Switch gizmo mode: Move / Rotate / Scale |
 | **`X`** | Toggle gizmo orientation: World / Local |
@@ -349,7 +349,7 @@ Virtual-Path-Core/
     │       └── Components/            # AppMenu, DialogTitleBar, MainView viewport host
     ├── VirtualPathCore.Desktop/       # Desktop host executable (Avalonia)
     ├── VirtualPathCore.CameraBridge/  # Headless MJPEG server + batch dataset export
-    ├── VirtualPathCore.Tests/         # xUnit regression tests (220 tests)
+    ├── VirtualPathCore.Tests/         # xUnit regression tests (230 tests)
     └── VirtualPathCore.sln
 ```
 

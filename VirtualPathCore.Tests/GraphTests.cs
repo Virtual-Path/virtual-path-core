@@ -554,4 +554,229 @@ public class GraphTests
         Assert.NotEqual(GraphMath.HashToUnit(5, 3), GraphMath.HashToUnit(5, 4));
         Assert.InRange(GraphMath.HashToUnit(123, 999), 0f, 1f);
     }
+
+    // ---------- phase 3 geometry nodes & presets ----------
+
+    [Theory]
+    [InlineData("X")]
+    [InlineData("Y")]
+    [InlineData("Z")]
+    public void Mirror_FlipsGeometryAndKeepsOutwardWinding(string axis)
+    {
+        var doc = new GraphDocument();
+        var box = AddNode(doc, "Box", 0, 0, ("SizeX", "0.6"), ("SizeY", "0.4"), ("SizeZ", "0.4"));
+        var move = AddNode(doc, "Transform", 100, 0, ("X", "1"), ("Y", "2"), ("Z", "3"));
+        var mirror = AddNode(doc, "Mirror", 200, 0, ("Axis", axis));
+        var output = AddNode(doc, NodeRegistry.SceneOutputType, 300, 0);
+        Connect(doc, box, "out", move, "in");
+        Connect(doc, move, "out", mirror, "in");
+        Connect(doc, mirror, "out", output, "a");
+
+        var result = Eval(doc);
+        AssertNoErrors(result);
+        Assert.Single(result.Items);
+        var item = result.Items[0];
+        var bounds = GraphGeometry.GetWorldBounds(item);
+        var center = bounds.Center;
+        Assert.Equal(axis == "X" ? -1f : 1f, center.X, 3);
+        Assert.Equal(axis == "Y" ? -2f : 2f, center.Y, 3);
+        Assert.Equal(axis == "Z" ? -3f : 3f, center.Z, 3);
+        Assert.Null(item.Parametric);
+        Assert.Equal(0.6f, bounds.Size.X, 3);
+        Assert.Equal(0.4f, bounds.Size.Y, 3);
+        Assert.Equal(0.4f, bounds.Size.Z, 3);
+
+        // Winding must still agree with vertex normals (back-face culling safe).
+        var mesh = item.Mesh;
+        for (int i = 0; i + 2 < mesh.Indices.Length; i += 3)
+        {
+            var a = mesh.Vertices[mesh.Indices[i]].Position;
+            var b = mesh.Vertices[mesh.Indices[i + 1]].Position;
+            var c = mesh.Vertices[mesh.Indices[i + 2]].Position;
+            var face = Vector3D.Cross(b - a, c - a);
+            var avg = mesh.Vertices[mesh.Indices[i]].Normal + mesh.Vertices[mesh.Indices[i + 1]].Normal + mesh.Vertices[mesh.Indices[i + 2]].Normal;
+            Assert.True(Vector3D.Dot(Vector3D.Normalize(face), Vector3D.Normalize(avg)) > 0.001f);
+        }
+    }
+
+    [Fact]
+    public void PathArray_Line_PlacesCopiesEvenlyBetweenStartAndEnd()
+    {
+        var doc = SceneDoc(
+            ("Cube", Array.Empty<(string, string)>()),
+            ("PathArray", new[]
+            {
+                ("Mode", "Line"), ("Count", "5"),
+                ("StartX", "0"), ("StartY", "1"), ("StartZ", "0"),
+                ("EndX", "4"), ("EndY", "1"), ("EndZ", "-2")
+            }));
+        var result = Eval(doc);
+        AssertNoErrors(result);
+        Assert.Equal(5, result.Items.Count);
+        for (int i = 0; i < 5; i++)
+        {
+            Assert.Equal(i * 1f, result.Items[i].Position.X, 3);
+            Assert.Equal(1f, result.Items[i].Position.Y, 3);
+            Assert.Equal(-i * 0.5f, result.Items[i].Position.Z, 3);
+        }
+    }
+
+    [Fact]
+    public void PathArray_Helix_FollowsRadiusTurnsAndRise()
+    {
+        var doc = SceneDoc(
+            ("Cube", Array.Empty<(string, string)>()),
+            ("PathArray", new[]
+            {
+                ("Mode", "Helix"), ("Count", "9"), ("Radius", "2"), ("Turns", "1"), ("Rise", "4"), ("StartAngle", "0")
+            }));
+        var result = Eval(doc);
+        AssertNoErrors(result);
+        Assert.Equal(9, result.Items.Count);
+        for (int i = 0; i < 9; i++)
+        {
+            var p = result.Items[i].Position;
+            Assert.Equal(4f, p.X * p.X + p.Z * p.Z, 2);
+            Assert.Equal(i * 0.5f, p.Y, 3);
+        }
+        Assert.Equal(2f, result.Items[0].Position.X, 3);
+        Assert.Equal(-2f, result.Items[4].Position.X, 3);
+    }
+
+    [Fact]
+    public void Instance_ReplacesMarkersWithPrototypeCopies()
+    {
+        var doc = new GraphDocument();
+        var marker = AddNode(doc, "Cube", 0, 0, ("Size", "0.1"));
+        var markerMove = AddNode(doc, "Transform", 80, 0, ("X", "-1"));
+        var markers = AddNode(doc, "LinearArray", 160, 0, ("Count", "3"), ("SpacingX", "1"), ("SpacingY", "0"), ("SpacingZ", "0"));
+        var proto = AddNode(doc, "Sphere", 80, 120, ("Radius", "0.2"));
+        var instance = AddNode(doc, "Instance", 320, 60);
+        var output = AddNode(doc, NodeRegistry.SceneOutputType, 440, 60);
+        Connect(doc, marker, "out", markerMove, "in");
+        Connect(doc, markerMove, "out", markers, "in");
+        Connect(doc, markers, "out", instance, "points");
+        Connect(doc, proto, "out", instance, "prototype");
+        Connect(doc, instance, "out", output, "a");
+
+        var result = Eval(doc);
+        AssertNoErrors(result);
+        Assert.Equal(3, result.Items.Count);
+        Assert.Equal(new[] { "Sphere_0", "Sphere_1", "Sphere_2" }, result.Items.Select(i => i.Name).ToArray());
+        for (int i = 0; i < 3; i++)
+        {
+            Assert.Equal(-1f + i, result.Items[i].Position.X, 3);
+            var bounds = GraphGeometry.GetWorldBounds(result.Items[i]);
+            Assert.Equal(0.4f, bounds.Size.X, 2); // sphere diameter, not the marker cube
+        }
+    }
+
+    [Fact]
+    public void SurfaceScatter_IsDeterministic_AndRespectsUpFacingSurfaces()
+    {
+        var doc = new GraphDocument();
+        var plate = AddNode(doc, "Box", 0, 0, ("SizeX", "2"), ("SizeY", "0.1"), ("SizeZ", "2"), ("Bevel", "0"));
+        var plateMove = AddNode(doc, "Transform", 100, 0, ("Y", "0.05"));
+        var chip = AddNode(doc, "Cube", 0, 140, ("Size", "0.1"));
+        var scatter = AddNode(doc, "SurfaceScatter", 240, 60,
+            ("Count", "10"), ("Seed", "5"), ("Offset", "0.05"), ("MinNormalY", "0.5"), ("AlignToNormal", "true"), ("ScaleJitter", "0.2"));
+        var output = AddNode(doc, NodeRegistry.SceneOutputType, 460, 60);
+        Connect(doc, plate, "out", plateMove, "in");
+        Connect(doc, plateMove, "out", scatter, "surface");
+        Connect(doc, chip, "out", scatter, "prototype");
+        Connect(doc, scatter, "out", output, "a");
+
+        var first = Eval(doc);
+        var second = Eval(doc);
+        AssertNoErrors(first);
+        Assert.Equal(10, first.Items.Count);
+        for (int i = 0; i < 10; i++)
+        {
+            var item = first.Items[i];
+            // Plate top is at Y = 0.1; offset 0.05 along +Y keeps every chip on the upper face.
+            Assert.Equal(0.15f, item.Position.Y, 3);
+            Assert.InRange(item.Position.X, -1f, 1f);
+            Assert.InRange(item.Position.Z, -1f, 1f);
+            Assert.Equal(first.Items[i].Position.X, second.Items[i].Position.X, 4);
+            Assert.Equal(first.Items[i].Position.Z, second.Items[i].Position.Z, 4);
+            Assert.InRange(item.Scale.X, 0.8f, 1.2f);
+            // Local +Y maps to the plate normal (+Y).
+            var up = Vector3D.Transform(Vector3D<float>.UnitY, item.Rotation);
+            Assert.Equal(1f, up.Y, 3);
+        }
+        // Surface scatter keeps the prototype out of the result when no surface is connected.
+        doc.Connections.RemoveAll(c => c.ToPort == "surface");
+        Assert.Empty(Eval(doc).Items);
+    }
+
+    [Fact]
+    public void SurfaceScatter_AlignsToTiltedSurfaceNormals()
+    {
+        var doc = new GraphDocument();
+        var plate = AddNode(doc, "Box", 0, 0, ("SizeX", "2"), ("SizeY", "0.1"), ("SizeZ", "2"), ("Bevel", "0"));
+        // Tilt 30° about X: the top face normal becomes (0, cos30, sin30) ≈ (0, 0.866, 0.5).
+        // MinNormalY 0.7 keeps only that face (side faces have normal Y ≤ 0.5).
+        var tilt = AddNode(doc, "Transform", 100, 0, ("RotX", "30"));
+        var chip = AddNode(doc, "Cube", 0, 140, ("Size", "0.1"));
+        var scatter = AddNode(doc, "SurfaceScatter", 240, 60,
+            ("Count", "4"), ("Seed", "1"), ("Offset", "0.05"), ("MinNormalY", "0.7"), ("AlignToNormal", "true"), ("ScaleJitter", "0"));
+        var output = AddNode(doc, NodeRegistry.SceneOutputType, 460, 60);
+        Connect(doc, plate, "out", tilt, "in");
+        Connect(doc, tilt, "out", scatter, "surface");
+        Connect(doc, chip, "out", scatter, "prototype");
+        Connect(doc, scatter, "out", output, "a");
+
+        var result = Eval(doc);
+        AssertNoErrors(result);
+        Assert.Equal(4, result.Items.Count);
+        foreach (var item in result.Items)
+        {
+            var up = Vector3D.Transform(Vector3D<float>.UnitY, item.Rotation);
+            Assert.Equal(0f, up.X, 2);
+            Assert.Equal(MathF.Cos(30f * MathF.PI / 180f), up.Y, 2);
+            Assert.Equal(MathF.Sin(30f * MathF.PI / 180f), up.Z, 2);
+        }
+    }
+
+    [Fact]
+    public void GraphPresets_EvaluateWithoutErrors_AndProduceExpectedCounts()
+    {
+        var expected = new Dictionary<string, int>
+        {
+            ["inspection-line"] = 7,
+            ["pallet-stack"] = 18,
+            ["flange-bolts"] = 9,
+            ["surface-scatter"] = 15,
+            ["helix-steps"] = 18
+        };
+        Assert.Equal(expected.Count, GraphPresets.All.Count);
+        foreach (var preset in GraphPresets.All)
+        {
+            Assert.Equal(NodeGraphKind.Scene, preset.Kind);
+            var doc = preset.Build();
+            Assert.NotEmpty(doc.Nodes);
+            Assert.NotEmpty(doc.Groups);
+            var result = Eval(doc);
+            Assert.True(result.Errors.Count == 0, $"{preset.Id}: {string.Join("; ", result.Errors)}");
+            Assert.Equal(expected[preset.Id], result.Items.Count);
+            foreach (var item in result.Items)
+            {
+                var bounds = GraphGeometry.GetWorldBounds(item);
+                Assert.True(bounds.Min.Y >= -0.02f, $"{preset.Id}: {item.Name} dips below the floor ({bounds.Min.Y:F3})");
+            }
+        }
+    }
+
+    [Fact]
+    public void DocumentClone_CopiesGroupFrames()
+    {
+        var doc = GraphPresets.Find("inspection-line")!.Build();
+        var clone = doc.Clone();
+        Assert.Equal(doc.Groups.Count, clone.Groups.Count);
+        clone.Groups[0].Title = "changed";
+        clone.Groups[0].Width += 50;
+        Assert.NotEqual("changed", doc.Groups[0].Title);
+        Assert.NotEqual(clone.Groups[0].Width, doc.Groups[0].Width);
+        Assert.NotSame(doc.Groups[0], clone.Groups[0]);
+    }
 }
