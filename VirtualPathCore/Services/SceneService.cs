@@ -22,6 +22,34 @@ public class SceneService
     /// <summary>Measurement segments and in-progress preview drawn over the viewport.</summary>
     public MeasurementOverlay Measurements { get; } = new();
 
+    private SectionPlaneState _sectionPlane;
+
+    /// <summary>Live clipping plane applied to scene geometry in the PBR shader.</summary>
+    public SectionPlaneState SectionPlane
+    {
+        get => _sectionPlane;
+        set
+        {
+            if (_sectionPlane == value) return;
+            _sectionPlane = value;
+            RequestRender();
+        }
+    }
+
+    private bool _showSelectionDimensions;
+
+    /// <summary>Draw CAD-style width / height / depth dimension lines around the selected object.</summary>
+    public bool ShowSelectionDimensions
+    {
+        get => _showSelectionDimensions;
+        set
+        {
+            if (_showSelectionDimensions == value) return;
+            _showSelectionDimensions = value;
+            RequestRender();
+        }
+    }
+
     private SceneObjectViewModel? _selectedObject;
     public SceneObjectViewModel? SelectedObject
     {

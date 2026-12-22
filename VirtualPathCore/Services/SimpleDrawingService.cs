@@ -200,12 +200,122 @@ namespace VirtualPathCore.Services
             BuildSelectionBoxMesh();
             BuildAxisMesh();
             BuildOriginMarker();
+            BuildSectionPlaneMesh();
 
             _isInitialized = true;
         }
 
         private Mesh? _originMarkerMesh;
         private Mesh? _selectionBoxMesh;
+        private Mesh? _sectionPlaneMesh;
+        private Mesh? _dimensionMeshX;
+        private Mesh? _dimensionMeshY;
+        private Mesh? _dimensionMeshZ;
+        private Bounds3? _dimensionBounds;
+
+        /// <summary>Unit square grid in the XZ plane, oriented and scaled per frame for the section plane.</summary>
+        private void BuildSectionPlaneMesh()
+        {
+            if (!_gizmoInitialized || gizmoPipeline == null) return;
+            var vertices = new List<Vertex>();
+            var indices = new List<uint>();
+            var white = new Vector4D<float>(1f, 1f, 1f, 1f);
+            void AddLine(Vector3D<float> a, Vector3D<float> b)
+            {
+                uint i0 = (uint)vertices.Count;
+                vertices.Add(new Vertex(a, color: white));
+                vertices.Add(new Vertex(b, color: white));
+                indices.Add(i0);
+                indices.Add(i0 + 1);
+            }
+            foreach (float t in new[] { -1f, -0.5f, 0f, 0.5f, 1f })
+            {
+                AddLine(new Vector3D<float>(t, 0f, -1f), new Vector3D<float>(t, 0f, 1f));
+                AddLine(new Vector3D<float>(-1f, 0f, t), new Vector3D<float>(1f, 0f, t));
+            }
+            _sectionPlaneMesh = CreateSimpleMesh(vertices.ToArray(), indices.ToArray(), _gizmoAttribCache);
+        }
+
+        private void EnsureDimensionMeshes(Bounds3 bounds)
+        {
+            if (_dimensionBounds.HasValue && _dimensionBounds.Value == bounds && _dimensionMeshX != null)
+                return;
+            _dimensionMeshX?.Dispose();
+            _dimensionMeshY?.Dispose();
+            _dimensionMeshZ?.Dispose();
+            var lines = DimensionGeometry.ForBounds(bounds);
+            Mesh Build(DimensionLine line)
+            {
+                var vertices = new List<Vertex>();
+                var indices = new List<uint>();
+                var white = new Vector4D<float>(1f, 1f, 1f, 1f);
+                void AddSegment(Vector3D<float> a, Vector3D<float> b)
+                {
+                    uint i0 = (uint)vertices.Count;
+                    vertices.Add(new Vertex(a, color: white));
+                    vertices.Add(new Vertex(b, color: white));
+                    indices.Add(i0);
+                    indices.Add(i0 + 1);
+                }
+                AddSegment(line.A, line.B);
+                AddSegment(line.A - line.TickDirection, line.A + line.TickDirection);
+                AddSegment(line.B - line.TickDirection, line.B + line.TickDirection);
+                return CreateSimpleMesh(vertices.ToArray(), indices.ToArray(), _gizmoAttribCache);
+            }
+            _dimensionMeshX = Build(lines[0]);
+            _dimensionMeshY = Build(lines[1]);
+            _dimensionMeshZ = Build(lines[2]);
+            _dimensionBounds = bounds;
+        }
+
+        private void DrawSectionPlane(Camera cam, GL gl)
+        {
+            var state = sceneService.SectionPlane;
+            if (!state.Enabled || _sectionPlaneMesh == null || gizmoPipeline == null)
+                return;
+            var orientation = state.Axis switch
+            {
+                0 => Matrix4X4.CreateRotationZ(-MathF.PI / 2f),
+                2 => Matrix4X4.CreateRotationX(MathF.PI / 2f),
+                _ => Matrix4X4<float>.Identity
+            };
+            var model = Matrix4X4.CreateScale(3f, 1f, 3f) * orientation * Matrix4X4.CreateTranslation(state.Origin);
+            gl.Disable(GLEnum.DepthTest);
+            gizmoPipeline.Bind();
+            gizmoPipeline.SetUniform("View", cam.View);
+            gizmoPipeline.SetUniform("Projection", cam.Projection);
+            gizmoPipeline.SetUniform("Model", model);
+            gizmoPipeline.SetUniform("GizmoColor", new Vector4D<float>(1f, 0.62f, 0.15f, 1f));
+            _sectionPlaneMesh.Draw(GLEnum.Lines);
+            _frameDrawCalls++;
+            gizmoPipeline.Unbind();
+            gl.Enable(GLEnum.DepthTest);
+        }
+
+        private void DrawDimensionOverlay(Camera cam, Bounds3 bounds, GL gl)
+        {
+            if (!_gizmoInitialized || gizmoPipeline == null)
+                return;
+            EnsureDimensionMeshes(bounds);
+            gl.Disable(GLEnum.DepthTest);
+            gizmoPipeline.Bind();
+            gizmoPipeline.SetUniform("View", cam.View);
+            gizmoPipeline.SetUniform("Projection", cam.Projection);
+            gizmoPipeline.SetUniform("Model", Matrix4X4<float>.Identity);
+            DrawMesh(_dimensionMeshX, new Vector4D<float>(1f, 0.36f, 0.32f, 1f));
+            DrawMesh(_dimensionMeshY, new Vector4D<float>(0.35f, 0.85f, 0.45f, 1f));
+            DrawMesh(_dimensionMeshZ, new Vector4D<float>(0.32f, 0.78f, 1f, 1f));
+            gizmoPipeline.Unbind();
+            gl.Enable(GLEnum.DepthTest);
+
+            void DrawMesh(Mesh? mesh, Vector4D<float> color)
+            {
+                if (mesh == null) return;
+                gizmoPipeline.SetUniform("GizmoColor", color);
+                mesh.Draw(GLEnum.Lines);
+                _frameDrawCalls++;
+            }
+        }
 
         /// <summary>Main perspective camera used for viewport picking and gizmo interaction.</summary>
         public Camera Camera => camera;
@@ -950,6 +1060,7 @@ namespace VirtualPathCore.Services
                 pbrPipeline.SetUniform("Light0Color", Vector3D<float>.One);
                 pbrPipeline.SetUniform("Light0Intensity", 1.2f);
                 pbrPipeline.SetUniform("PointLightCount", 0);
+                pbrPipeline.SetUniform("ClipEnabled", 0);
                 _originMarkerMesh.Draw();
                 _frameDrawCalls++;
                 pbrPipeline.Unbind();
@@ -973,6 +1084,10 @@ namespace VirtualPathCore.Services
             gl.CullFace(GLEnum.Back);
 
             pbrPipeline.Bind();
+
+            var section = sceneService.SectionPlane;
+            pbrPipeline.SetUniform("ClipEnabled", section.Enabled ? 1 : 0);
+            pbrPipeline.SetUniform("ClipPlane", section.ClipVector);
 
             var lighting = sceneService.Scene.Lighting;
             var directional = lighting.DirectionalLight;
@@ -1087,6 +1202,13 @@ namespace VirtualPathCore.Services
             }
 
             DrawMeasurementOverlay(cam, gl);
+            DrawSectionPlane(cam, gl);
+
+            if (sceneService.ShowSelectionDimensions && sceneService.SelectedObject != null &&
+                PickingService.GetWorldBounds(sceneService.SelectedObject) is { } selectionBounds)
+            {
+                DrawDimensionOverlay(cam, selectionBounds, gl);
+            }
 
             gl.Disable(GLEnum.ScissorTest);
         }
@@ -1149,6 +1271,13 @@ namespace VirtualPathCore.Services
             _gizmoMeshPlaneXY = _gizmoMeshPlaneXZ = _gizmoMeshPlaneYZ = null;
             _selectionBoxMesh?.Dispose();
             _selectionBoxMesh = null;
+            _sectionPlaneMesh?.Dispose();
+            _sectionPlaneMesh = null;
+            _dimensionMeshX?.Dispose();
+            _dimensionMeshY?.Dispose();
+            _dimensionMeshZ?.Dispose();
+            _dimensionMeshX = _dimensionMeshY = _dimensionMeshZ = null;
+            _dimensionBounds = null;
 
             foreach (var mesh in _batchMeshes)
                 mesh.Dispose();

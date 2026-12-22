@@ -1,8 +1,11 @@
 using System;
+using System.Linq;
 using System.Text.Json;
+using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Input.Platform;
 using Avalonia.Interactivity;
+using VirtualPathCore.Controls;
 using VirtualPathCore.Services;
 using VirtualPathCore.ViewModels;
 
@@ -10,16 +13,34 @@ namespace VirtualPathCore.Views;
 
 public partial class VirtualCameraWindow : Window
 {
+    private bool _lensInitialized;
+    private bool _updatingLens;
+    private string _sensorId = "1/1.8";
+
     public VirtualCameraWindow()
     {
         InitializeComponent();
         UiMotion.AttachDialogEntrance(this);
+        FocalBox.PropertyChanged += OnFocalBoxPropertyChanged;
         LocalizationService.Instance.LanguageChanged += OnLanguageChanged;
         Closed += (_, _) => LocalizationService.Instance.LanguageChanged -= OnLanguageChanged;
     }
 
     private void OnLanguageChanged()
     {
+        if (_lensInitialized)
+        {
+            _updatingLens = true;
+            try
+            {
+                PopulateSensors();
+            }
+            finally
+            {
+                _updatingLens = false;
+            }
+            UpdateLensPreview();
+        }
         UpdateEndpoints();
         RefreshCapture();
     }
@@ -30,8 +51,97 @@ public partial class VirtualCameraWindow : Window
 
     private void OnWindowOpened(object? sender, EventArgs e)
     {
+        InitializeLens();
         UpdateEndpoints();
         RefreshCapture();
+    }
+
+    private void InitializeLens()
+    {
+        _updatingLens = true;
+        try
+        {
+            _sensorId = App.SettingsService.GetLensSensor();
+            PopulateSensors();
+            var sensor = SelectedSensor();
+            float fov = ViewModel?.DefaultFov ?? App.SettingsService.GetDefaultFov();
+            float focal = LensSpec.FocalLengthForVerticalFov(fov, sensor.HeightMm);
+            FocalBox.Value = MathF.Round(Math.Clamp(focal, 1f, 500f), 1);
+            _lensInitialized = true;
+        }
+        finally
+        {
+            _updatingLens = false;
+        }
+        UpdateLensPreview();
+    }
+
+    private void PopulateSensors()
+    {
+        var L = LocalizationService.Instance;
+        var sensors = LensPresets.Sensors;
+        SensorCombo.ItemsSource = sensors
+            .Select(s => $"{L[s.LabelKey]}  ({s.WidthMm:0.#} × {s.HeightMm:0.#} mm)")
+            .ToList();
+        int index = 0;
+        for (int i = 0; i < sensors.Count; i++)
+        {
+            if (string.Equals(sensors[i].Id, _sensorId, StringComparison.OrdinalIgnoreCase))
+            {
+                index = i;
+                break;
+            }
+        }
+        SensorCombo.SelectedIndex = index;
+        _sensorId = sensors[index].Id;
+    }
+
+    private SensorPreset SelectedSensor()
+    {
+        int index = Math.Clamp(SensorCombo.SelectedIndex, 0, LensPresets.Sensors.Count - 1);
+        return LensPresets.Sensors[index];
+    }
+
+    private void OnFocalBoxPropertyChanged(object? sender, AvaloniaPropertyChangedEventArgs e)
+    {
+        if (e.Property != NumericBox.ValueProperty) return;
+        if (!_lensInitialized || _updatingLens) return;
+        UpdateLensPreview();
+    }
+
+    private void OnSensorChanged(object? sender, SelectionChangedEventArgs e)
+    {
+        if (!_lensInitialized || _updatingLens) return;
+        _sensorId = SelectedSensor().Id;
+        UpdateLensPreview();
+    }
+
+    private void UpdateLensPreview()
+    {
+        if (!_lensInitialized) return;
+        var sensor = SelectedSensor();
+        var spec = new LensSpec(Math.Clamp(FocalBox.Value, 1f, 500f), sensor.WidthMm, sensor.HeightMm).Clamp();
+        var L = LocalizationService.Instance;
+        LensFovText.Text = string.Format(L["VcLensFov"], spec.HorizontalFovDegrees, spec.VerticalFovDegrees, spec.DiagonalFovDegrees);
+        float clamped = SettingsService.ClampFov(spec.VerticalFovDegrees);
+        LensHintText.Text = MathF.Abs(clamped - spec.VerticalFovDegrees) > 0.05f
+            ? string.Format(L["VcLensClampHint"], SettingsService.MinFov, SettingsService.MaxFov, clamped)
+            : L["VcLensHint"];
+    }
+
+    private void OnApplyLens(object? sender, RoutedEventArgs e)
+    {
+        FocalBox.CommitEdit();
+        var sensor = SelectedSensor();
+        var spec = new LensSpec(FocalBox.Value, sensor.WidthMm, sensor.HeightMm).Clamp();
+        float fov = SettingsService.ClampFov(spec.VerticalFovDegrees);
+        if (ViewModel is { } vm)
+            vm.DefaultFov = fov;
+        App.SettingsService.SetLens(spec.FocalLengthMm, sensor.Id);
+        _sensorId = sensor.Id;
+        UpdateLensPreview();
+        RefreshCapture();
+        StatusText.Text = string.Format(LocalizationService.Instance["VcLensApplied"], fov, spec.FocalLengthMm);
     }
 
     private void OnBaseUrlChanged(object? sender, TextChangedEventArgs e) => UpdateEndpoints();

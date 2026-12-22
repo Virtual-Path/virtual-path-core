@@ -132,6 +132,22 @@
             </Border>
         </Canvas>
 
+        <!-- Selected-object CAD dimension labels anchored to the dimension line midpoints -->
+        <Canvas IsHitTestVisible="False">
+            <Border x:Name="DimXLabel" IsVisible="False" Background="{DynamicResource GlassBgBrush}" CornerRadius="6" Padding="6,2"
+                    BorderBrush="{DynamicResource AccentRedBrush}" BorderThickness="1">
+                <TextBlock x:Name="DimXText" FontFamily="Consolas" FontSize="10.5" FontWeight="SemiBold" Foreground="{DynamicResource AccentRedBrush}"/>
+            </Border>
+            <Border x:Name="DimYLabel" IsVisible="False" Background="{DynamicResource GlassBgBrush}" CornerRadius="6" Padding="6,2"
+                    BorderBrush="{DynamicResource AccentGreenBrush}" BorderThickness="1">
+                <TextBlock x:Name="DimYText" FontFamily="Consolas" FontSize="10.5" FontWeight="SemiBold" Foreground="{DynamicResource AccentGreenBrush}"/>
+            </Border>
+            <Border x:Name="DimZLabel" IsVisible="False" Background="{DynamicResource GlassBgBrush}" CornerRadius="6" Padding="6,2"
+                    BorderBrush="{DynamicResource AccentCyanBrush}" BorderThickness="1">
+                <TextBlock x:Name="DimZText" FontFamily="Consolas" FontSize="10.5" FontWeight="SemiBold" Foreground="{DynamicResource AccentCyanBrush}"/>
+            </Border>
+        </Canvas>
+
         <!-- Measure mode hint -->
         <Border VerticalAlignment="Bottom" HorizontalAlignment="Left" Margin="12,0,0,14" Padding="10,5"
                 CornerRadius="7" Background="{DynamicResource GlassBgBrush}" BorderBrush="{DynamicResource HairlineBrush}" BorderThickness="1"

@@ -142,6 +142,26 @@ Open **Settings** with the gear button or `Ctrl+,`. General preferences are save
   `.obj` (with `.mtl` colours) alongside glTF; **File → Export STL…** and **File → Export OBJ…**
   write world-space meshes. STL and OBJ coordinates are millimetres (scaled ×0.001 into scene
   metres on import and ×1000 on export).
+- **Section plane** — in the **Arrange** tab enable **Section plane**, pick the axis (X / Y / Z),
+  type an offset in the active unit and use **Flip** to swap the cut side. Geometry on the positive
+  side of the plane is discarded in the PBR shader and an orange grid marks the cutting plane in the
+  viewport; orbit or offset the plane to see the cut clearly. The plane is a viewport tool and is not
+  saved in the project.
+- **Dimensions** — toggle the **Dimensions** icon in the toolbar (or **Show dimensions** in the
+  Arrange tab) to draw colour-coded width / height / depth lines and labels (red X, green Y, cyan Z)
+  around the selected object, in the active unit.
+- **Interference check** — in the Arrange tab set the **Clearance** threshold and click **Check
+  interference**. Every pair of mesh objects (including children of assemblies) is tested by
+  world-space bounding boxes: overlaps are listed first with overlap depth and per-axis overlap,
+  followed by pairs closer than the threshold with their gap. Hidden objects and lights are ignored;
+  results are cleared when the scene is replaced.
+- **Parts library** — the **Parts** toolbar menu (or **Scene → Parts Library**) inserts ready-made
+  industrial assemblies resting on the floor: Pallet, Carton, Bolt, Flange, Bracket, Sensor Post,
+  Gear and Roller. Each insertion is a single undo step; assemblies expand in the scene tree.
+- **BOM export** — **File → Export BOM (CSV)…** writes a UTF-8 (BOM) CSV with one row per mesh
+  object: hierarchical name, kind, world-space length / height / depth in millimetres, world
+  position, material name, metallic, roughness and parametric parameters (for parametric
+  primitives).
 
 ## 7c. Node graph & visual scripting
 
@@ -176,9 +196,14 @@ the `.vpproj` project:
 
 ## 8. Virtual camera and exports
 
-- **Virtual Camera** in the toolbar opens a window with the live endpoint URLs
-  (`/cam1`, `/cam1/depth`, `/cam1/rgb`, `/cam1/intrinsics`), a copy button for the headless
+- **Virtual Camera** in the toolbar opens a window with a **Lens & Sensor** card, the live endpoint
+  URLs (`/cam1`, `/cam1/depth`, `/cam1/rgb`, `/cam1/intrinsics`), a copy button for the headless
   `--serve` command, a capture summary, and buttons to export the current depth map or intrinsics.
+- **Lens parametrisation** — in the Lens & Sensor card enter a focal length (mm) and pick a sensor
+  preset (1/2.8″, 1/1.8″, 2/3″ or 1″). The card shows the resulting horizontal, vertical and diagonal
+  field of view; **Apply to viewport** sets the viewport vertical FOV (clamped to 20°–90°), updates
+  the intrinsics preview (`fx = fy = height / (2·tan(VFOV/2))`) and remembers the focal length and
+  sensor in settings. Reopening the window derives the focal length from the current viewport FOV.
 - **File → Export Depth Map…** writes the current viewport as a 16-bit millimetre PNG;
   **File → Export Camera Intrinsics…** writes `intrinsics.json`; **Export Vision** / **Export Vision
   Package…** asks for a folder and writes the complete dataset (`depth.png`, `rgb.png`,

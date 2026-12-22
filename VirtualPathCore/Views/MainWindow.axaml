@@ -169,6 +169,9 @@
                                 <TextBlock Text="{DynamicResource ToolMeasure}" VerticalAlignment="Center"/>
                             </StackPanel>
                         </ToggleButton>
+                        <ToggleButton Classes="tool" Padding="8,0" AutomationProperties.Name="{DynamicResource ToolDimensions}" IsChecked="{Binding ShowDimensions, Mode=TwoWay}" ToolTip.Tip="{DynamicResource TipDimensions}">
+                            <helpers:LineIcon Data="{StaticResource IconDimension}" Width="14" Height="14"/>
+                        </ToggleButton>
                         <Button Classes="tool" AutomationProperties.Name="{DynamicResource ToolNodeGraph}" Click="OpenNodeGraph" ToolTip.Tip="{DynamicResource TipNodeGraph}">
                             <StackPanel Orientation="Horizontal" Spacing="6">
                                 <helpers:LineIcon Data="{StaticResource IconNodes}" Width="14" Height="14"/>
@@ -212,6 +215,25 @@
                             <StackPanel Orientation="Horizontal" Spacing="6">
                                 <helpers:LineIcon Data="{StaticResource IconLight}" Width="13" Height="13"/>
                                 <TextBlock Text="{DynamicResource ToolAddLight}" VerticalAlignment="Center"/>
+                                <helpers:LineIcon Data="{StaticResource IconChevronDown}" Width="11" Height="11" Opacity="0.7"/>
+                            </StackPanel>
+                        </Button>
+                        <Button Classes="tool" AutomationProperties.Name="{DynamicResource ToolParts}" ToolTip.Tip="{DynamicResource TipParts}">
+                            <Button.Flyout>
+                                <MenuFlyout Placement="BottomEdgeAlignedLeft">
+                                    <MenuItem Header="{DynamicResource PartPallet}" Command="{Binding AddPartCommand}" CommandParameter="pallet"/>
+                                    <MenuItem Header="{DynamicResource PartCarton}" Command="{Binding AddPartCommand}" CommandParameter="carton"/>
+                                    <MenuItem Header="{DynamicResource PartBolt}" Command="{Binding AddPartCommand}" CommandParameter="bolt"/>
+                                    <MenuItem Header="{DynamicResource PartFlange}" Command="{Binding AddPartCommand}" CommandParameter="flange"/>
+                                    <MenuItem Header="{DynamicResource PartBracket}" Command="{Binding AddPartCommand}" CommandParameter="bracket"/>
+                                    <MenuItem Header="{DynamicResource PartSensorPost}" Command="{Binding AddPartCommand}" CommandParameter="sensor-post"/>
+                                    <MenuItem Header="{DynamicResource PartGear}" Command="{Binding AddPartCommand}" CommandParameter="gear"/>
+                                    <MenuItem Header="{DynamicResource PartRoller}" Command="{Binding AddPartCommand}" CommandParameter="roller"/>
+                                </MenuFlyout>
+                            </Button.Flyout>
+                            <StackPanel Orientation="Horizontal" Spacing="6">
+                                <helpers:LineIcon Data="{StaticResource IconPackage}" Width="13" Height="13"/>
+                                <TextBlock Text="{DynamicResource ToolParts}" VerticalAlignment="Center"/>
                                 <helpers:LineIcon Data="{StaticResource IconChevronDown}" Width="11" Height="11" Opacity="0.7"/>
                             </StackPanel>
                         </Button>
@@ -715,8 +737,77 @@
                             </StackPanel>
                         </StackPanel>
 
-                        <!-- Arrange tab: measurement list + align / distribute / arrays -->
+                        <!-- Arrange tab: CAD inspection + measurement list + align / distribute / arrays -->
                         <StackPanel Spacing="10" IsVisible="{Binding IsInspectorArrangeTab}">
+                        <Border Classes="inspector-card">
+                            <StackPanel Spacing="8">
+                                <StackPanel Orientation="Horizontal" Spacing="6">
+                                    <helpers:LineIcon Data="{StaticResource IconSection}" Width="13" Height="13" Foreground="{DynamicResource AccentYellowBrush}" VerticalAlignment="Center"/>
+                                    <TextBlock Text="{DynamicResource GroupInspect}" Classes="micro-header" VerticalAlignment="Center"/>
+                                </StackPanel>
+
+                                <!-- Section plane -->
+                                <Grid ColumnDefinitions="*,Auto" ColumnSpacing="6">
+                                    <CheckBox Grid.Column="0" Content="{DynamicResource SectionEnable}" IsChecked="{Binding SectionPlaneEnabled, Mode=TwoWay}"
+                                              FontSize="11.5" Foreground="{DynamicResource TextPrimaryBrush}" MinHeight="24" VerticalAlignment="Center"/>
+                                    <Button Grid.Column="1" Classes="secondary" Height="24" MinHeight="24" FontSize="10.5" Padding="7,0"
+                                            Command="{Binding FlipSectionPlaneCommand}" ToolTip.Tip="{DynamicResource TipSectionFlip}" AutomationProperties.Name="{DynamicResource SectionFlip}">
+                                        <StackPanel Orientation="Horizontal" Spacing="4">
+                                            <helpers:LineIcon Data="{StaticResource IconRefresh}" Width="10" Height="10"/>
+                                            <TextBlock Text="{DynamicResource SectionFlip}" VerticalAlignment="Center"/>
+                                        </StackPanel>
+                                    </Button>
+                                </Grid>
+                                <Grid ColumnDefinitions="Auto,48,Auto,*" ColumnSpacing="5" IsEnabled="{Binding SectionPlaneEnabled}">
+                                    <TextBlock Grid.Column="0" Text="{DynamicResource LabelSectionAxis}" Foreground="{DynamicResource TextSecondaryBrush}" FontSize="11.5" VerticalAlignment="Center"/>
+                                    <ComboBox Grid.Column="1" ItemsSource="{Binding SectionAxisNames}" SelectedIndex="{Binding SectionAxisIndex, Mode=TwoWay}"
+                                              Height="26" MinHeight="26" FontSize="11" Padding="6,0" HorizontalAlignment="Stretch" VerticalAlignment="Center"/>
+                                    <TextBlock Grid.Column="2" Text="{DynamicResource LabelSectionOffset}" Foreground="{DynamicResource TextSecondaryBrush}" FontSize="11.5" VerticalAlignment="Center"/>
+                                    <controls:NumericBox Grid.Column="3" Value="{Binding SectionOffsetDisplay, Mode=TwoWay}" Format="0.#" Suffix="{Binding UnitSuffix}"
+                                                         Increment="{Binding LengthIncrement}" Minimum="-50000" Maximum="50000" ToolTip.Tip="{DynamicResource TipSectionOffset}"/>
+                                </Grid>
+
+                                <Border Height="1" Background="{DynamicResource DividerBrush}"/>
+
+                                <!-- Dimensions -->
+                                <CheckBox Content="{DynamicResource DimensionsShow}" IsChecked="{Binding ShowDimensions, Mode=TwoWay}"
+                                          FontSize="11.5" Foreground="{DynamicResource TextPrimaryBrush}" MinHeight="24"/>
+
+                                <Border Height="1" Background="{DynamicResource DividerBrush}"/>
+
+                                <!-- Interference check -->
+                                <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="5">
+                                    <TextBlock Grid.Column="0" Text="{DynamicResource LabelClearance}" Foreground="{DynamicResource TextSecondaryBrush}" FontSize="11.5" VerticalAlignment="Center"/>
+                                    <controls:NumericBox Grid.Column="1" Value="{Binding InterferenceClearanceDisplay, Mode=TwoWay}" Format="0.#" Suffix="{Binding UnitSuffix}"
+                                                         Increment="{Binding LengthIncrement}" Minimum="0" Maximum="100000" ToolTip.Tip="{DynamicResource TipClearance}"/>
+                                    <Button Grid.Column="2" Classes="secondary" Height="26" MinHeight="26" FontSize="11" Padding="9,0"
+                                            Command="{Binding RunInterferenceCheckCommand}" ToolTip.Tip="{DynamicResource TipInterference}" AutomationProperties.Name="{DynamicResource BtnCheckInterference}">
+                                        <StackPanel Orientation="Horizontal" Spacing="4">
+                                            <helpers:LineIcon Data="{StaticResource IconSearch}" Width="11" Height="11"/>
+                                            <TextBlock Text="{DynamicResource BtnCheckInterference}" VerticalAlignment="Center"/>
+                                        </StackPanel>
+                                    </Button>
+                                </Grid>
+                                <TextBlock Text="{Binding InterferenceSummary}" FontSize="11" Foreground="{DynamicResource TextSecondaryBrush}" TextWrapping="Wrap" LineHeight="16"
+                                           IsVisible="{Binding HasInterferenceSummary}"/>
+                                <ScrollViewer MaxHeight="150" VerticalScrollBarVisibility="Auto" IsVisible="{Binding HasInterferenceResults}">
+                                    <ItemsControl ItemsSource="{Binding InterferenceResults}">
+                                        <ItemsControl.ItemTemplate>
+                                            <DataTemplate x:DataType="vm:InterferenceEntry">
+                                                <Border Classes="inset" Padding="8,5" Margin="0,0,0,4">
+                                                    <StackPanel Spacing="1">
+                                                        <TextBlock Text="{Binding Title}" FontSize="11.5" FontWeight="SemiBold" Foreground="{DynamicResource TextPrimaryBrush}" TextTrimming="CharacterEllipsis"/>
+                                                        <TextBlock Text="{Binding Detail}" FontSize="10.5" Foreground="{DynamicResource AccentRedBrush}" IsVisible="{Binding IsIntersecting}"/>
+                                                        <TextBlock Text="{Binding Detail}" FontSize="10.5" Foreground="{DynamicResource AccentYellowBrush}" IsVisible="{Binding IsNear}"/>
+                                                    </StackPanel>
+                                                </Border>
+                                            </DataTemplate>
+                                        </ItemsControl.ItemTemplate>
+                                    </ItemsControl>
+                                </ScrollViewer>
+                            </StackPanel>
+                        </Border>
+
                         <Border Classes="inspector-card" IsVisible="{Binding ShowMeasureCard}">
                             <StackPanel Spacing="8">
                                 <Grid ColumnDefinitions="*,Auto">

@@ -22,6 +22,14 @@ public class SettingsTests
         Assert.Equal("mm", new AppSettings().LengthUnit);
     }
 
+    [Fact]
+    public void AppSettings_Lens_DefaultsToTelephotoFocalAndEighteenInchSensor()
+    {
+        var settings = new AppSettings();
+        Assert.Equal(6.5f, settings.LensFocalLength);
+        Assert.Equal("1/1.8", settings.LensSensor);
+    }
+
     [Theory]
     [InlineData(45f, 45f)]
     [InlineData(20f, 20f)]

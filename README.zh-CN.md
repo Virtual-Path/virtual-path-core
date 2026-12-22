@@ -13,7 +13,7 @@
 
 <p align="center">
   <a href="https://github.com/Virtual-Path/virtual-path-core/releases/latest"><img src="https://img.shields.io/badge/下载-Windows_·_Linux_·_macOS-0A84FF?style=for-the-badge&logo=github&logoColor=white" alt="下载 Windows、Linux、macOS 安装包"/></a>
-  <a href="https://github.com/Virtual-Path/virtual-path-core/releases/latest"><img src="https://img.shields.io/badge/版本-v0.2.0-30D158?style=for-the-badge" alt="最新版本 v0.2.0"/></a>
+  <a href="https://github.com/Virtual-Path/virtual-path-core/releases/latest"><img src="https://img.shields.io/badge/版本-v0.3.0-30D158?style=for-the-badge" alt="最新版本 v0.3.0"/></a>
   <a href="README.md"><img src="https://img.shields.io/badge/Language-English-5E5CE6?style=for-the-badge" alt="English"/></a>
 </p>
 
@@ -54,7 +54,7 @@
 
 编辑器采用 Apple 风格的中性石墨灰界面，支持 **深色 / 浅色 / 跟随系统** 外观，**English（默认）与 简体中文** 运行时切换，配套 SF Symbols 风格描边图标与自绘对话框。
 
-| 40 | 6 | 3 | 2 | 26k+ | 0.2.0 |
+| 40 | 6 | 3 | 2 | 26k+ | 0.3.0 |
 | --- | --- | --- | --- | --- | --- |
 | 检测产线场景对象数量 | 程序化工业场景类型 | 实时相机输出（RGB · 深度 · 内参） | 界面语言（English · 简体中文） | 默认检测产线三角形数（程序化网格） | 当前版本 |
 
@@ -90,12 +90,12 @@
 | --- | --- |
 | **PBR 3D 视口** | Cook-Torrance 金属度-粗糙度管线、实时深度缓冲捕获、MSAA 1×–16×、多视口（透视 + 俯视 / 前视 / 右视）、网格与坐标轴指示、可开关的渲染统计浮层（帧率 / 帧耗时、绘制调用、可见对象、三角形、顶点）、**静态网格合批**（同材质无贴图网格合并为世界空间批次，每种材质一次绘制调用；选中与动画对象保持独立绘制） |
 | **视口交互** | CPU 射线三角形拾取、悬停轮廓、蓝色选中包围框、双击聚焦、可拖拽的移动 / 旋转 / 缩放操纵器（`1` `2` `3` 切换），支持平面手柄（XY / XZ / YZ）、吸附（0.25 单位 · 15° · 0.1，可切换或按住 `Ctrl`）、世界 / 局部坐标系（`X`）与始终置顶的操纵器绘制，每次拖拽合并为一步撤销 |
-| **CAD 工具集** | 毫米（默认）/ 米显示单位可在设置中切换（位置输入、包围盒尺寸、测量、阵列间距统一换算）；包围盒**尺寸**读数与一键**贴地** / **居中 (XZ)**；**测量**工具（`M`），支持顶点 / 边中点 / 面中心 / 地面捕捉、实时预览线与距离标签、测量列表；**参数化基础体**（长方体、圆柱、圆管、棱柱），修改尺寸与倒角直接重新生成网格而非缩放变换；多选后**对齐**（X/Y/Z 最小 / 居中 / 最大）、**等距分布**与**线性 / 环形阵列**；**STL / OBJ / glTF** 导入与 STL（二进制）/ OBJ + MTL / glTF 导出（STL/OBJ 按毫米读写） |
+| **CAD 工具集** | 毫米（默认）/ 米显示单位可在设置中切换（位置输入、包围盒尺寸、测量、阵列间距统一换算）；包围盒**尺寸**读数与一键**贴地** / **居中 (XZ)**；**测量**工具（`M`），支持顶点 / 边中点 / 面中心 / 地面捕捉、实时预览线与距离标签、测量列表；**参数化基础体**（长方体、圆柱、圆管、棱柱），修改尺寸与倒角直接重新生成网格而非缩放变换；多选后**对齐**（X/Y/Z 最小 / 居中 / 最大）、**等距分布**与**线性 / 环形阵列**；**STL / OBJ / glTF** 导入与 STL（二进制）/ OBJ + MTL / glTF 导出（STL/OBJ 按毫米读写）。**CAD 检查与装配**：实时**剖切平面**（X / Y / Z 轴、偏移、翻转，着色器裁剪并显示场景内平面网格）、**尺寸标注**（选中对象周围的宽 / 高 / 深尺寸线与标签）、**干涉检查**（包围盒重叠深度与接近间隙列表，阈值按当前单位输入）、**零件库**（托盘、纸箱、螺栓、法兰、支架、传感器立柱、齿轮、滚筒——落地的组合件，可一步撤销）、**BOM 导出**为 UTF-8 CSV（世界空间毫米尺寸、材质属性、参数化参数与层级名称） |
 | **节点图与视觉编程** | **场景图**提供 19 种节点（参数化基础体、变换、线性 / 环形 / **路径阵列**（直线或螺旋）、对齐、贴地、带种子的随机散布、**镜像**、**实例化**、**表面散布**、材质、合并 → 场景输出），内置 **5 个工业场景预设**（检测线、码垛堆叠、法兰螺栓环、表面散布底板、螺旋踏步），支持**自动烘焙**与可撤销的**烘焙到场景**；**逻辑图**提供 13 种节点（**On Start / On Tick / On Time** 事件 → **Move / Rotate / Scale Tween / Set Visible / Set Color** 动作，**If / Sequence** 流程，**Number / Compare / Random** 数据），具备确定性运行时、补间缓动、暂停与停止即恢复；自绘画布支持平移 / 缩放、多选（Ctrl+点击 / 框选）、复制 / 粘贴 / 创建副本、右键菜单、**分组框**、拖动节点、端口连线（含环检测）、可搜索节点库与按节点定义生成的属性检查器 |
 | **程序化工业场景** | 6 种精细场景，由倒角网格、车削体、管线和拉伸体构成：带视觉龙门架/机械臂/安全围栏/控制柜/信号灯的输送线、加强筋钢制料框、木托盘与贴带纸箱、机加工零件、花岗岩平台、V 型块、百分表、检测灯条 |
-| **虚拟相机** | 桌面窗口 + 无头 `VirtualPathCore.CameraBridge`：`/cam1` MJPEG 流、`/cam1/depth`（16 位 PNG，毫米）、`/cam1/rgb`（JPEG）、`/cam1/intrinsics`（JSON） |
+| **虚拟相机** | 桌面窗口 + 无头 `VirtualPathCore.CameraBridge`：`/cam1` MJPEG 流、`/cam1/depth`（16 位 PNG，毫米）、`/cam1/rgb`（JPEG）、`/cam1/intrinsics`（JSON）；桌面窗口内置**镜头与传感器参数化**——焦距（mm）与 1/2.8″、1/1.8″、2/3″、1″ 传感器预设，实时显示水平 / 垂直 / 对角视场，**应用到视口**会更新相机 FOV 与导出的内参，并持久化到设置 |
 | **视觉数据集导出** | 生成 `depth.png`、`rgb.png`、`intrinsics.json`、`instances.json`、`manifest.json`、`pointcloud.ply`，可直接供 `virtual-path-vision` 使用；CameraBridge 支持 `--scene`、`--seed`、`--workpieces`、`--no-defects` 与批量 `--export-vision --variants N` |
-| **检查器** | 分页布局（**对象**：变换 / 尺寸 / 参数；**外观**：材质 / 反照率 / 灯光；**布置**：对齐 / 阵列 / 测量），可复用的 `SliderField` 行（带可编辑数值框）、分区重置按钮、RGB 色块 + 十六进制读数、材质预设（钢/铝/黄铜/橡胶/塑料/木材）、贴图选择与清除 |
+| **检查器** | 分页布局（**对象**：变换 / 尺寸 / 参数；**外观**：材质 / 反照率 / 灯光；**布置**：剖切平面 / 尺寸标注 / 干涉检查 / 测量 / 对齐 / 阵列），可复用的 `SliderField` 行（带可编辑数值框）、分区重置按钮、RGB 色块 + 十六进制读数、材质预设（钢/铝/黄铜/橡胶/塑料/木材）、贴图选择与清除 |
 | **场景树** | 多选（Ctrl+点击）、右键菜单（重命名/聚焦/复制/显隐/移到根节点/删除）、拖拽调整层级、搜索清除与空结果提示、眼睛显隐开关 |
 | **时间轴与动画** | 可折叠底部时间轴：**按属性分轨**（位置 / 旋转 / 缩放）、**可拖动关键帧**（0.1 秒吸附，拖到另一关键帧上自动合并）、**播放头磁吸**、分通道添加关键帧按钮、关键帧**缓动**（线性 / 缓入 / 缓出 / 缓入缓出 / 阶梯）、当前对象关键帧列表（跳转 / 缓动 / 删除）及播放实时同步；通道与缓动随 `.vpproj` 持久化 |
 | **双语与主题** | 运行时 **English / 简体中文** 切换（默认英文）、**跟随系统 / 深色 / 浅色** 外观；设置持久化到 `%APPDATA%\VirtualPathCore\settings.json` |
@@ -229,7 +229,7 @@ flowchart TB
 | 图像 | StbImageSharp、自研 PNG16 编码器与 JPEG 编码 |
 | 模型 I/O | glTF 2.0 / GLB、STL（二进制 + ASCII，毫米）、OBJ / MTL（毫米）导入；glTF、二进制 STL、OBJ + MTL 导出；`.vpproj` JSON 项目格式 |
 | 节点图 | 自研场景图求值器与视觉脚本运行时；自绘 Avalonia 画布（`NodeGraphControl`），不依赖第三方节点编辑器库 |
-| 测试 | xUnit —— 几何、项目往返、拾取、动画、场景生成、CAD 单位 / 放置 / 阵列 / 参数化基础体 / STL 与 OBJ 编解码 / 测量捕捉、节点图求值、几何节点、预设与视觉脚本运行时（230 项测试） |
+| 测试 | xUnit —— 几何、项目往返、拾取、动画、场景生成、CAD 单位 / 放置 / 阵列 / 参数化基础体 / STL 与 OBJ 编解码 / 测量捕捉、剖切平面裁剪数学、干涉检查、尺寸标注几何、镜头数学、零件库与 BOM 导出、节点图求值、几何节点、预设与视觉脚本运行时（249 项测试） |
 
 ---
 
@@ -277,6 +277,8 @@ dotnet publish VirtualPath-EngineClient/VirtualPathCore.Desktop -c Release -r wi
 | **`Ctrl`+单击物体** | 在视口或场景树中切换多选（用于对齐 / 等距分布 / 阵列） |
 | **双击物体** | 聚焦物体 |
 | **`M`** | 切换测量工具；依次点击两个捕捉点（顶点 / 边中点 / 面中心 / 地面）记录距离；`Esc` 取消当前待定点 |
+| **尺寸标注**（工具栏） | 切换选中对象的宽 / 高 / 深尺寸线与标签 |
+| **布置分页** | 启用实时**剖切平面**（轴、偏移、翻转）、设置间隙阈值并运行**干涉检查**，以及从**零件**菜单插入零件 |
 | **节点图**（工具栏） | 打开场景 / 逻辑节点图编辑器：从输出端口拖到输入端口连线、拖动节点移动（多选时一起移动）、拖动空白框选、右键拖动平移、滚轮缩放、`Ctrl+点击` 切换选中、`Ctrl+C` / `Ctrl+V` 复制 / 粘贴、`Ctrl+D` 创建副本、`Ctrl+G` / `Ctrl+Shift+G` 分组 / 取消分组、`Del` 删除、`Ctrl+Z` / `Ctrl+Y` 撤销 / 重做、右键打开菜单、**预设** 加载内置工业布局 |
 | **拖拽操纵器手柄** | 移动 / 旋转 / 缩放选中对象；拖动小方块可在平面内移动（XY / XZ / YZ） |
 | **`1` / `2` / `3`** | 切换操纵器模式：移动 / 旋转 / 缩放 |
@@ -313,6 +315,7 @@ dotnet publish VirtualPath-EngineClient/VirtualPathCore.Desktop -c Release -r wi
 | 外观 | 跟随系统、深色、浅色 | 运行时切换并持久化 |
 | 默认 MSAA | 1×、2×、4×、8×、16× | 立即生效 |
 | 默认相机 FOV | 20°–90°（默认 45°） | 立即生效，并用于创建视口相机；工业场景预设可覆盖 |
+| 镜头与传感器 | 焦距 1–500 mm，1/2.8″ / 1/1.8″ / 2/3″ / 1″ 传感器 | 在虚拟相机中点击**应用到视口**时保存；驱动视口 FOV 与内参 |
 | 启动时显示网格 | 开 / 关 | 下次启动恢复 |
 | 显示渲染统计浮层 | 开 / 关（默认开） | 视口浮层显示帧率、帧耗时、绘制调用、对象数、三角形与顶点数 |
 | 自动保存 | 关闭、30 秒、1 分钟、5 分钟 | 写入 `%APPDATA%\VirtualPathCore\autosave.vpproj` |
@@ -348,7 +351,7 @@ Virtual-Path-Core/
     │       └── Components/            # AppMenu、DialogTitleBar、MainView 视口宿主
     ├── VirtualPathCore.Desktop/       # 桌面宿主可执行项目（Avalonia）
     ├── VirtualPathCore.CameraBridge/  # 无头 MJPEG 服务 + 批量数据集导出
-    ├── VirtualPathCore.Tests/         # xUnit 回归测试（230 项）
+    ├── VirtualPathCore.Tests/         # xUnit 回归测试（249 项）
     └── VirtualPathCore.sln
 ```
 
@@ -389,6 +392,8 @@ Virtual Path 徽记由家族共用的地形三角体拉伸而成：等高线场�
 - [x] Linux 与 macOS 打包（tar.gz + AppImage · macOS `.app` 包）及 Windows 安装程序；可选 macOS 签名/公证工作流
 - [x] 迁移至 Avalonia 12.2 与 .NET 11 SDK
 - [x] 教程与参考文档（[首个场景教程](docs/first-scene.md)、[CameraBridge API](docs/camerabridge-api.md)）
+- [x] 节点图与视觉编程：场景图、逻辑图、工业预设、多选、分组与新增几何节点
+- [x] CAD 第二梯队：剖切平面、尺寸标注、干涉检查、镜头参数化、零件库与 BOM 导出
 
 ---
 
@@ -448,5 +453,5 @@ Virtual Path 徽记由家族共用的地形三角体拉伸而成：等高线场�
 本项目基于 **MIT License** 开源，详见 [`LICENSE`](LICENSE)。
 
 <p align="center">
-  <sub>Built with .NET 8 · Avalonia · OpenGL ES — Virtual Path Core 0.2.0</sub>
+  <sub>Built with .NET 8 · Avalonia · OpenGL ES — Virtual Path Core 0.3.0</sub>
 </p>
