@@ -1,18 +1,22 @@
 # 整厂层级、设备模型库与 Scenario v1 互通
 
-里程碑 **M1a** 的数据基座与首个桌面 UI 切片：整厂场景层级、设备模型库、与 `virtual-path-sim` **Scenario v1** 契约的双向互通，
-以及让整厂层级与设备库在应用中可用的编辑面板（整厂浏览器、设备库浏览器、工位属性检查器、Scenario 导入 / 导出与占位 3D 可视化）。
-数据层是 `VirtualPathCore` 中不依赖 UI 的普通 .NET 代码；编辑器逻辑位于不依赖 UI 的 ViewModel 中，并有单元测试覆盖。
+里程碑 **M1a** 数据基座与 **M8** 几何 / 对齐切片：整厂场景层级、设备模型库、与 `virtual-path-sim` **Scenario v1** 契约的双向互通，
+让整厂层级与设备库在应用中可用的编辑面板（整厂浏览器、设备库浏览器、工位属性检查器、Scenario 导入 / 导出与占位 3D 可视化）、
+**CAD 导入向导 + 占位符对齐** 界面（M1b / M8），以及进程内 **几何服务**（OBB 相交、净空、通道校验、包围盒查询与 JSON 导出，
+与仿真器的布局规则保持一致）。数据层是 `VirtualPathCore` 中不依赖 UI 的普通 .NET 代码；编辑器逻辑位于不依赖 UI 的 ViewModel 中，并有单元测试覆盖。
 
 | 模块 | 代码位置 |
 | --- | --- |
 | 整厂层级 | `VirtualPathCore/Models/Plant/`（`PlantLayout`、`PlantZone`、`PlantLine`、`PlantStation`、`PlantEquipment`、`StationTransform`、`StationFootprint`、`StationProcess`、`ProcessTimeDistribution`、`StationBuffer`） |
 | 校验与 ID 生成 | `PlantLayoutValidator`、`PlantIdGenerator`、`PlantIds`、`PlantValidationException` |
 | 层级 JSON | `PlantLayoutJson`（独立文档）、`ProjectData.PlantLayout` + `ProjectService.LoadPlantLayout`（`.vpproj` 段落） |
+| CAD 来源记录 | `VirtualPathCore/Models/Plant/PlantCadSource.cs`（`PlantLayout.CadSource` → JSON 中的 `cadSource` / `CadSource`） |
+| 几何服务 | `VirtualPathCore/Models/Plant/PlantGeometry.cs`、`VirtualPathCore/Services/PlantGeometryService.cs` |
 | 设备模型库 | `VirtualPathCore/Models/Equipment/` + `EquipmentLibrary`、`BuiltinEquipmentSources` |
 | 起始清单 | `VirtualPathCore/Resources/Equipment/equipment-library.json` |
 | Scenario v1 | `VirtualPathCore/Models/Scenario/ScenarioV1.cs`、`ScenarioV1Json`、`ScenarioV1Mapper` |
 | 整厂编辑工作区 | `VirtualPathCore/ViewModels/PlantEditorViewModel.cs`、`PlantTreeNode`、`LibraryModelItem`、`StationInspectorViewModel`、`MainViewModel.Plant.cs`、`PlantStationPlacement`、`PlantChangeCommand` |
+| CAD 导入向导 + 对齐 | `Models/Cad/CadImportModels.cs`、`Models/Cad/CadAlignment.cs`、`Services/Cad/CadImportPlanner.cs`、`Services/Cad/CadPlacementMatcher.cs`、`Services/Cad/CadPlacementAlignment.cs`、`ViewModels/CadImportViewModel.cs`、`ViewModels/CadAlignmentViewModel.cs`、`Views/CadImportWindow.axaml(.cs)`、`Views/CadAlignmentWindow.axaml(.cs)` |
 | 占位 3D 可视化 | `VirtualPathCore/Services/PlantSceneBuilder.cs` |
 | 桌面 UI | `VirtualPathCore/Views/MainWindow.axaml`（侧边栏「整厂」页签、工位检查器）、`Views/Components/AppMenu.axaml`、`Resources/Localization/Strings.*.axaml` |
 
@@ -255,6 +259,9 @@ M1a 的 UI 切片在主窗口中提供整厂层级与设备库的编辑能力。
 | 从菜单打开整厂页签 | **窗口 → 整厂布局与设备库** |
 | 导入 Scenario v1 | **文件 → 导入场景 JSON...** |
 | 导出 Scenario v1 | **文件 → 导出 → 导出场景 JSON...** |
+| 导入 CAD 文件（向导） | **文件 → 导入 CAD 文件…**（`CadImportWindow`） |
+| 对齐 CAD 占位符 | **文件 → 对齐 CAD 占位符…**，或「整厂」页签整厂树上方的 **对齐 CAD 占位符…** 按钮（`AlignCadPlaceholdersCommand`，导入 CAD 后启用） |
+| 导出整厂几何 JSON | **文件 → 导出 → 导出几何 JSON…** |
 | 工位检查器 | 右侧属性面板；在整厂树中选中工位时自动显示 |
 
 不新增单键快捷键；沿用现有的 **Ctrl+Z / Ctrl+Y** 撤销 / 重做、**Esc**（检查器显示工位时取消工位选择）、
@@ -307,6 +314,52 @@ M1a 的 UI 切片在主窗口中提供整厂层级与设备库的编辑能力。
   （文件选择器，`*.json`）。区域 / 产线 / 工位始终来自当前整厂；产品、订单、班次、通道、连接、仿真与元数据保留自导入模板。
   新建项目、打开项目或未导入过场景时模板为空，导出会合成最小 Scenario（单一产品按顺序经过全部工位 + 默认 8 小时班次 + 默认仿真）。
 
+### CAD 导入向导与占位符对齐（M1b / M8）
+
+- **文件 → 导入 CAD 文件…** 打开向导（`CadImportWindow` 绑定 `CadImportViewModel`）：文件选择器
+  （`.dxf / .dwg / .step / .stp / .ifc`）→ 选项（格式、容差、目标 **新区域** 或现有区域、名称）→ 带进度与取消的转换 →
+  成功摘要或结构化错误卡片。完整流程、错误码与匹配规则见 `docs/cad-import.zh-CN.md`。所有向导逻辑位于
+  `CadImportViewModel`（不依赖 UI，转换器以委托注入）与 `CadImportPlanner`（格式识别、校验、目标选项、摘要、错误映射）中。
+- 应用导入（`PlantEditorViewModel.ApplyCadImport`）是一个可撤销步骤：缺少整厂时创建整厂，创建新区域或向所选区域追加新产线
+  （默认目标为所选产线 / 区域所在区域，否则为 **新区域**），写入 `PlantLayout.CadSource` 并选中新产线；此时还不创建工位。
+- 成功后可点 **打开占位符对齐…**，之后可通过 **对齐 CAD 占位符…** 对 `PlantEditorViewModel.LastCadImport` /
+  `LastCadImportLineId` 重新运行；对话框 `CadAlignmentWindow` 绑定 `CadAlignmentViewModel`：每个 DXF 块引用或 IFC / STEP 构件一行，
+  显示自动匹配结果、置信度、CAD 位置 / 旋转（只读）以及下拉框（`未匹配` + 设备库全部模型）。覆盖选择时计数与自动匹配率实时更新。
+- **应用到厂区**（`PlantEditorViewModel.ApplyCadAlignment` + `CadAlignmentApplier.BuildStations`）把每个已匹配行作为工位追加到目标产线，
+  整体为一个可撤销步骤：`ModelId` 取自设备库，`Transform.Pos` 为 CAD 毫米坐标，`RotY` 取 CAD `rotationDeg`，占地 / 净空来自
+  `PlantStationPlacement.DefaultFootprint(model)`，名称在产线内去重。未匹配、未知模型与坐标非有限的行会被跳过并报告
+  （`unmatched`、`unknown_model`、`invalid_position`）；至少需要一个已匹配行。第一个新增工位会被选中。
+- 匹配（`CadPlacementMatcher`）是确定性的：对名称（以及类名和类型类属性）分词，展开中英文别名（`加工中心`、`CONVEYOR`/`BELT`、`ROLLER` 等），
+  再按 ID 词元（1.0）、标签（0.9）、名称（0.8）、类别（0.5）计算加权覆盖率。最高分 ≥ 0.5 且领先第二名 ≥ 0.15 才接受；否则返回未匹配，
+  原因 `ambiguous`、`below_threshold`、`no_tokens` 或 `empty_library`。10 个典型名称的验收样例（`CNC_VMC850`、`VMC-850`、`加工中心`、
+  `CONVEYOR`、`BELT`、`PALLETIZER`、`WRAPPER`、`LATHE`、`WASHER`、`MARKER`）命中 10 / 10（≥ 80% 目标）。
+- `PlantCadSource` 记录输入路径、文件名、格式、容差、SHA-256、GLB / 元数据缓存路径、三角形 / 顶点 / 节点 / 图层 / 占位符 / 警告数量与导入时间。
+  该字段可选（缺省时不写入 JSON），随整厂一起克隆并进入撤销 / 重做快照。
+
+### 几何服务与导出（M8）
+
+`PlantGeometryService`（`Services/PlantGeometryService.cs`，纯静态）在进程内复刻 `virtual-path-sim` `ScenarioValidator` 的布局规则，
+使编辑器与仿真器结果一致：
+
+| API | 结果 |
+| --- | --- |
+| `FootprintOf(station)` → `OrientedFootprint` | 由 `footprint.size`、`transform.pos` 的 X/Z 与 `rotY` 得到 X/Z 平面内的旋转矩形（与仿真器相同的轴：`axisX = (cos, sin)`、`axisZ = (-sin, cos)`）；`Corners()` 返回 4 个角点，`Aabb()` 返回轴对齐包围范围 |
+| `Overlaps(a, b)` | SAT 相交判定，容差 `1e-9`；仅相触的矩形 **不** 算相交 |
+| `Distance(a, b)` / `EdgeGap(a, b)` | 边到边的最小点到线段距离（毫米）；相交或相触时为 0 |
+| `EvaluatePair(a, b)` / `EvaluatePairs(plant)` | `Overlaps`、`EdgeGapMm`、`RequiredClearanceMm = max(clearanceA, clearanceB)`、`ClearanceSatisfied` |
+| `CheckLayout(plant, aisles)` / `QueryOverlaps(plant, aisles)` | 与仿真器兼容的违规：先 `LAYOUT_FOOTPRINT_OVERLAP`，当 `gap + 1e-9 < max(clearanceA, clearanceB)` 时 `LAYOUT_CLEARANCE_VIOLATION`，当 `width + 1e-9 < minWidth` 时 `AISLE_WIDTH_BELOW_MIN`；实体 ID 按字典序排序；同时填充 `Message`、`FixHint`、`GapMm`、`RequiredMm` |
+| `QueryBbox(plant, stationId, library?)` | 单个工位的 3D AABB（`Min`、`Max`、`Size`，毫米）：旋转占地 AABB 加上 `[pos.Y, pos.Y + 高度]`（模型高度，未知时回退 1800 mm）；工位不存在时返回 `null` |
+| `BuildStations(plant, library?)` / `ExportGeometry(plant, library?, aisles?)` | 每个工位的 OBB 角点、占地 AABB、3D AABB、高度与净空；全部工位对；通道校验；所有违规 |
+| `ExportGeometryJson(...)` / `ParseGeometryJson(json)` | 缩进 camelCase JSON（`schemaVersion`、`units`、`upAxis`、`stations[]` 含 `corners`、`footprintAabb`、`aabbMin`、`aabbMax`、`pairs[]`、`aisles[]`、`violations[]`） |
+
+- **文件 → 导出 → 导出几何 JSON…**（`MainViewModel.ExportGeometryCommand`；无界面等价入口 `MainViewModel.ExportGeometryToPath(path)`）
+  把 `PlantGeometryService.ExportGeometryJson(plant, library, ScenarioTemplate?.Aisles)` 写入所选的 `*.json` 文件，并在 `CameraInfo` 中报告文件名。
+  没有整厂时会给出警告且不写文件。
+- `ScenarioV1Mapper.ToScenario` 已如实导出每个工位的 `transform.pos`、`rotY`、`scale`（为 1 时省略）、`footprint.size` 与 `clearance`
+  （为 0 时省略）；测试断言了这些值，并验证 Scenario v1 文档映射回整厂后几何导出完全一致（位置、角点、净空）。
+- 净空语义：`gap >= max(clearanceA, clearanceB)` —— 取两个工位所需净空的较大值，而不是两者之和（「添加为工位」的自动摆放更宽松，因此始终满足规则）。
+- 占地几何忽略 `transform.scale`（与仿真器一致）；`scale` 仅影响占位 3D 可视化（`PlantSceneBuilder`）。
+
 ### 文档接线（`.vpproj`）
 
 - `MainViewModel.Plant` 持有 `PlantEditorViewModel`。`LoadProjectAsync` 通过 `ProjectService.LoadPlantLayout(path)` 读取可选的
@@ -331,10 +384,15 @@ M1a 的 UI 切片在主窗口中提供整厂层级与设备库的编辑能力。
 
 ## 局限与后续步骤
 
-- **仅占位渲染**：工位主体是按占地 / 高度生成的通用盒体（加上净空垫）。真实程序化 / glTF 设备网格、子设备盒体、实例化、LOD 与
-  空间索引仍是 M1a 的待办项；`builtin:` 来源目前只解析到注册表元数据与颜色。单机程序化模型（CNC、分拣机、缠绕机、清洗机、
-  激光打标机、装箱机）在专属生成器或 glTF 资产就绪前仍为有文档占位。
-- **编辑范围**：桌面 UI 覆盖 添加 / 重命名 / 删除 / 选择、上述工位字段、设备库搜索 / 放置与 Scenario v1 导入 / 导出。尚未提供：
+- **仅占位渲染**：工位主体是按占地 / 高度生成的通用盒体（加上净空垫）。转换出的 CAD `model.glb` 尚未载入视口；真实程序化 / glTF
+  设备网格、子设备盒体、实例化、LOD 与空间索引仍待实现；`builtin:` 来源目前只解析到注册表元数据与颜色。单机程序化模型（CNC、分拣机、
+  缠绕机、清洗机、激光打标机、装箱机）在专属生成器或 glTF 资产就绪前仍为有文档占位。
+- **CAD 导入 / 对齐限制**：向导会记录转换（区域、产线、`CadSource`），对齐会添加工位，但 GLB 网格与 CAD 图层不会在 3D 中显示；
+  DWG 需先导出为 DXF；对齐只列出 DXF 块引用与 IFC / STEP 叶子构件（不含装配体或空间容器），对话框中位置 / 旋转为只读，忽略 DXF 引用缩放；
+  匹配基于词元 + 别名（无模糊编辑距离，因此单独写 `CNC` 仍为歧义）。详见 `docs/cad-import.zh-CN.md`。
+- **几何校验范围**：仅覆盖两两占地相交 / 净空与通道宽度（Scenario v1 通道只有 width / minWidth，没有几何）；不含高度 / 垂直净空或可达性校验，
+  几何 JSON 是编辑器侧报告而非 Scenario v1 文档。权威校验仍是 `virtual-path-sim` 对导出 Scenario JSON 执行的 `ScenarioValidator`。
+- **编辑范围**：桌面 UI 覆盖 添加 / 重命名 / 删除 / 选择、上述工位字段、设备库搜索 / 放置、CAD 导入 + 对齐与 Scenario v1 导入 / 导出。尚未提供：
   跨产线 / 区域的拖拽重排或改挂（模型中已有 `MoveStation` / `MoveLine` / `MoveZone` / `MoveEquipment`）、2D 占地 / 净空叠加显示、
   吸附放置、工艺 / 缓冲区编辑、设备库增删改与版本回退、自定义清单加载。
 - **Scenario 模板保持原样**：导入后增删或重排工位不会重写模板的 `products[].route` 与 `connections[]`，因此它们可能引用已不存在的

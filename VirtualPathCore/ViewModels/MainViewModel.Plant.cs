@@ -2,13 +2,18 @@ using System;
 using System.Collections.Generic;
 using System.IO;
 using System.Linq;
+using System.Text;
 using System.Threading.Tasks;
+using Avalonia.Controls;
 using Avalonia.Platform.Storage;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
+using VirtualPathCore.Models.Cad;
 using VirtualPathCore.Models.Plant;
 using VirtualPathCore.Models.Scenario;
 using VirtualPathCore.Services;
+using VirtualPathCore.Services.Cad;
+using VirtualPathCore.Views;
 
 namespace VirtualPathCore.ViewModels;
 
@@ -58,6 +63,8 @@ public partial class MainViewModel
             IsModified = true;
         RefreshPlantVisualization();
         NotifyPlantDerivedState();
+        OnPropertyChanged(nameof(HasCadImport));
+        AlignCadPlaceholdersCommand.NotifyCanExecuteChanged();
     }
 
     private void OnPlantSelectionChanged()
@@ -217,6 +224,130 @@ public partial class MainViewModel
         if (scenario == null) return false;
         ScenarioV1Json.Save(path, scenario);
         return true;
+    }
+
+    // ---------- CAD import wizard + placeholder alignment (M1b / M8) ----------
+
+    /// <summary>True when a CAD conversion was applied to the plant and the placeholder alignment can be re-opened.</summary>
+    public bool HasCadImport => Plant?.HasCadImport == true;
+
+    /// <summary>Create the import wizard view model with production defaults (real sidecar converter, workspace plant).</summary>
+    public CadImportViewModel CreateCadImportViewModel(string? inputPath = null, CadConversionService? service = null)
+        => new(Plant, service: service, initialInputPath: inputPath);
+
+    [RelayCommand]
+    private async Task ImportCad()
+    {
+        var topLevel = GetTopLevel();
+        if (topLevel == null) return;
+
+        var files = await topLevel.StorageProvider.OpenFilePickerAsync(new FilePickerOpenOptions
+        {
+            Title = L["DlgImportCad"],
+            FileTypeFilter = new[]
+            {
+                new FilePickerFileType(L["FtCadFiles"]) { Patterns = CadImportPlanner.FilePickerPatterns.ToArray() }
+            }
+        });
+        if (files.Count == 0) return;
+
+        await ShowCadImportAsync(files[0].Path.LocalPath);
+    }
+
+    /// <summary>
+    /// Open the CAD import wizard for <paramref name="inputPath"/>. On success the conversion is applied to
+    /// the plant (zone / line + <c>CadSource</c>); choosing "Open placeholder alignment" opens the M8 dialog.
+    /// </summary>
+    public async Task<bool> ShowCadImportAsync(string inputPath, CadConversionService? service = null)
+    {
+        CadImportViewModel vm = CreateCadImportViewModel(inputPath, service);
+        // The window code-behind closes itself and opens the alignment dialog when the wizard requests it.
+        var window = new CadImportWindow { DataContext = vm };
+        Window? owner = GetOwnerWindow();
+        if (owner != null) await window.ShowDialog(owner);
+        else window.Show();
+        return vm.State == CadImportState.Success;
+    }
+
+    /// <summary>Create the placeholder alignment view model for a conversion result (targets the imported CAD line).</summary>
+    public CadAlignmentViewModel CreateCadAlignmentViewModel(CadImportResult result, string? lineId = null)
+        => Plant.CreateCadAlignmentViewModel(result, lineId);
+
+    /// <summary>Open the M8 placeholder alignment dialog; returns true when matched placeholders were added as stations.</summary>
+    public async Task<bool> ShowCadAlignmentAsync(CadImportResult result, string? lineId = null)
+    {
+        CadAlignmentViewModel vm = CreateCadAlignmentViewModel(result, lineId);
+        if (!vm.HasRows)
+        {
+            await ShowMessageAsync(L["DlgAlignCad"], L["VmNoCadPlaceholders"], AppDialogKind.Info);
+            return false;
+        }
+
+        var window = new CadAlignmentWindow { DataContext = vm };
+        vm.Applied += _ =>
+        {
+            if (vm.ApplyResult?.Applied == true)
+                window.Close();
+        };
+        Window? owner = GetOwnerWindow();
+        if (owner != null) await window.ShowDialog(owner);
+        else window.Show();
+        return vm.ApplyResult?.Applied == true;
+    }
+
+    /// <summary>Re-open the placeholder alignment for the last CAD import (File / Plant panel "Align CAD Placeholders...").</summary>
+    [RelayCommand(CanExecute = nameof(CanAlignCadPlaceholders))]
+    private async Task AlignCadPlaceholders()
+    {
+        if (Plant.LastCadImport is not { } result) return;
+        await ShowCadAlignmentAsync(result, Plant.LastCadImportLineId);
+    }
+
+    private bool CanAlignCadPlaceholders() => Plant?.HasCadImport == true;
+
+    // ---------- geometry export (M8) ----------
+
+    /// <summary>Write the current plant's geometry JSON (station OBB/AABB, pairwise checks, violations) to <paramref name="path"/>.</summary>
+    public bool ExportGeometryToPath(string path)
+    {
+        if (Plant.Plant == null) return false;
+        string json = PlantGeometryService.ExportGeometryJson(Plant.Plant, Plant.Library, Plant.ScenarioTemplate?.Aisles);
+        string? directory = Path.GetDirectoryName(Path.GetFullPath(path));
+        if (!string.IsNullOrEmpty(directory)) Directory.CreateDirectory(directory);
+        File.WriteAllText(path, json, new UTF8Encoding(false));
+        return true;
+    }
+
+    [RelayCommand]
+    private async Task ExportGeometry()
+    {
+        var topLevel = GetTopLevel();
+        if (topLevel == null) return;
+
+        if (Plant.Plant == null)
+        {
+            await ShowMessageAsync(L["DlgExportGeometry"], L["VmNoPlantToExport"], AppDialogKind.Warning);
+            return;
+        }
+
+        var file = await topLevel.StorageProvider.SaveFilePickerAsync(new FilePickerSaveOptions
+        {
+            Title = L["DlgExportGeometry"],
+            SuggestedFileName = "plant-geometry.json",
+            DefaultExtension = "json",
+            FileTypeChoices = new[] { new FilePickerFileType(L["FtGeometryJson"]) { Patterns = new[] { "*.json" } } }
+        });
+        if (file == null) return;
+
+        try
+        {
+            if (ExportGeometryToPath(file.Path.LocalPath))
+                CameraInfo = string.Format(L["VmGeometryExported"], Path.GetFileName(file.Path.LocalPath));
+        }
+        catch (Exception ex)
+        {
+            await ShowErrorAsync(L["ErrExportGeometryFailed"], ex.Message);
+        }
     }
 
     private async Task ShowMessageAsync(string title, string message, AppDialogKind kind)

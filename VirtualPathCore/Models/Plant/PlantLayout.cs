@@ -33,6 +33,13 @@ public sealed class PlantLayout
 
     public List<PlantZone> Zones { get; set; } = new();
 
+    /// <summary>
+    /// Optional CAD provenance of the last import applied to this plant (source file, format, cache paths,
+    /// statistics). Null for hand-built plants and older project files; omitted from JSON when absent.
+    /// </summary>
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public PlantCadSource? CadSource { get; set; }
+
     public static PlantLayout Create(string name = "Plant", string? id = null) => new()
     {
         Id = string.IsNullOrWhiteSpace(id) ? DefaultId : id!,
@@ -365,6 +372,7 @@ public sealed class PlantLayout
             Id = Id,
             Name = Name,
             Description = Description,
+            CadSource = CadSource?.Clone(),
             Zones = new List<PlantZone>()
         };
         if (Zones != null)

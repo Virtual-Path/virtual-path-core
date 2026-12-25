@@ -230,9 +230,9 @@ flowchart TB
 | MVVM | CommunityToolkit.Mvvm 8.4 源生成器 |
 | 图像 | StbImageSharp、自研 PNG16 编码器与 JPEG 编码 |
 | 模型 I/O | glTF 2.0 / GLB、STL（二进制 + ASCII，毫米）、OBJ / MTL（毫米）导入；glTF、二进制 STL、OBJ + MTL 导出；`.vpproj` JSON 项目格式 |
-| CAD 导入 | 可选 Python sidecar（`tools/cad-convert`）：DXF、STEP、IFC → GLB（毫米、Y-up）+ `metadata.json`；Core 服务提供进度、取消、超时与 SHA-256 结果缓存（暂无界面） |
+| CAD 导入 | 可选 Python sidecar（`tools/cad-convert`）：DXF、STEP、IFC → GLB（毫米、Y-up）+ `metadata.json`；Core 服务提供进度、取消、超时与 SHA-256 结果缓存；桌面端提供导入向导、占位符对齐与几何导出（M1b / M8） |
 | 节点图 | 自研场景图求值器与视觉脚本运行时；自绘 Avalonia 画布（`NodeGraphControl`），不依赖第三方节点编辑器库 |
-| 测试 | xUnit —— 几何、项目往返、拾取、动画、场景生成、CAD 单位 / 放置 / 阵列 / 参数化基础体 / STL 与 OBJ 编解码 / 测量捕捉、剖切平面裁剪数学、干涉检查、尺寸标注几何、镜头数学、零件库与 BOM 导出、节点图求值、几何节点、预设与视觉脚本运行时、阴影贴图包围盒与光源拟合、材质细节 / 灯光持久化、程序化合批、着色器契约、画质预设 / 渲染比例解析、整厂层级 / 设备模型库 / Scenario v1 互通 / 整厂浏览器、设备库浏览器与工位检查器 UI / 占位整厂场景生成与 `.vpproj` 文档接线 / CAD 导入管线 / sidecar 运行器 / 元数据校验 / 缓存（419 项测试） |
+| 测试 | xUnit —— 几何、项目往返、拾取、动画、场景生成、CAD 单位 / 放置 / 阵列 / 参数化基础体 / STL 与 OBJ 编解码 / 测量捕捉、剖切平面裁剪数学、干涉检查、尺寸标注几何、镜头数学、零件库与 BOM 导出、节点图求值、几何节点、预设与视觉脚本运行时、阴影贴图包围盒与光源拟合、材质细节 / 灯光持久化、程序化合批、着色器契约、画质预设 / 渲染比例解析、整厂层级 / 设备模型库 / Scenario v1 互通 / 整厂浏览器、设备库浏览器与工位检查器 UI / 占位整厂场景生成与 `.vpproj` 文档接线 / CAD 导入管线 / sidecar 运行器 / 元数据校验 / 缓存 / CAD 导入向导、规划器与错误卡片 / 占位符匹配与对齐 / 整厂几何服务与几何导出（511 项测试） |
 
 ---
 
@@ -367,7 +367,7 @@ virtual-path-core/
 │   └── cad-convert/                   # Python CAD sidecar（DXF / STEP / IFC → GLB + metadata.json；本地 .venv 不入库）
 ├── VirtualPathCore.Desktop/           # 桌面宿主可执行项目（Avalonia）
 ├── VirtualPathCore.CameraBridge/      # 无头 MJPEG 服务 + 批量数据集导出
-├── VirtualPathCore.Tests/             # xUnit 回归测试（419 项）
+├── VirtualPathCore.Tests/             # xUnit 回归测试（511 项）
 └── VirtualPathCore.sln
 ```
 
@@ -430,7 +430,7 @@ Virtual Path 徽记由家族共用的地形三角体拉伸而成：等高线场�
 
 1. Fork 仓库并创建功能分支。
 2. 遵循现有的 MVVM、服务与 XAML 样式约定；新增界面文案需同时写入中英文语言字典。
-3. 使用 `dotnet build VirtualPathCore.sln` 与 `dotnet test VirtualPathCore.sln` 验证（419 项测试）。
+3. 使用 `dotnet build VirtualPathCore.sln` 与 `dotnet test VirtualPathCore.sln` 验证（511 项测试）。
 4. 按 PR 模板提交 Pull Request，UI 改动请附改动前后截图。
 
 参与即表示同意遵守我们的[行为准则](CODE_OF_CONDUCT.md)。如发现安全问题，请按 [SECURITY.md](SECURITY.md) 私下报告，不要公开提交 Issue。
@@ -446,8 +446,8 @@ Virtual Path 徽记由家族共用的地形三角体拉伸而成：等高线场�
 | [docs/first-scene.md](docs/first-scene.md) | 首个场景快速上手教程：生成、编辑、动画、虚拟相机与数据导出 |
 | [docs/camerabridge-api.md](docs/camerabridge-api.md) | CameraBridge API 参考：命令行参数、HTTP 端点、相机内参与数据集格式 |
 | [docs/accessibility.md](docs/accessibility.md) | 键盘操作、屏幕阅读器名称、对比度审计与已知限制 |
-| [docs/plant-and-equipment.zh-CN.md](docs/plant-and-equipment.zh-CN.md) | 整厂层级、设备模型库清单格式、校验 / 内容哈希、Scenario v1 互通，以及桌面端整厂浏览器 / 设备库浏览器 / 工位检查器 UI（[English](docs/plant-and-equipment.md) · 简体中文） |
-| [docs/cad-import.zh-CN.md](docs/cad-import.zh-CN.md) | CAD 导入管线：sidecar CLI 契约、DXF / STEP / IFC 转换、Core 服务、缓存与限制（[English](docs/cad-import.md) · 简体中文） |
+| [docs/plant-and-equipment.zh-CN.md](docs/plant-and-equipment.zh-CN.md) | 整厂层级、设备模型库清单格式、校验 / 内容哈希、Scenario v1 互通，以及桌面端整厂浏览器 / 设备库浏览器 / 工位检查器 / CAD 导入向导 / 占位符对齐 UI 与整厂几何服务、几何导出（[English](docs/plant-and-equipment.md) · 简体中文） |
+| [docs/cad-import.zh-CN.md](docs/cad-import.zh-CN.md) | CAD 导入管线：sidecar CLI 契约、DXF / STEP / IFC 转换、Core 服务、导入向导、占位符对齐、缓存与限制（[English](docs/cad-import.md) · 简体中文） |
 | [docs/brand/](docs/brand/README.md) | Logo、字标、图标与品牌指南 |
 
 ---

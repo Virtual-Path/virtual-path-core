@@ -15,6 +15,8 @@
             <Separator/>
             <MenuItem Header="{DynamicResource MenuImportModel}" Command="{Binding ImportModelCommand}"/>
             <MenuItem Header="{DynamicResource MenuImportScenario}" Command="{Binding ImportScenarioCommand}"/>
+            <MenuItem Header="{DynamicResource MenuImportCad}" Command="{Binding ImportCadCommand}"/>
+            <MenuItem Header="{DynamicResource MenuAlignCad}" Command="{Binding AlignCadPlaceholdersCommand}"/>
             <MenuItem Header="{DynamicResource MenuExport}">
                 <MenuItem Header="{DynamicResource MenuExportModel}" Command="{Binding ExportModelCommand}"/>
                 <MenuItem Header="{DynamicResource MenuExportStl}" Command="{Binding ExportStlCommand}"/>
@@ -22,6 +24,7 @@
                 <MenuItem Header="{DynamicResource MenuExportBom}" Command="{Binding ExportBomCommand}"/>
                 <Separator/>
                 <MenuItem Header="{DynamicResource MenuExportScenario}" Command="{Binding ExportScenarioCommand}"/>
+                <MenuItem Header="{DynamicResource MenuExportGeometry}" Command="{Binding ExportGeometryCommand}"/>
                 <Separator/>
                 <MenuItem Header="{DynamicResource MenuExportDepth}" Command="{Binding ExportDepthMapCommand}"/>
                 <MenuItem Header="{DynamicResource MenuExportIntrinsics}" Command="{Binding ExportCameraIntrinsicsCommand}"/>

@@ -1,19 +1,24 @@
 # CAD Import Pipeline (DXF / STEP / IFC → glTF + metadata)
 
-First slice of milestone **M1b** (non-UI): a standalone Python sidecar converts CAD files into
-`model.glb` (Y-up, millimetres, right-handed) plus `metadata.json`, and `VirtualPathCore` wraps it
-with a cache, progress reporting, timeout/cancellation and actionable errors. No UI is included;
-later editor panels and M8 placeholder alignment consume `CadImportResult`.
+Milestone **M1b**: a standalone Python sidecar converts CAD files into `model.glb` (Y-up, millimetres,
+right-handed) plus `metadata.json`; `VirtualPathCore` wraps it with a cache, progress reporting,
+timeout/cancellation and actionable errors; and the desktop editor adds the **CAD import wizard** and
+the **M8 placeholder ↔ equipment alignment** dialog on top of the same `CadImportResult`. The converted
+GLB mesh itself is not rendered in the viewport yet (see [Limits and next steps](#limits-and-next-steps)).
 
 | Area | Code |
 | --- | --- |
-| Core models | `VirtualPathCore/Models/Cad/` (`CadMetadata`, `CadNode`, `CadVec3`, `CadBlockPlaceholder`, `CadImportResult`, `CadConversionProgress`) |
+| Core models | `VirtualPathCore/Models/Cad/` (`CadMetadata`, `CadNode`, `CadVec3`, `CadBlockPlaceholder`, `CadImportResult`, `CadConversionProgress`, `CadImportModels`, `CadAlignment`) |
 | Sidecar runner | `VirtualPathCore/Services/Cad/CadSidecarRunner.cs`, `CadSidecarLocator.cs`, `CadSidecarProcess.cs`, `CadSidecarOptions.cs` |
 | Import service + cache | `VirtualPathCore/Services/Cad/CadConversionService.cs` |
 | Metadata reader / validator | `VirtualPathCore/Services/Cad/CadMetadataJson.cs` |
 | Exceptions | `VirtualPathCore/Services/Cad/CadExceptions.cs` |
+| Import planner (UI-free) | `VirtualPathCore/Services/Cad/CadImportPlanner.cs` |
+| Placeholder matcher + alignment applier (UI-free) | `VirtualPathCore/Services/Cad/CadPlacementMatcher.cs`, `CadPlacementAlignment.cs` |
+| Wizard / alignment view models | `VirtualPathCore/ViewModels/CadImportViewModel.cs`, `CadAlignmentViewModel.cs` |
+| Dialogs | `VirtualPathCore/Views/CadImportWindow.axaml(.cs)`, `CadAlignmentWindow.axaml(.cs)`; menu entries in `Views/Components/AppMenu.axaml`, re-run button in `Views/MainWindow.axaml` |
 | Python sidecar | `tools/cad-convert/` (`cad_convert/`, `tests/`, requirements files, README) |
-| Tests | `VirtualPathCore.Tests/CadSidecarTests.cs`, `CadConversionServiceTests.cs`, `tools/cad-convert/tests/` |
+| Tests | `VirtualPathCore.Tests/CadSidecarTests.cs`, `CadConversionServiceTests.cs`, `CadImportWizardTests.cs`, `CadPlacementMatcherTests.cs`, `CadPlacementIntegrationTests.cs`, `tools/cad-convert/tests/` |
 
 ## Architecture
 
@@ -206,6 +211,107 @@ foreach (CadNode node in result.EnumerateNodes()) { /* ... */ }
   in `dxf|step|ifc`, `glb.path` relative and inside the output directory, unique non-empty node ids,
   placeholder nodes carry an insert payload, bounding boxes finite with `min ≤ max`.
 
+## Desktop UI: CAD import wizard (M1b)
+
+| Entry point | Where |
+| --- | --- |
+| Import CAD File... | **File → Import CAD File...** (also `MainViewModel.ImportCadCommand`, `ShowCadImportAsync(path)`) |
+| Align CAD Placeholders... | **File → Align CAD Placeholders...** and the **Plant** sidebar tab button above the plant tree |
+| Export Geometry JSON... | **File → Export → Export Geometry JSON...** (see `docs/plant-and-equipment.md`) |
+
+The logic is UI-free: `CadImportViewModel` (`ViewModels/CadImportViewModel.cs`) is a small state machine
+(`Idle → Converting → Success | Error | Cancelled`) that takes an injected converter delegate (the
+production default calls `CadConversionService.ConvertAsync`); `CadImportWindow` only binds to it.
+
+1. **Pick a file**: the picker filters `*.dxf;*.dwg;*.step;*.stp;*.ifc`. The wizard shows the path, the
+   detected format badge (`DXF`, `STEP`, `IFC`, or `DWG (not supported — export as DXF first)`) and
+   pre-fills the import name from the file stem.
+2. **Options**: requested format (`auto` / `dxf` / `step` / `ifc`), deflection in millimetres (default
+   `1.0`, valid `0 < d ≤ 1000`), target (**New zone** or an existing zone — the selected line's zone is
+   preselected when a line / station / zone is selected in the plant tree) and an optional name.
+   **New zone** creates the zone named after the import name plus a line `CAD Import`; an existing zone
+   receives a new line named after the import name. If no plant exists yet, the plant is created too.
+3. **Convert**: `CadImportViewModel.StartCommand` validates the request via
+   `CadImportPlanner.TryBuildPlan`, then runs the converter with a progress sink (`CadProgressRelay`
+   stays on the UI thread when a `SynchronizationContext` exists). The dialog shows a progress bar, the
+   percentage, localized stage text (`Detect`, `Parse`, `Convert`, `Export`, `Done`, `Cache`) and the
+   sidecar message. **Cancel conversion** cancels the token; the service kills the process tree and
+   removes staging output, the wizard enters `Cancelled` and nothing is imported.
+4. **Error card**: failures are mapped by `CadImportPlanner.DescribeError` to a stable code, localized
+   title, technical message and a remediation hint:
+   - `sidecar_not_found` → install `tools/cad-convert` + `.venv` or set `VP_CAD_CONVERT` / `VP_CAD_SIDECAR_DIR` (`docs/cad-import.md`);
+   - `unsupported_format` (DWG or anything else the sidecar rejects) → export as DXF (AutoCAD Save As, ODA File Converter, LibreDWG `dwg2dxf`);
+   - `dependency_missing` → install `requirements-step.txt` / `requirements-ifc.txt` in the sidecar venv;
+   - `sidecar_timeout` → converter was killed and partial output discarded; simplify the drawing or raise `CadSidecarOptions.Timeout`;
+   - `invalid_output` → missing / invalid `model.glb` or `metadata.json`;
+   - `input_missing`, `invalid_arguments`, `io_error`, `conversion_failed`.
+   DWG files and invalid deflection values are rejected before the sidecar starts (validation card).
+5. **Success summary**: format, deflection, node / layer / triangle / vertex counts, placeholder count,
+   bounding-box size, output file name (and `(from cache)`), warning count and the warning lines. The
+   conversion is already applied to the plant as **one undoable step**: the zone / line is created,
+   `PlantLayout.CadSource` (`Models/Plant/PlantCadSource.cs`) records the input path, file name, format,
+   deflection, SHA-256, GLB / metadata cache paths, counts and timestamp, and the new line is selected.
+   The dialog then offers **Open placeholder alignment...** (continues with §M8 below) or **Finish**.
+   After finishing, **Align CAD Placeholders...** re-opens the alignment step for the last import.
+
+## M8: placeholder ↔ equipment alignment
+
+`CadPlacementCandidates.FromImportResult` extracts the placeholders to align:
+
+- **DXF**: every `blockPlaceholders` entry (block name, layer, handle, insertion position in mm Y-up,
+  `rotationDeg`, scale, ATTRIB dictionary); when the flat list is absent, placeholder nodes with an
+  `insert` payload are used.
+- **IFC / STEP**: every `component` node with a finite bounding box (name, class name, position = centre
+  of the bbox in X/Z at the bbox base Y, rotation 0).
+
+### Matcher (`CadPlacementMatcher`, pure, deterministic)
+
+- **Tokenization**: lowercase, split on non-alphanumeric separators and on ASCII letter / digit / CJK
+  boundaries (`CNC_VMC850` → `cnc`, `vmc`, `850`; `VMC-850` → `vmc`, `850`; `加工中心` stays one token).
+- **Bilingual alias expansion**: common plant terms expand into concept tokens, e.g.
+  `加工中心` → machining / center / cnc / vmc, `CONVEYOR` → belt conveyor (unless a `ROLLER` / `滚筒`
+  token is present), `输送带` → conveyor + belt, `滚筒线` → conveyor + roller, `激光打标` → marker + laser, …
+  (full table in `CadPlacementMatcher.Aliases`).
+- **Query tokens**: block / component name tokens (weight 1.0), plus class name and attributes whose key
+  contains `type`, `model`, `class`, `category`, `kind`, `equip` (weight 0.5). Tag-like attributes
+  (`EQ_TAG`, `HANDLE_REF`, …) are ignored. Generic words (`eq`, `equipment`, `block`, `insert`, `ifc`,
+  `component`, …) and single letters are stop words.
+- **Model profile**: query token weight in a model is the best match across id tokens (1.0), tags (0.9),
+  display name (0.8) and category (0.5). `score = Σ(queryWeight × modelWeight) / Σ(queryWeight)` in
+  `[0, 1]`; alias-expanded tokens carry 0.85 × the seed token weight.
+- **Decision**: matched when the top score is `≥ 0.5` and leads the runner-up by `≥ 0.15`; ties are
+  broken by library order for reporting. Otherwise the result is unmatched with `reason` =
+  `ambiguous` (close top two, e.g. bare `CNC`), `below_threshold`, `no_tokens` or `empty_library`.
+  Threshold and margin are parameters of `CadPlacementMatcher.Match`.
+
+Sample set (10 typical names, asserted in `CadPlacementMatcherTests`): `CNC_VMC850`, `VMC-850`,
+`加工中心` → `eq.cnc.vmc850@1.2.0`; `CONVEYOR`, `BELT` → `eq.conveyor.belt@1.0.0`; `PALLETIZER` →
+`eq.robot.palletizer@1.2.0`; `WRAPPER` → `eq.wrapper.stretch@1.0.0`; `LATHE` → `eq.cnc.lathe@2.1.0`;
+`WASHER` → `eq.washer.ultrasonic@1.0.0`; `MARKER` → `eq.marker.laser@1.0.0` → **10 / 10 (100 %)**,
+above the ≥ 80 % acceptance target. `LASER`, `SORTER`, `PACKER`, `VISION`, `ROBOT_PALLETIZER`,
+`STRETCH_WRAPPER`, `ROLLER_CONVEYOR`, `CNC_LATHE` and attribute hints are covered as well.
+
+### Alignment dialog
+
+`CadAlignmentViewModel` lists one row per placeholder: source name, kind badge (DXF block / IFC
+component / STEP component), layer / class / up to two attributes, position (`X … · Y … · Z … mm`),
+rotation, auto-match status (`Auto-matched`, `Manual`, `Unmatched (<reason>)`), confidence percentage
+and an editable model combo box (`Unmatched` + every library model). Counts (`N placeholder(s) · matched ·
+unmatched`, `Auto-match: x of y (z%)`) update live.
+
+**Apply to Plant** creates a `PlantStation` for every matched row inside the line created by the wizard
+(or the current selection's line when no import line exists): `ModelId` is the library id, the transform
+takes the CAD position (mm) and `rotY` from `rotationDeg`, footprint / clearance come from the equipment
+model definition (`PlantStationPlacement.DefaultFootprint`), and names are made unique within the line.
+Unmatched / unknown-model / non-finite rows are skipped and reported (`CadAlignmentApplyResult.Skipped`
+with `unmatched`, `unknown_model`, `invalid_position`); the first added station is selected. Applying is
+a single undoable step; the import itself is another. Aligned stations are therefore validated by the
+same OBB / clearance rules as the simulator (`docs/plant-and-equipment.md`, `PlantGeometryService`).
+
+Limits of the alignment slice: positions and rotations are shown read-only in the dialog (CAD transform is
+used verbatim; edit them afterwards in the station inspector), scale from the DXF insert is ignored, and
+IFC spatial containers / STEP assemblies are not listed — only leaf `component` nodes.
+
 ## Caching
 
 - Key: **input SHA-256** + requested format (`auto` / `dxf` / `step` / `ifc`) + deflection, layout
@@ -221,22 +327,35 @@ foreach (CadNode node in result.EnumerateNodes()) { /* ... */ }
 ## Tests
 
 ```powershell
-# C# (no Python required: fake process factory + scripted fake Python script; real sidecar test
-# returns early when the venv or ezdxf is unavailable)
-dotnet test VirtualPathCore.sln
+# C# (no Python required: fake process factory + scripted fake Python script; wizard / matcher / geometry
+# tests are UI-free; real-sidecar + DXF→alignment integration tests return early when the venv or ezdxf
+# is unavailable)
+dotnet test VirtualPathCore.sln          # 511 tests currently
 
 # Python sidecar (skips STEP/IFC tests cleanly when cadquery-ocp / ifcopenshell are not installed)
-tools\cad-convert\.venv\Scripts\python.exe -m pytest tools\cad-convert\tests -q
+tools\cad-convert\.venv\Scripts\python.exe -m pytest tools\cad-convert\tests -q   # 24 passed
 ```
 
-## Limits and next steps (M8)
+New Core test files: `CadImportWizardTests.cs` (planner, request validation, error mapping, wizard state
+machine: idle → converting → success / error / cancel, plant apply + undo / redo), `CadPlacementMatcherTests.cs`
+(matcher sample set, aliases, ambiguity, attributes, candidates, alignment view model, apply / override /
+undo, `CadSource` round-trip), `PlantGeometryServiceTests.cs` (OBB / SAT / clearance / aisles / export) and
+`CadPlacementIntegrationTests.cs` (tiny DXF with block INSERTs generated with `ezdxf` → real sidecar →
+wizard → matcher → stations).
 
-- **Native DWG** is not implemented (DXF only); a future slice can add ODA/LibreDWG or a native
-  reader behind the same CLI contract.
-- **Full M1b UI** (format picker, import dialog, layer tree, mapping hints) is not part of this slice.
-- **M8 placeholder alignment**: `blockPlaceholders` (and placeholder nodes with `insert`) provide
-  block name, glTF-frame position/rotation/scale and ATTRIB tags to match DXF blocks / IFC
-  elements to equipment library models and replace the placeholder with the real equipment model.
+## Limits and next steps
+
+- **GLB not rendered in the viewport**: the import wizard records the conversion and creates the zone /
+  line, and placeholder alignment adds stations (visualised as placeholder boxes via `PlantSceneBuilder`);
+  the converted `model.glb` (CAD layers, ribbons, real equipment meshes) is still not loaded into the 3D
+  scene. A later slice can add a mesh importer / layer tree on top of `CadImportResult.GlbPath`.
+- **Native DWG** is not implemented (DXF only); the wizard rejects `.dwg` up front with an export-as-DXF
+  hint (AutoCAD Save As, ODA File Converter, LibreDWG `dwg2dxf`). A future slice can add ODA / LibreDWG or
+  a native reader behind the same CLI contract.
+- **Alignment is suggestions + manual combo boxes**: matching is token based with a bilingual alias table
+  (no fuzzy edit distance); `CNC` alone is reported ambiguous and unknown block names stay unmatched.
+  There is no layer tree / mapping editor, no per-row position editing and no automatic re-alignment when
+  the library changes. Scale from DXF inserts is not applied.
 - **Large IFC** (>100 MB) currently tessellates sequentially in Python; parallel iteration or a
   geometry pre-filter is the main optimisation if conversion approaches the 3-minute budget.
 - **Multiple materials per product** are collapsed to the dominant one; per-face material groups

@@ -1,9 +1,11 @@
 # Plant Hierarchy, Equipment Library & Scenario v1 Interop
 
-Milestone **M1a** foundation and its first desktop UI slice: whole-plant hierarchy, equipment model library,
-read/write interop with the `virtual-path-sim` **Scenario v1** contract, and the editor panels that make the plant
+Milestone **M1a** foundation and **M8** geometry/alignment slice: whole-plant hierarchy, equipment model library,
+read/write interop with the `virtual-path-sim` **Scenario v1** contract, the editor panels that make the plant
 hierarchy and equipment library usable in the app (plant explorer, library browser, station inspector, Scenario
-import/export and a placeholder 3D visualisation). The data layer is plain .NET code in `VirtualPathCore` with no UI
+import/export and a placeholder 3D visualisation), the **CAD import wizard + placeholder alignment** UI (M1b / M8)
+and the in-process **geometry service** (OBB overlap, clearance, aisle checks, bbox queries and JSON export) that
+mirrors the simulator's layout rules. The data layer is plain .NET code in `VirtualPathCore` with no UI
 dependencies; the editor logic lives in UI-free view models that are covered by unit tests.
 
 | Area | Code |
@@ -11,10 +13,13 @@ dependencies; the editor logic lives in UI-free view models that are covered by 
 | Plant hierarchy | `VirtualPathCore/Models/Plant/` (`PlantLayout`, `PlantZone`, `PlantLine`, `PlantStation`, `PlantEquipment`, `StationTransform`, `StationFootprint`, `StationProcess`, `ProcessTimeDistribution`, `StationBuffer`) |
 | Plant validation / ids | `PlantLayoutValidator`, `PlantIdGenerator`, `PlantIds`, `PlantValidationException` |
 | Plant JSON | `PlantLayoutJson` (standalone), `ProjectData.PlantLayout` + `ProjectService.LoadPlantLayout` (`.vpproj` section) |
+| CAD provenance | `VirtualPathCore/Models/Plant/PlantCadSource.cs` (`PlantLayout.CadSource` → `cadSource` / `CadSource` in JSON) |
+| Geometry service | `VirtualPathCore/Models/Plant/PlantGeometry.cs`, `VirtualPathCore/Services/PlantGeometryService.cs` |
 | Equipment library | `VirtualPathCore/Models/Equipment/` + `EquipmentLibrary`, `BuiltinEquipmentSources` |
 | Starter manifest | `VirtualPathCore/Resources/Equipment/equipment-library.json` |
 | Scenario v1 | `VirtualPathCore/Models/Scenario/ScenarioV1.cs`, `ScenarioV1Json`, `ScenarioV1Mapper` |
 | Plant editor workspace | `VirtualPathCore/ViewModels/PlantEditorViewModel.cs`, `PlantTreeNode`, `LibraryModelItem`, `StationInspectorViewModel`, `MainViewModel.Plant.cs`, `PlantStationPlacement`, `PlantChangeCommand` |
+| CAD import wizard + alignment | `Models/Cad/CadImportModels.cs`, `Models/Cad/CadAlignment.cs`, `Services/Cad/CadImportPlanner.cs`, `Services/Cad/CadPlacementMatcher.cs`, `Services/Cad/CadPlacementAlignment.cs`, `ViewModels/CadImportViewModel.cs`, `ViewModels/CadAlignmentViewModel.cs`, `Views/CadImportWindow.axaml(.cs)`, `Views/CadAlignmentWindow.axaml(.cs)` |
 | Placeholder 3D visualisation | `VirtualPathCore/Services/PlantSceneBuilder.cs` |
 | Desktop UI | `VirtualPathCore/Views/MainWindow.axaml` (sidebar **Plant** tab, station inspector), `Views/Components/AppMenu.axaml`, `Resources/Localization/Strings.*.axaml` |
 
@@ -270,6 +275,9 @@ shared `UndoRedoManager` (Ctrl+Z / Ctrl+Y, toolbar and Edit menu).
 | Open the Plant tab from the menu | **Window → Plant Layout & Equipment** |
 | Import Scenario v1 | **File → Import Scenario JSON...** |
 | Export Scenario v1 | **File → Export → Export Scenario JSON...** |
+| Import CAD file (wizard) | **File → Import CAD File...** (`CadImportWindow`) |
+| Align CAD placeholders | **File → Align CAD Placeholders...**, or the **Align CAD placeholders...** button above the plant tree in the **Plant** tab (`AlignCadPlaceholdersCommand`, enabled after a CAD import) |
+| Export plant geometry JSON | **File → Export → Export Geometry JSON...** |
 | Station inspector | Right inspector panel, shown automatically while a station is selected in the plant tree |
 
 No new single-key shortcuts are introduced; the existing **Ctrl+Z / Ctrl+Y** undo/redo, **Esc** (clears the station
@@ -334,6 +342,65 @@ Invalid input is not applied: the field reverts to the stored value and a locali
   After a new project, a project load, or when no scenario was imported, the template is empty and a minimal
   scenario is synthesised (one product routing through every station, one 8 h shift, default simulation).
 
+### CAD import wizard and placeholder alignment (M1b / M8)
+
+- **File → Import CAD File...** opens the wizard (`CadImportWindow` bound to `CadImportViewModel`): file picker
+  (`.dxf / .dwg / .step / .stp / .ifc`) → options (format, deflection, target **New zone** or an existing zone,
+  name) → conversion with progress and Cancel → summary or structured error card. The full flow, error codes and
+  matcher rules are documented in `docs/cad-import.md`. All wizard logic lives in `CadImportViewModel` (UI-free,
+  converter injected) and `CadImportPlanner` (format detection, validation, target options, summaries, error mapping).
+- Applying the import (`PlantEditorViewModel.ApplyCadImport`) is one undoable step: creates the plant when missing,
+  creates a new zone or appends a new line to the chosen zone (default target: the selected line's / zone's zone,
+  otherwise **New zone**), records `PlantLayout.CadSource` and selects the new line. No station is created yet.
+- **Open placeholder alignment...** after success, or **Align CAD Placeholders...** later (re-runs on
+  `PlantEditorViewModel.LastCadImport` / `LastCadImportLineId`), opens `CadAlignmentWindow` bound to
+  `CadAlignmentViewModel`: one row per DXF block INSERT or IFC / STEP component with its auto-match, confidence,
+  CAD position / rotation (read-only) and a combo box (`Unmatched` + every library model). Counts and auto-match
+  rate update live when a row is overridden.
+- **Apply to Plant** (`PlantEditorViewModel.ApplyCadAlignment` + `CadAlignmentApplier.BuildStations`) appends a
+  `PlantStation` per matched row to the target line as one undoable step: `ModelId` from the library,
+  `Transform.Pos` = CAD position in mm, `RotY` = CAD `rotationDeg`, footprint / clearance from
+  `PlantStationPlacement.DefaultFootprint(model)`, names made unique within the line. Unmatched, unknown-model and
+  non-finite rows are skipped and reported (`unmatched`, `unknown_model`, `invalid_position`); at least one matched
+  row is required. The first added station is selected.
+- Matching (`CadPlacementMatcher`) is deterministic: tokenize the name (plus class name and type-like attributes),
+  expand bilingual aliases (`加工中心`, `CONVEYOR`/`BELT`, `ROLLER`, …), then score weighted coverage of id tokens
+  (1.0), tags (0.9), name (0.8) and category (0.5). Accept the top candidate when its score is ≥ 0.5 and it leads
+  the runner-up by ≥ 0.15; otherwise return unmatched with reason `ambiguous`, `below_threshold`, `no_tokens` or
+  `empty_library`. The 10-name acceptance sample (`CNC_VMC850`, `VMC-850`, `加工中心`, `CONVEYOR`, `BELT`,
+  `PALLETIZER`, `WRAPPER`, `LATHE`, `WASHER`, `MARKER`) matches 10 / 10 (≥ 80 % target).
+- `PlantCadSource` stores the input path, file name, format, deflection, SHA-256, GLB / metadata cache paths,
+  triangle / vertex / node / layer / placeholder / warning counts and import timestamp. It is optional (omitted from
+  JSON when absent), cloned with the plant and carried through undo / redo snapshots.
+
+### Geometry service and export (M8)
+
+`PlantGeometryService` (`Services/PlantGeometryService.cs`, pure static) mirrors the `virtual-path-sim`
+`ScenarioValidator` layout rules in-process, so the editor and the simulator agree on every result:
+
+| API | Result |
+| --- | --- |
+| `FootprintOf(station)` → `OrientedFootprint` | rotated rectangle in X/Z from `footprint.size`, `transform.pos` X/Z and `rotY` (same axes as the sim: `axisX = (cos, sin)`, `axisZ = (-sin, cos)`); `Corners()` returns the 4 corners, `Aabb()` the axis-aligned bounds |
+| `Overlaps(a, b)` | SAT overlap with tolerance `1e-9`; rectangles that only touch are **not** overlapping |
+| `Distance(a, b)` / `EdgeGap(a, b)` | exact minimum point-to-segment distance between the edges in mm; 0 when the rectangles overlap or touch |
+| `EvaluatePair(a, b)` / `EvaluatePairs(plant)` | `Overlaps`, `EdgeGapMm`, `RequiredClearanceMm = max(clearanceA, clearanceB)`, `ClearanceSatisfied` |
+| `CheckLayout(plant, aisles)` / `QueryOverlaps(plant, aisles)` | sim-compatible violations: `LAYOUT_FOOTPRINT_OVERLAP` first, then `LAYOUT_CLEARANCE_VIOLATION` when `gap + 1e-9 < max(clearanceA, clearanceB)`, then `AISLE_WIDTH_BELOW_MIN` when `width + 1e-9 < minWidth`; entity ids are sorted ordinally; `Message`, `FixHint`, `GapMm`, `RequiredMm` are filled |
+| `QueryBbox(plant, stationId, library?)` | 3D AABB (`Min`, `Max`, `Size`, mm) of one station: rotated footprint AABB in X/Z plus `[pos.Y, pos.Y + height]` (model height, or 1800 mm fallback); `null` when the station is unknown |
+| `BuildStations(plant, library?)` / `ExportGeometry(plant, library?, aisles?)` | per-station OBB corners, footprint AABB, 3D AABB, height and clearance; every station pair; aisle checks; all violations |
+| `ExportGeometryJson(...)` / `ParseGeometryJson(json)` | indented camelCase JSON (`schemaVersion`, `units`, `upAxis`, `stations[]` with `corners`, `footprintAabb`, `aabbMin`, `aabbMax`, `pairs[]`, `aisles[]`, `violations[]`) |
+
+- **File → Export → Export Geometry JSON...** (`MainViewModel.ExportGeometryCommand`; headless equivalent
+  `MainViewModel.ExportGeometryToPath(path)`) writes `PlantGeometryService.ExportGeometryJson(plant, library,
+  ScenarioTemplate?.Aisles)` to a chosen `*.json` file and reports the file name in `CameraInfo`. Without a plant a
+  warning is shown and nothing is written.
+- `ScenarioV1Mapper.ToScenario` exports each station's `transform.pos`, `rotY`, `scale` (omitted at 1),
+  `footprint.size` and `clearance` (omitted at 0); tests assert the exported values and that mapping a Scenario v1
+  document back to a plant produces the identical geometry export (positions, corners, clearance).
+- Clearance semantics: `gap >= max(clearanceA, clearanceB)` — the larger of the two required clearances, not the
+  sum (the automatic "add as station" placement spaces stations more generously, which always satisfies the rule).
+- Footprint geometry ignores `transform.scale` (sim parity); `scale` only contributes to the placeholder 3D
+  visualisation (`PlantSceneBuilder`).
+
 ### Document wiring (`.vpproj`)
 
 - `MainViewModel.Plant` holds the `PlantEditorViewModel`. `LoadProjectAsync` reads the optional plant section with
@@ -365,15 +432,24 @@ Invalid input is not applied: the field reverts to the stored value and a locali
 ## Limitations and next steps
 
 - **Placeholder rendering only**: station bodies are generic boxes sized from footprint / height (with clearance
-  pads). Real procedural / glTF equipment meshes, child equipment boxes, instancing, LOD and the spatial index are
-  still open M1a items; `builtin:` sources resolve to registry metadata and colours only. Single-equipment
-  procedural models (CNC machines, delta sorter, stretch wrapper, washer, laser marker, case packer) remain
-  documented placeholders until dedicated generators or glTF assets land.
+  pads). The converted CAD `model.glb` is not loaded into the viewport, real procedural / glTF equipment meshes,
+  child equipment boxes, instancing, LOD and the spatial index are still open; `builtin:` sources resolve to registry
+  metadata and colours only. Single-equipment procedural models (CNC machines, delta sorter, stretch wrapper, washer,
+  laser marker, case packer) remain documented placeholders until dedicated generators or glTF assets land.
+- **CAD import / alignment limits**: the wizard records the conversion (zone, line, `CadSource`) and alignment adds
+  stations, but the GLB mesh and CAD layers are not shown in 3D; DWG must be exported as DXF first; alignment lists
+  only DXF block INSERTs and IFC / STEP leaf components (not assemblies or spatial containers), positions / rotations
+  are read-only in the dialog, DXF insert scale is ignored, and the matcher is token + alias based (no fuzzy edit
+  distance, so a bare `CNC` stays ambiguous). See `docs/cad-import.md`.
+- **Geometry checks**: pairwise footprint overlap / clearance and aisle width only (Scenario v1 aisles carry width /
+  minWidth, no geometry); no height / vertical clearance or reach checks, and the geometry JSON is an editor-side
+  report, not a Scenario v1 document. The authoritative validation remains `virtual-path-sim`'s `ScenarioValidator`
+  on the exported Scenario JSON.
 - **Editing scope**: the desktop UI covers add / rename / delete / select, the station fields above, library
-  search / placement and Scenario v1 import / export. Not yet exposed: drag-and-drop reorder or reparent between
-  lines / zones (`MoveStation` / `MoveLine` / `MoveZone` / `MoveEquipment` exist in the model), 2D footprint /
-  clearance overlays, placement snapping, process / buffer editing, library add / remove / version rollback and
-  custom manifest loading.
+  search / placement, CAD import + alignment and Scenario v1 import / export. Not yet exposed: drag-and-drop reorder
+  or reparent between lines / zones (`MoveStation` / `MoveLine` / `MoveZone` / `MoveEquipment` exist in the model),
+  2D footprint / clearance overlays, placement snapping, process / buffer editing, library add / remove / version
+  rollback and custom manifest loading.
 - **Scenario template stays verbatim**: after an import, adding / deleting / reordering stations does not rewrite
   the template's `products[].route` or `connections[]`, so they can reference station ids that no longer exist
   (`virtual-path-sim` reports `route_unknown_station` / `connection_unknown_station` on validation). Without a

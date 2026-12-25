@@ -1,0 +1,110 @@
+<Window xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:vm="using:VirtualPathCore.ViewModels"
+        xmlns:components="clr-namespace:VirtualPathCore.Views.Components"
+        x:Class="VirtualPathCore.Views.CadAlignmentWindow"
+        x:DataType="vm:CadAlignmentViewModel"
+        Title="{DynamicResource DlgAlignCad}"
+        Icon="/Assets/AppIcon.png"
+        Width="920" Height="660" MinWidth="720" MinHeight="480"
+        ShowInTaskbar="False"
+        Background="{DynamicResource WindowBgBrush}"
+        WindowStartupLocation="CenterOwner"
+        ExtendClientAreaToDecorationsHint="True" WindowDecorations="BorderOnly"
+        ExtendClientAreaTitleBarHeightHint="-1">
+    <Grid RowDefinitions="Auto,Auto,*,Auto,Auto">
+        <components:DialogTitleBar Grid.Row="0" Title="{DynamicResource DlgAlignCad}"/>
+
+        <!-- Header -->
+        <Border Grid.Row="1" Padding="20,12,20,10" BorderThickness="0,0,0,1" BorderBrush="{DynamicResource HairlineBrush}">
+            <StackPanel Spacing="4">
+                <Grid ColumnDefinitions="*,Auto">
+                    <TextBlock Grid.Column="0" Text="{Binding SourceSummaryLine}" FontSize="14" FontWeight="SemiBold" VerticalAlignment="Center"/>
+                    <TextBlock Grid.Column="1" Text="{Binding CountsText}" FontSize="11.5" Foreground="{DynamicResource TextSecondaryBrush}" VerticalAlignment="Center"/>
+                </Grid>
+                <Grid ColumnDefinitions="*,Auto">
+                    <TextBlock Grid.Column="0" Text="{Binding TargetHint}" FontSize="11" Foreground="{DynamicResource TextTertiaryBrush}" TextWrapping="Wrap"/>
+                    <TextBlock Grid.Column="1" Text="{Binding AutoMatchText}" FontSize="11" Foreground="{DynamicResource TextSecondaryBrush}" Margin="10,0,0,0" VerticalAlignment="Center"/>
+                </Grid>
+            </StackPanel>
+        </Border>
+
+        <!-- Placeholder rows -->
+        <Grid Grid.Row="2">
+            <ScrollViewer>
+                <ItemsControl ItemsSource="{Binding Rows}" Margin="14,8,14,8">
+                    <ItemsControl.ItemTemplate>
+                        <DataTemplate x:DataType="vm:CadAlignmentRowViewModel">
+                            <Border Classes="card" Padding="12,9" Margin="0,0,0,6">
+                                <Grid ColumnDefinitions="*,250" ColumnSpacing="14">
+                                    <StackPanel Grid.Column="0" Spacing="4">
+                                        <StackPanel Orientation="Horizontal" Spacing="6">
+                                            <TextBlock Text="{Binding SourceName}" FontSize="12.5" FontWeight="SemiBold" VerticalAlignment="Center"
+                                                       MaxWidth="250" TextTrimming="CharacterEllipsis" ToolTip.Tip="{Binding SourceName}"/>
+                                            <Border Classes="pill" Padding="6,1" VerticalAlignment="Center">
+                                                <TextBlock Text="{Binding KindLabel}" FontSize="9.5" Foreground="{DynamicResource TextSecondaryBrush}"/>
+                                            </Border>
+                                            <Border Background="{DynamicResource SuccessSoftBrush}" CornerRadius="6" Padding="6,1" VerticalAlignment="Center"
+                                                    IsVisible="{Binding IsAutoMatched}">
+                                                <TextBlock Text="{Binding StatusText}" FontSize="9.5" FontWeight="SemiBold" Foreground="{DynamicResource AccentGreenBrush}"/>
+                                            </Border>
+                                            <Border Background="{DynamicResource WarningSoftBrush}" CornerRadius="6" Padding="6,1" VerticalAlignment="Center"
+                                                    IsVisible="{Binding IsManualOverride}">
+                                                <TextBlock Text="{Binding StatusText}" FontSize="9.5" FontWeight="SemiBold" Foreground="{DynamicResource AccentOrangeBrush}"/>
+                                            </Border>
+                                            <Border Background="{DynamicResource FillSubtleBrush}" CornerRadius="6" Padding="6,1" VerticalAlignment="Center"
+                                                    IsVisible="{Binding ShowUnmatchedBadge}">
+                                                <TextBlock Text="{Binding StatusText}" FontSize="9.5" Foreground="{DynamicResource TextTertiaryBrush}"/>
+                                            </Border>
+                                        </StackPanel>
+                                        <TextBlock Text="{Binding SourceDetail}" FontSize="10.5" Foreground="{DynamicResource TextTertiaryBrush}" TextTrimming="CharacterEllipsis"/>
+                                        <StackPanel Orientation="Horizontal" Spacing="12">
+                                            <TextBlock Text="{Binding PositionText}" FontFamily="Consolas" FontSize="10.5" Foreground="{DynamicResource TextSecondaryBrush}"/>
+                                            <TextBlock Text="{Binding RotationText}" FontFamily="Consolas" FontSize="10.5" Foreground="{DynamicResource TextSecondaryBrush}"/>
+                                        </StackPanel>
+                                    </StackPanel>
+                                    <StackPanel Grid.Column="1" Spacing="4" VerticalAlignment="Center">
+                                        <ComboBox ItemsSource="{Binding ModelOptions}" SelectedItem="{Binding SelectedModelOption, Mode=TwoWay}"
+                                                  HorizontalAlignment="Stretch" FontSize="11" Height="30" MinHeight="30" Padding="7,0"
+                                                  AutomationProperties.Name="{Binding SourceName}">
+                                            <ComboBox.ItemTemplate>
+                                                <DataTemplate x:DataType="vm:CadAlignmentModelOption">
+                                                    <TextBlock Text="{Binding Label}" FontSize="11" TextTrimming="CharacterEllipsis"/>
+                                                </DataTemplate>
+                                            </ComboBox.ItemTemplate>
+                                        </ComboBox>
+                                        <Grid ColumnDefinitions="*,Auto">
+                                            <TextBlock Grid.Column="0" Text="{Binding StatusText}" FontSize="10" Foreground="{DynamicResource TextTertiaryBrush}"/>
+                                            <TextBlock Grid.Column="1" Text="{Binding ConfidenceText}" FontFamily="Consolas" FontSize="10"
+                                                       Foreground="{DynamicResource TextSecondaryBrush}" ToolTip.Tip="{DynamicResource CadAlignConfidenceTip}"/>
+                                        </Grid>
+                                    </StackPanel>
+                                </Grid>
+                            </Border>
+                        </DataTemplate>
+                    </ItemsControl.ItemTemplate>
+                </ItemsControl>
+            </ScrollViewer>
+
+            <StackPanel IsVisible="{Binding HasNoRows}" VerticalAlignment="Center" HorizontalAlignment="Center" Spacing="6" Margin="24">
+                <TextBlock Text="{DynamicResource CadAlignEmptyTitle}" FontSize="13" FontWeight="SemiBold" HorizontalAlignment="Center"/>
+                <TextBlock Text="{DynamicResource CadAlignEmptyHint}" FontSize="11.5" Foreground="{DynamicResource TextTertiaryBrush}"
+                           TextWrapping="Wrap" MaxWidth="380" TextAlignment="Center" LineHeight="17"/>
+            </StackPanel>
+        </Grid>
+
+        <!-- Status -->
+        <Border Grid.Row="3" Padding="20,0,20,8" IsVisible="{Binding HasStatusText}">
+            <TextBlock Text="{Binding StatusText}" FontSize="11.5" Foreground="{DynamicResource TextSecondaryBrush}" TextWrapping="Wrap"/>
+        </Border>
+
+        <!-- Footer -->
+        <Border Grid.Row="4" BorderThickness="0,1,0,0" BorderBrush="{DynamicResource HairlineBrush}" Padding="20,12">
+            <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" Spacing="8">
+                <Button Classes="secondary" Click="OnCloseClick" Content="{DynamicResource DlgCancel}" MinWidth="84"/>
+                <Button Classes="primary" Command="{Binding ApplyCommand}" Content="{Binding ApplyLabel}" MinWidth="140"
+                        IsEnabled="{Binding CanApply}" AutomationProperties.Name="{Binding ApplyLabel}"/>
+            </StackPanel>
+        </Border>
+    </Grid>
+</Window>

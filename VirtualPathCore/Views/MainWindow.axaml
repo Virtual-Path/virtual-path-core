@@ -450,7 +450,7 @@
                 </Grid>
 
                 <!-- Plant tab: plant explorer + equipment library browser -->
-                <Grid Grid.Row="1" RowDefinitions="Auto,Auto,*,Auto" IsVisible="{Binding IsPlantSidebarTab}">
+                <Grid Grid.Row="1" RowDefinitions="Auto,Auto,Auto,*,Auto" IsVisible="{Binding IsPlantSidebarTab}">
                     <!-- Header -->
                     <Grid Grid.Row="0" Margin="12,10,12,6" ColumnDefinitions="*,Auto">
                         <TextBlock Grid.Column="0" Text="{DynamicResource PlantHeader}" Classes="micro-header" VerticalAlignment="Center"/>
@@ -505,8 +505,18 @@
                         </Button>
                     </Grid>
 
+                    <!-- M8: re-open placeholder alignment for the last CAD import -->
+                    <Button Grid.Row="2" Margin="10,0,10,8" Classes="side-action" Command="{Binding AlignCadPlaceholdersCommand}"
+                            IsEnabled="{Binding HasCadImport}" ToolTip.Tip="{DynamicResource TipAlignCad}"
+                            AutomationProperties.Name="{DynamicResource MenuAlignCad}">
+                        <StackPanel Orientation="Horizontal" Spacing="6">
+                            <helpers:LineIcon Data="{StaticResource IconTarget}" Width="12" Height="12" Foreground="{DynamicResource AccentBlueBrush}"/>
+                            <TextBlock Text="{DynamicResource PlantAlignCad}" VerticalAlignment="Center" TextTrimming="CharacterEllipsis"/>
+                        </StackPanel>
+                    </Button>
+
                     <!-- Explorer tree -->
-                    <Grid Grid.Row="2" RowDefinitions="Auto,*">
+                    <Grid Grid.Row="3" RowDefinitions="Auto,*">
                         <TextBlock Grid.Row="0" Text="{Binding Plant.StatusText}" IsVisible="{Binding Plant.HasStatusText}"
                                    Margin="14,0,14,6" FontSize="10.5" Foreground="{DynamicResource TextSecondaryBrush}" TextWrapping="Wrap" LineHeight="15"/>
                         <TreeView Grid.Row="1" x:Name="PlantTree"
@@ -550,7 +560,7 @@
                     </Grid>
 
                     <!-- Equipment library browser -->
-                    <Border Grid.Row="3" BorderThickness="0,1,0,0" BorderBrush="{DynamicResource HairlineBrush}">
+                    <Border Grid.Row="4" BorderThickness="0,1,0,0" BorderBrush="{DynamicResource HairlineBrush}">
                         <StackPanel Margin="10,8,10,10" Spacing="6">
                             <Grid ColumnDefinitions="*,Auto">
                                 <TextBlock Grid.Column="0" Text="{DynamicResource PlantLibraryHeader}" Classes="micro-header" VerticalAlignment="Center"/>

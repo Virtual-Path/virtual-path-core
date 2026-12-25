@@ -6,10 +6,13 @@ using System.Linq;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using VirtualPathCore.Helpers;
+using VirtualPathCore.Models;
+using VirtualPathCore.Models.Cad;
 using VirtualPathCore.Models.Equipment;
 using VirtualPathCore.Models.Plant;
 using VirtualPathCore.Models.Scenario;
 using VirtualPathCore.Services;
+using VirtualPathCore.Services.Cad;
 using VirtualPathCore.Services.UndoRedo;
 using VirtualPathCore.Services.UndoRedo.Commands;
 
@@ -59,6 +62,15 @@ public partial class PlantEditorViewModel : ViewModelBase
 
     /// <summary>Scenario v1 document kept as the export template (products, orders, shifts, aisles, connections, simulation).</summary>
     public ScenarioV1? ScenarioTemplate { get; private set; }
+
+    /// <summary>Last CAD conversion applied to this workspace (kept so the placeholder alignment step can be re-run).</summary>
+    public CadImportResult? LastCadImport { get; private set; }
+
+    /// <summary>Id of the line created by the last <see cref="ApplyCadImport"/> (null when nothing was imported).</summary>
+    public string? LastCadImportLineId { get; private set; }
+
+    /// <summary>True when a CAD import has been applied and the alignment step can be re-opened.</summary>
+    public bool HasCadImport => LastCadImport != null;
 
     public ObservableCollection<PlantTreeNode> TreeRoots { get; } = new();
     public PlantTreeNode? PlantRoot => TreeRoots.Count > 0 ? TreeRoots[0] : null;
@@ -163,9 +175,12 @@ public partial class PlantEditorViewModel : ViewModelBase
     {
         _expandedStates.Clear();
         ScenarioTemplate = null;
+        LastCadImport = null;
+        LastCadImportLineId = null;
         Plant = plant?.Clone();
         Plant?.Normalize();
         StatusText = "";
+        OnPropertyChanged(nameof(HasCadImport));
         RebuildTree(Plant != null ? Plant.Id : null, preserveExpansion: false);
         OnPropertyChanged(nameof(PlantName));
         PlantChanged?.Invoke();
@@ -738,6 +753,167 @@ public partial class PlantEditorViewModel : ViewModelBase
         if (scenario == null) return false;
         ScenarioV1Json.Save(path, scenario);
         return true;
+    }
+
+    // ---------- CAD import & placeholder alignment (M1b / M8) ----------
+
+    /// <summary>
+    /// Target choices for the CAD import wizard: "New zone" followed by every zone of the current plant.
+    /// The selected line's (or zone's) zone is marked by the caller as the preferred default.
+    /// </summary>
+    public IReadOnlyList<CadImportTargetOption> BuildCadImportTargets()
+        => CadImportPlanner.BuildTargetOptions(Plant, TargetZone?.Id);
+
+    /// <summary>
+    /// Apply a completed CAD conversion to the plant as one undoable step: creates the plant (when
+    /// absent), the target zone (new zone or the chosen existing zone) and a new line, records the
+    /// CAD provenance in <see cref="PlantLayout.CadSource"/> and selects the new line. No station is
+    /// created here — placeholder alignment adds stations afterwards.
+    /// </summary>
+    public CadImportApplyResult ApplyCadImport(CadImportResult result, CadImportTarget? target = null, string? name = null)
+    {
+        ArgumentNullException.ThrowIfNull(result);
+        var request = new CadImportRequest
+        {
+            InputPath = result.InputPath,
+            Format = string.IsNullOrWhiteSpace(result.Format) ? "auto" : result.Format,
+            Deflection = result.Metadata.Deflection > 0 ? result.Metadata.Deflection : CadImportPlanner.DefaultDeflection,
+            Target = target ?? CadImportTarget.NewZone(),
+            Name = name
+        };
+        if (!CadImportPlanner.TryBuildPlan(request, Plant, out CadImportPlan plan, out IReadOnlyList<ValidationIssue> issues, requireExistingFile: false))
+            throw new ArgumentException(string.Join(" ", issues.Select(i => i.Message)), nameof(target));
+
+        var before = Plant?.Clone();
+        string? previousId = SelectedNode?.Id;
+        bool plantCreated = Plant == null;
+        if (Plant == null)
+            Plant = PlantLayout.Create(plan.ImportName);
+
+        PlantZone zone;
+        if (plan.TargetKind == CadImportTargetKind.ExistingZone)
+            zone = Plant.FindZone(plan.TargetZoneId) ?? throw new InvalidOperationException($"Zone '{plan.TargetZoneId}' was not found.");
+        else
+            zone = Plant.AddZone(plan.ZoneName);
+
+        PlantLine line = Plant.AddLine(zone.Id, plan.LineName);
+        Plant.CadSource = PlantCadSource.FromResult(result);
+
+        RebuildTree(line.Id);
+        LastCadImport = result;
+        LastCadImportLineId = line.Id;
+        OnPropertyChanged(nameof(HasCadImport));
+
+        CadImportSummary summary = CadImportPlanner.Summarize(result);
+        StatusText = LocalizationText.Format(
+            "PlantStatusCadImported",
+            "Imported CAD: {0} ({1}, {2} nodes, {3} layers, {4} placeholders)",
+            summary.FileName, summary.Format.ToUpperInvariant(), summary.NodeCount, summary.LayerCount, summary.PlaceholderCount);
+
+        // Record the undo step last so PlantChanged listeners (menu / toolbar enablement) see HasCadImport == true.
+        CompleteChange(before, "Import CAD file", previousId, line.Id);
+
+        return new CadImportApplyResult
+        {
+            ZoneId = zone.Id,
+            LineId = line.Id,
+            PlantCreated = plantCreated,
+            ZoneCreated = plan.TargetKind == CadImportTargetKind.NewZone
+        };
+    }
+
+    /// <summary>
+    /// Resolve the line that receives aligned CAD stations: an explicit existing line id, otherwise the
+    /// line created by the last CAD import when it still exists, otherwise the current selection's line.
+    /// </summary>
+    public PlantLine? ResolveCadAlignmentLine(string? lineId = null)
+    {
+        if (Plant == null) return null;
+        PlantLine? line = Plant.FindLine(lineId);
+        if (line != null) return line;
+        line = Plant.FindLine(LastCadImportLineId);
+        if (line != null) return line;
+        return TargetLine;
+    }
+
+    /// <summary>
+    /// Create stations from resolved placeholder selections and append them to the target line as a
+    /// single undoable step. Positions / rotations come from the CAD metadata, footprint / clearance
+    /// from the matched equipment model. Unmatched or unknown selections are skipped and reported.
+    /// </summary>
+    public CadAlignmentApplyResult ApplyCadAlignment(IReadOnlyList<CadAlignmentSelection> selections, string? lineId = null, EquipmentLibrary? library = null)
+    {
+        if (Plant == null)
+        {
+            return new CadAlignmentApplyResult
+            {
+                Applied = false,
+                FailureMessage = LocalizationText.Get("CadAlignmentNoPlant", "There is no plant layout yet. Import the CAD file first.")
+            };
+        }
+
+        PlantLine? line = ResolveCadAlignmentLine(lineId);
+        if (line == null)
+        {
+            return new CadAlignmentApplyResult
+            {
+                Applied = false,
+                FailureMessage = LocalizationText.Get("CadAlignmentNoTargetLine", "No target line is available. Import the CAD file first or select a line.")
+            };
+        }
+
+        string zoneId = Plant.Zones?.FirstOrDefault(z => z?.Lines?.Any(l => ReferenceEquals(l, line)) == true)?.Id ?? "";
+        string[] existingNames = line.Stations.Where(s => s != null).Select(s => s.Name).ToArray();
+        CadAlignmentBuildResult build = CadAlignmentApplier.BuildStations(selections, library ?? Library, existingNames);
+        if (build.Stations.Count == 0)
+        {
+            string message = LocalizationText.Format("CadAlignmentStatusNone", "No CAD placeholder was aligned ({0} skipped).", build.Skipped.Count);
+            StatusText = message;
+            return new CadAlignmentApplyResult
+            {
+                Applied = false,
+                LineId = line.Id,
+                ZoneId = zoneId,
+                Skipped = build.Skipped,
+                FailureMessage = message
+            };
+        }
+
+        var before = Plant.Clone();
+        string? previousId = SelectedNode?.Id;
+        var ids = new List<string>();
+        foreach (PlantStation station in build.Stations)
+        {
+            PlantStation added = Plant.AddStation(line.Id, station);
+            ids.Add(added.Id);
+        }
+
+        RebuildTree(ids[0]);
+        CompleteChange(before, "Align CAD placeholders", previousId, ids[0]);
+        StatusText = LocalizationText.Format(
+            "CadAlignmentStatusApplied",
+            "Aligned CAD placeholders: {0} station(s) added, {1} skipped.",
+            ids.Count, build.Skipped.Count);
+        return new CadAlignmentApplyResult
+        {
+            Applied = true,
+            LineId = line.Id,
+            ZoneId = zoneId,
+            AddedStationIds = ids,
+            Skipped = build.Skipped
+        };
+    }
+
+    /// <summary>
+    /// Create the alignment view model for a conversion result, pre-matched against this workspace's
+    /// equipment library and wired to apply stations into the resolved target line.
+    /// </summary>
+    public CadAlignmentViewModel CreateCadAlignmentViewModel(CadImportResult result, string? lineId = null,
+        Func<CadAlignmentViewModel, CadAlignmentApplyResult>? apply = null)
+    {
+        string? resolvedLineId = ResolveCadAlignmentLine(lineId)?.Id;
+        return new CadAlignmentViewModel(result, Library,
+            apply ?? (vm => ApplyCadAlignment(vm.GetSelections(), resolvedLineId)));
     }
 
     // ---------- helpers ----------

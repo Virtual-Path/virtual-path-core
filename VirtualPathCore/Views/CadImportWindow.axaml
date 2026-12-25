@@ -1,0 +1,163 @@
+<Window xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:vm="using:VirtualPathCore.ViewModels"
+        xmlns:helpers="clr-namespace:VirtualPathCore.Helpers"
+        xmlns:components="clr-namespace:VirtualPathCore.Views.Components"
+        x:Class="VirtualPathCore.Views.CadImportWindow"
+        x:DataType="vm:CadImportViewModel"
+        Title="{DynamicResource DlgImportCad}"
+        Icon="/Assets/AppIcon.png"
+        Width="680" Height="700" MinWidth="560" MinHeight="520"
+        ShowInTaskbar="False"
+        Background="{DynamicResource WindowBgBrush}"
+        WindowStartupLocation="CenterOwner"
+        ExtendClientAreaToDecorationsHint="True" WindowDecorations="BorderOnly"
+        ExtendClientAreaTitleBarHeightHint="-1">
+    <Grid RowDefinitions="Auto,*,Auto">
+        <components:DialogTitleBar Grid.Row="0" Title="{DynamicResource DlgImportCad}"/>
+
+        <ScrollViewer Grid.Row="1" HorizontalScrollBarVisibility="Disabled">
+            <StackPanel Margin="20,14,20,16" Spacing="12">
+                <!-- Source file -->
+                <Border Classes="card" Padding="14">
+                    <StackPanel Spacing="8">
+                        <Grid ColumnDefinitions="*,Auto">
+                            <TextBlock Grid.Column="0" Text="{DynamicResource CadSourceHeader}" Classes="micro-header" VerticalAlignment="Center"/>
+                            <Border Grid.Column="1" Classes="pill" Padding="8,2" IsVisible="{Binding HasDetectedFormat}">
+                                <TextBlock Text="{Binding DetectedFormatLabel}" FontSize="10.5" Foreground="{DynamicResource TextSecondaryBrush}"/>
+                            </Border>
+                        </Grid>
+                        <TextBox Text="{Binding InputPath, Mode=TwoWay}" IsEnabled="{Binding IsFormEnabled}" FontSize="12"
+                                 PlaceholderText="{DynamicResource CadInputWatermark}"
+                                 AutomationProperties.Name="{DynamicResource CadSourceHeader}"/>
+                        <TextBlock Text="{DynamicResource CadInputHint}" FontSize="11" Foreground="{DynamicResource TextTertiaryBrush}" TextWrapping="Wrap" LineHeight="16"/>
+                    </StackPanel>
+                </Border>
+
+                <!-- Options -->
+                <Border Classes="card" Padding="14" IsVisible="{Binding IsFormEnabled}">
+                    <StackPanel Spacing="10">
+                        <TextBlock Text="{DynamicResource CadOptionsHeader}" Classes="micro-header"/>
+                        <Grid ColumnDefinitions="*,*" ColumnSpacing="10">
+                            <StackPanel Grid.Column="0" Spacing="4">
+                                <TextBlock Text="{DynamicResource CadFieldFormat}" FontSize="11.5" Foreground="{DynamicResource TextSecondaryBrush}"/>
+                                <ComboBox ItemsSource="{Binding FormatOptions}" SelectedItem="{Binding SelectedFormatOption, Mode=TwoWay}"
+                                          HorizontalAlignment="Stretch" AutomationProperties.Name="{DynamicResource CadFieldFormat}">
+                                    <ComboBox.ItemTemplate>
+                                        <DataTemplate x:DataType="vm:CadImportFormatOption">
+                                            <TextBlock Text="{Binding Label}"/>
+                                        </DataTemplate>
+                                    </ComboBox.ItemTemplate>
+                                </ComboBox>
+                            </StackPanel>
+                            <StackPanel Grid.Column="1" Spacing="4">
+                                <TextBlock Text="{DynamicResource CadFieldDeflection}" FontSize="11.5" Foreground="{DynamicResource TextSecondaryBrush}"/>
+                                <Grid ColumnDefinitions="*,Auto">
+                                    <TextBox Grid.Column="0" Text="{Binding DeflectionText, Mode=TwoWay}" FontSize="12"
+                                             AutomationProperties.Name="{DynamicResource CadFieldDeflection}"/>
+                                    <TextBlock Grid.Column="1" Text="mm" VerticalAlignment="Center" Margin="6,0,0,0" FontSize="11" Foreground="{DynamicResource TextTertiaryBrush}"/>
+                                </Grid>
+                            </StackPanel>
+                        </Grid>
+                        <Grid ColumnDefinitions="*,*" ColumnSpacing="10">
+                            <StackPanel Grid.Column="0" Spacing="4">
+                                <TextBlock Text="{DynamicResource CadFieldTarget}" FontSize="11.5" Foreground="{DynamicResource TextSecondaryBrush}"/>
+                                <ComboBox ItemsSource="{Binding TargetOptions}" SelectedItem="{Binding SelectedTargetOption, Mode=TwoWay}"
+                                          HorizontalAlignment="Stretch" AutomationProperties.Name="{DynamicResource CadFieldTarget}"/>
+                            </StackPanel>
+                            <StackPanel Grid.Column="1" Spacing="4">
+                                <TextBlock Text="{DynamicResource CadFieldName}" FontSize="11.5" Foreground="{DynamicResource TextSecondaryBrush}"/>
+                                <TextBox Text="{Binding Name, Mode=TwoWay}" FontSize="12" AutomationProperties.Name="{DynamicResource CadFieldName}"/>
+                            </StackPanel>
+                        </Grid>
+                        <TextBlock Text="{DynamicResource CadOptionsHint}" FontSize="11" Foreground="{DynamicResource TextTertiaryBrush}" TextWrapping="Wrap" LineHeight="16"/>
+                    </StackPanel>
+                </Border>
+
+                <!-- Validation error -->
+                <Border Background="{DynamicResource DangerSoftBrush}" CornerRadius="8" Padding="10,8" IsVisible="{Binding HasValidationError}">
+                    <TextBlock Text="{Binding ValidationError}" FontSize="11.5" Foreground="{DynamicResource AccentRedBrush}" TextWrapping="Wrap" LineHeight="17"/>
+                </Border>
+
+                <!-- Progress -->
+                <Border Classes="card" Padding="14" IsVisible="{Binding IsConverting}">
+                    <StackPanel Spacing="8">
+                        <Grid ColumnDefinitions="*,Auto">
+                            <TextBlock Grid.Column="0" Text="{DynamicResource CadProgressHeader}" Classes="micro-header"/>
+                            <TextBlock Grid.Column="1" Text="{Binding ProgressPercent, StringFormat={}{0:0}%}" FontSize="11" Foreground="{DynamicResource TextSecondaryBrush}"/>
+                        </Grid>
+                        <ProgressBar Value="{Binding ProgressPercent}" Minimum="0" Maximum="100" Height="6"/>
+                        <TextBlock Text="{Binding StageText}" FontSize="11.5" Foreground="{DynamicResource TextSecondaryBrush}" TextWrapping="Wrap"/>
+                    </StackPanel>
+                </Border>
+
+                <!-- Structured error card -->
+                <Border Background="{DynamicResource DangerSoftBrush}" BorderBrush="{DynamicResource AccentRedBrush}" BorderThickness="1" CornerRadius="10" Padding="14" IsVisible="{Binding HasError}">
+                    <StackPanel Spacing="7">
+                        <TextBlock Text="{Binding ErrorTitle}" FontSize="13" FontWeight="SemiBold" Foreground="{DynamicResource AccentRedBrush}" TextWrapping="Wrap"/>
+                        <TextBlock Text="{Binding ErrorMessage}" FontSize="11.5" Foreground="{DynamicResource TextSecondaryBrush}" TextWrapping="Wrap" LineHeight="17"/>
+                        <Border Background="{DynamicResource CardBgBrush}" CornerRadius="7" Padding="9,7" IsVisible="{Binding HasErrorHint}">
+                            <StackPanel Spacing="3">
+                                <TextBlock Text="{DynamicResource CadErrorHintLabel}" Classes="micro-header" FontSize="10"/>
+                                <TextBlock Text="{Binding ErrorHint}" FontSize="11.5" Foreground="{DynamicResource TextPrimaryBrush}" TextWrapping="Wrap" LineHeight="17"/>
+                            </StackPanel>
+                        </Border>
+                        <TextBlock Text="{Binding ErrorCode, StringFormat={}code: {0}}" FontFamily="Consolas" FontSize="10"
+                                   Foreground="{DynamicResource TextTertiaryBrush}" IsVisible="{Binding HasErrorCode}"/>
+                    </StackPanel>
+                </Border>
+
+                <!-- Success summary -->
+                <Border Classes="card" Padding="14" IsVisible="{Binding IsSuccess}">
+                    <StackPanel Spacing="8">
+                        <StackPanel Orientation="Horizontal" Spacing="7">
+                            <helpers:LineIcon Data="{StaticResource IconCheck}" Width="14" Height="14" Foreground="{DynamicResource AccentGreenBrush}"/>
+                            <TextBlock Text="{DynamicResource CadSuccessHeader}" Classes="micro-header" VerticalAlignment="Center"/>
+                        </StackPanel>
+                        <TextBlock Text="{Binding SummaryFormatLine}" FontSize="12.5" FontWeight="SemiBold" TextWrapping="Wrap"/>
+                        <TextBlock Text="{Binding SummaryGeometryLine}" FontSize="11.5" Foreground="{DynamicResource TextSecondaryBrush}" TextWrapping="Wrap"/>
+                        <TextBlock Text="{Binding SummaryPlaceholderLine}" FontSize="11.5" Foreground="{DynamicResource TextSecondaryBrush}" TextWrapping="Wrap"/>
+                        <TextBlock Text="{Binding SummaryBboxLine}" FontSize="11.5" Foreground="{DynamicResource TextSecondaryBrush}" TextWrapping="Wrap" IsVisible="{Binding HasSummaryBbox}"/>
+                        <TextBlock Text="{Binding SummarySourceLine}" FontSize="11" Foreground="{DynamicResource TextTertiaryBrush}" TextWrapping="Wrap"/>
+                        <TextBlock Text="{Binding SummaryWarningsLine}" FontSize="11.5" Foreground="{DynamicResource AccentOrangeBrush}" IsVisible="{Binding HasWarnings}"/>
+                        <Border Classes="inset" Padding="9,6" IsVisible="{Binding HasWarnings}">
+                            <ItemsControl ItemsSource="{Binding Warnings}">
+                                <ItemsControl.ItemTemplate>
+                                    <DataTemplate x:DataType="x:String">
+                                        <TextBlock Text="{Binding}" FontSize="10.5" Foreground="{DynamicResource TextSecondaryBrush}" TextWrapping="Wrap" Margin="0,1"/>
+                                    </DataTemplate>
+                                </ItemsControl.ItemTemplate>
+                            </ItemsControl>
+                        </Border>
+                        <TextBlock Text="{DynamicResource CadNoMeshNote}" FontSize="10.5" Foreground="{DynamicResource TextTertiaryBrush}" TextWrapping="Wrap" LineHeight="15"/>
+                    </StackPanel>
+                </Border>
+
+                <!-- Cancelled -->
+                <Border Background="{DynamicResource FillSubtleBrush}" CornerRadius="8" Padding="10,8" IsVisible="{Binding IsCancelled}">
+                    <TextBlock Text="{Binding StageText}" FontSize="11.5" Foreground="{DynamicResource TextSecondaryBrush}" TextWrapping="Wrap"/>
+                </Border>
+            </StackPanel>
+        </ScrollViewer>
+
+        <!-- Footer actions -->
+        <Border Grid.Row="2" BorderThickness="0,1,0,0" BorderBrush="{DynamicResource HairlineBrush}" Padding="20,12">
+            <Grid ColumnDefinitions="*,Auto">
+                <TextBlock Grid.Column="0" Text="{Binding StageText}" FontSize="11" Foreground="{DynamicResource TextTertiaryBrush}"
+                           VerticalAlignment="Center" TextTrimming="CharacterEllipsis" IsVisible="{Binding IsConverting}"/>
+                <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="8" HorizontalAlignment="Right">
+                    <Button Classes="secondary" Click="OnCloseClick" Content="{DynamicResource DlgCancel}" MinWidth="84"
+                            IsVisible="{Binding !IsConverting}"/>
+                    <Button Classes="primary" Command="{Binding StartCommand}" Content="{DynamicResource CadActionStart}" MinWidth="110"
+                            IsVisible="{Binding IsFormEnabled}"/>
+                    <Button Classes="secondary" Command="{Binding CancelCommand}" Content="{DynamicResource CadActionCancel}" MinWidth="110"
+                            IsVisible="{Binding IsConverting}"/>
+                    <Button Classes="secondary" Command="{Binding FinishCommand}" Content="{DynamicResource CadActionFinish}" MinWidth="90"
+                            IsVisible="{Binding IsSuccess}"/>
+                    <Button Classes="primary" Command="{Binding OpenAlignmentCommand}" Content="{DynamicResource CadActionAlign}" MinWidth="170"
+                            IsVisible="{Binding IsSuccess}" ToolTip.Tip="{DynamicResource CadActionAlignTip}"/>
+                </StackPanel>
+            </Grid>
+        </Border>
+    </Grid>
+</Window>

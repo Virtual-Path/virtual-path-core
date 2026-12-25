@@ -1,16 +1,23 @@
 # CAD 导入管线（DXF / STEP / IFC → glTF + 元数据）
 
-里程碑 **M1b** 的首个非 UI 切片：独立的 Python sidecar 将 CAD 文件转换为 `model.glb`（Y-up、毫米、右手系）与 `metadata.json`，`VirtualPathCore` 负责缓存、进度、超时/取消与可操作的错误提示。本切片不包含界面；后续编辑器面板与 M8 占位对齐直接使用 `CadImportResult`。
+里程碑 **M1b**：独立的 Python sidecar 将 CAD 文件转换为 `model.glb`（Y-up、毫米、右手系）与 `metadata.json`；
+`VirtualPathCore` 负责缓存、进度、超时 / 取消与可操作的错误提示；桌面编辑器在此之上提供 **CAD 导入向导** 与
+**M8 占位符 ↔ 设备对齐** 对话框，二者都基于同一个 `CadImportResult`。转换得到的 GLB 网格尚未在视口中渲染
+（见 [限制与后续](#限制与后续)）。
 
 | 模块 | 代码位置 |
 | --- | --- |
-| Core 模型 | `VirtualPathCore/Models/Cad/`（`CadMetadata`、`CadNode`、`CadVec3`、`CadBlockPlaceholder`、`CadImportResult`、`CadConversionProgress`） |
+| Core 模型 | `VirtualPathCore/Models/Cad/`（`CadMetadata`、`CadNode`、`CadVec3`、`CadBlockPlaceholder`、`CadImportResult`、`CadConversionProgress`、`CadImportModels`、`CadAlignment`） |
 | Sidecar 运行器 | `VirtualPathCore/Services/Cad/CadSidecarRunner.cs`、`CadSidecarLocator.cs`、`CadSidecarProcess.cs`、`CadSidecarOptions.cs` |
 | 导入服务与缓存 | `VirtualPathCore/Services/Cad/CadConversionService.cs` |
 | 元数据读取 / 校验 | `VirtualPathCore/Services/Cad/CadMetadataJson.cs` |
 | 异常 | `VirtualPathCore/Services/Cad/CadExceptions.cs` |
+| 导入规划（不依赖 UI） | `VirtualPathCore/Services/Cad/CadImportPlanner.cs` |
+| 占位匹配与对齐构建（不依赖 UI） | `VirtualPathCore/Services/Cad/CadPlacementMatcher.cs`、`CadPlacementAlignment.cs` |
+| 向导 / 对齐 ViewModel | `VirtualPathCore/ViewModels/CadImportViewModel.cs`、`CadAlignmentViewModel.cs` |
+| 对话框 | `VirtualPathCore/Views/CadImportWindow.axaml(.cs)`、`CadAlignmentWindow.axaml(.cs)`；菜单入口在 `Views/Components/AppMenu.axaml`，重新对齐按钮在 `Views/MainWindow.axaml` |
 | Python sidecar | `tools/cad-convert/`（`cad_convert/`、`tests/`、依赖清单、README） |
-| 测试 | `VirtualPathCore.Tests/CadSidecarTests.cs`、`CadConversionServiceTests.cs`、`tools/cad-convert/tests/` |
+| 测试 | `VirtualPathCore.Tests/CadSidecarTests.cs`、`CadConversionServiceTests.cs`、`CadImportWizardTests.cs`、`CadPlacementMatcherTests.cs`、`CadPlacementIntegrationTests.cs`、`tools/cad-convert/tests/` |
 
 ## 架构
 
@@ -167,6 +174,86 @@ foreach (CadNode node in result.EnumerateNodes()) { /* ... */ }
 - **超时**：`CadSidecarOptions.Timeout`（默认 5 分钟）；设为 0 或负值表示不限制。
 - **元数据校验**：schema `1.x`、`convertedUnits == "mm"`、`upAxis == "Y"`、源格式属于 `dxf|step|ifc`、`glb.path` 为输出目录内的相对路径、节点 id 非空且唯一、占位节点必须带 `insert`、包围盒有限且 `min ≤ max`。
 
+## 桌面 UI：CAD 导入向导（M1b）
+
+| 入口 | 位置 |
+| --- | --- |
+| 导入 CAD 文件… | **文件 → 导入 CAD 文件…**（`MainViewModel.ImportCadCommand`、`ShowCadImportAsync(path)`） |
+| 对齐 CAD 占位符… | **文件 → 对齐 CAD 占位符…** 以及左侧 **整厂** 页签树上方按钮 |
+| 导出几何 JSON… | **文件 → 导出 → 导出几何 JSON…**（见 `docs/plant-and-equipment.zh-CN.md`） |
+
+逻辑完全不依赖 UI：`CadImportViewModel`（`ViewModels/CadImportViewModel.cs`）是一个小状态机
+（`Idle → Converting → Success | Error | Cancelled`），转换器以委托注入（生产默认调用
+`CadConversionService.ConvertAsync`）；`CadImportWindow` 只负责绑定。
+
+1. **选择文件**：文件选择器过滤 `*.dxf;*.dwg;*.step;*.stp;*.ifc`。向导显示路径、识别出的格式徽标（`DXF`、`STEP`、
+   `IFC`，或 `DWG（暂不支持，请先导出 DXF）`），并用文件名自动预填导入名称。
+2. **导入选项**：请求格式（`auto` / `dxf` / `step` / `ifc`）、容差（毫米，默认 `1.0`，有效范围 `0 < d ≤ 1000`）、
+   目标（**新区域** 或现有区域——在整厂树中选中产线 / 工位 / 区域时默认选中该产线所在区域）与可选名称。
+   **新区域** 会创建以导入名称命名的区域和一条名为 `CAD 导入` 的产线；现有区域会在其中新增一条以导入名称命名的产线。
+   尚无整厂时会同时创建整厂。
+3. **转换**：`CadImportViewModel.StartCommand` 先通过 `CadImportPlanner.TryBuildPlan` 校验请求，再带进度接收器调用转换器
+   （存在 `SynchronizationContext` 时 `CadProgressRelay` 会回到 UI 线程）。对话框显示进度条、百分比、本地化阶段文字
+   （`Detect`、`Parse`、`Convert`、`Export`、`Done`、`Cache`）与 sidecar 消息。**取消转换** 会取消令牌：服务终止进程树并清理
+   暂存输出，向导进入 `Cancelled`，不会导入任何内容。
+4. **错误卡片**：`CadImportPlanner.DescribeError` 把失败映射为稳定错误码、本地化标题、技术信息与处理建议：
+   - `sidecar_not_found` → 按 `docs/cad-import.md` 安装 `tools/cad-convert` 及其 `.venv`，或设置 `VP_CAD_CONVERT` / `VP_CAD_SIDECAR_DIR`；
+   - `unsupported_format`（DWG 或其他 sidecar 拒绝的格式）→ 先导出为 DXF（AutoCAD 另存为、ODA File Converter、LibreDWG `dwg2dxf`）；
+   - `dependency_missing` → 在 sidecar 虚拟环境中安装 `requirements-step.txt` / `requirements-ifc.txt`；
+   - `sidecar_timeout` → 已终止转换并丢弃未完成输出；请简化图纸或调大 `CadSidecarOptions.Timeout`；
+   - `invalid_output` → 缺少或无效的 `model.glb` / `metadata.json`；
+   - `input_missing`、`invalid_arguments`、`io_error`、`conversion_failed`。
+   DWG 与非法容差在启动 sidecar 之前就会被校验卡片拦截。
+5. **成功摘要**：显示格式、容差、节点 / 图层 / 三角形 / 顶点数、占位符数量、包围盒尺寸、输出文件名（命中缓存时带
+   `（来自缓存）`）、警告数量与警告行。转换结果已作为 **单个可撤销步骤** 应用到整厂：创建区域 / 产线，在
+   `PlantLayout.CadSource`（`Models/Plant/PlantCadSource.cs`）中记录输入路径、文件名、格式、容差、SHA-256、GLB / 元数据缓存路径、
+   统计数量与时间戳，并选中新产线。随后可选择 **打开占位符对齐…**（进入下方 M8）或 **完成**。完成之后可通过
+   **对齐 CAD 占位符…** 重新打开上次导入的对齐步骤。
+
+## M8：占位符 ↔ 设备对齐
+
+`CadPlacementCandidates.FromImportResult` 提取待对齐的占位符：
+
+- **DXF**：`blockPlaceholders` 中的每一项（块名、图层、句柄、毫米 Y-up 插入位置、`rotationDeg`、缩放、ATTRIB 字典）；
+  缺少平铺列表时改用带 `insert` 负载的占位节点。
+- **IFC / STEP**：每个带有限包围盒的 `component` 节点（名称、类名，位置取包围盒 X/Z 中心与底部 Y，旋转为 0）。
+
+### 匹配器（`CadPlacementMatcher`，纯函数、确定性）
+
+- **分词**：转小写，按非字母数字分隔符以及 ASCII 字母 / 数字 / CJK 边界切分（`CNC_VMC850` → `cnc`、`vmc`、`850`；
+  `VMC-850` → `vmc`、`850`；`加工中心` 保持为一个词元）。
+- **中英文别名扩展**：常见行业词扩展为概念词元，例如 `加工中心` → machining / center / cnc / vmc，`CONVEYOR` → 皮带输送机
+  （除非同时出现 `ROLLER` / `滚筒`），`输送带` → conveyor + belt，`滚筒线` → conveyor + roller，`激光打标` → marker + laser 等
+  （完整表见 `CadPlacementMatcher.Aliases`）。
+- **查询词元**：块 / 构件名称词元（权重 1.0），以及类名和键名包含 `type`、`model`、`class`、`category`、`kind`、`equip` 的属性值
+  （权重 0.5）。`EQ_TAG`、`HANDLE_REF` 等标签类属性被忽略。通用词（`eq`、`equipment`、`block`、`insert`、`ifc`、`component` 等）与单个字母为停用词。
+- **模型画像**：查询词元在模型中的权重取 ID 词元（1.0）、标签（0.9）、显示名（0.8）、类别（0.5）中的最高匹配；
+  `score = Σ(查询权重 × 模型权重) / Σ(查询权重)`，范围 `[0, 1]`；别名扩展词元权重为种子词元的 0.85 倍。
+- **判定**：最高分 `≥ 0.5` 且领先第二名 `≥ 0.15` 才算匹配；展示时平分按设备库顺序打破。否则视为未匹配并在 `reason` 中说明：
+  `ambiguous`（前两名过近，例如单独写 `CNC`）、`below_threshold`、`no_tokens` 或 `empty_library`。阈值与领先幅度均可作为
+  `CadPlacementMatcher.Match` 的参数调整。
+
+样例集合（10 个典型名称，`CadPlacementMatcherTests` 断言）：`CNC_VMC850`、`VMC-850`、`加工中心` → `eq.cnc.vmc850@1.2.0`；
+`CONVEYOR`、`BELT` → `eq.conveyor.belt@1.0.0`；`PALLETIZER` → `eq.robot.palletizer@1.2.0`；`WRAPPER` → `eq.wrapper.stretch@1.0.0`；
+`LATHE` → `eq.cnc.lathe@2.1.0`；`WASHER` → `eq.washer.ultrasonic@1.0.0`；`MARKER` → `eq.marker.laser@1.0.0` → **10 / 10（100%）**，
+高于 ≥ 80% 的验收目标。另覆盖 `LASER`、`SORTER`、`PACKER`、`VISION`、`ROBOT_PALLETIZER`、`STRETCH_WRAPPER`、`ROLLER_CONVEYOR`、
+`CNC_LATHE` 及属性提示。
+
+### 对齐对话框
+
+`CadAlignmentViewModel` 为每个占位符列出一行：来源名称、类型徽标（DXF 块 / IFC 构件 / STEP 构件）、图层 / 类名 / 最多两条属性、
+位置（`X … · Y … · Z … mm`）、旋转角、匹配状态（`自动匹配`、`手动选择`、`未匹配（原因）`）、置信度百分比，以及可编辑的设备模型下拉框
+（`未匹配` + 设备库全部模型）。计数（`N 个占位符 · 已匹配 · 未匹配`、`自动匹配：x/y（z%）`）实时更新。
+
+**应用到厂区** 会为每个已匹配行在向导创建的产线（若不存在则取当前选择所在产线）中创建 `PlantStation`：`ModelId` 为设备库 ID，
+变换取 CAD 位置（毫米）与 `rotationDeg` 作为 `rotY`，占地 / 净空来自设备模型定义（`PlantStationPlacement.DefaultFootprint`），
+名称在产线内去重。未匹配 / 未知模型 / 非有限坐标会被跳过并报告（`CadAlignmentApplyResult.Skipped`，原因 `unmatched`、`unknown_model`、
+`invalid_position`）；第一个新增工位会被选中。应用本身是一个可撤销步骤，导入本身是另一个。因此对齐后的工位与仿真器使用同一套
+OBB / 净空校验规则（见 `docs/plant-and-equipment.zh-CN.md` 中的 `PlantGeometryService`）。
+
+对齐切片的限制：对话框中的位置与旋转为只读（直接使用 CAD 变换，可随后在工位检查器中编辑），忽略 DXF 块引用的缩放；
+IFC 空间容器 / STEP 装配体不会列出，只列出叶子 `component` 节点。
+
 ## 缓存
 
 - 键：**输入 SHA-256** + 请求格式（`auto` / `dxf` / `step` / `ifc`）+ 容差；布局为 `<cache>/<sha256>/<format>-d<deflection>/metadata.json` + `model.glb`。
@@ -177,18 +264,28 @@ foreach (CadNode node in result.EnumerateNodes()) { /* ... */ }
 ## 测试
 
 ```powershell
-# C#（无需 Python：假进程工厂 + 脚本化的假 Python 子进程；真实 sidecar 集成测试在缺少 venv 或 ezdxf 时直接返回）
-dotnet test VirtualPathCore.sln
+# C#（无需 Python：假进程工厂 + 脚本化的假 Python 子进程；向导 / 匹配 / 几何测试均不依赖 UI；
+# 真实 sidecar 与 DXF→对齐 集成测试在缺少 venv 或 ezdxf 时直接返回）
+dotnet test VirtualPathCore.sln          # 当前 511 项测试
 
 # Python sidecar（未安装 cadquery-ocp / ifcopenshell 时 STEP/IFC 测试自动跳过）
-tools\cad-convert\.venv\Scripts\python.exe -m pytest tools\cad-convert\tests -q
+tools\cad-convert\.venv\Scripts\python.exe -m pytest tools\cad-convert\tests -q   # 24 passed
 ```
 
-## 限制与后续（M8）
+新增 Core 测试文件：`CadImportWizardTests.cs`（规划、请求校验、错误映射、向导状态机：空闲 → 转换中 → 成功 / 错误 / 取消、
+整厂应用与撤销 / 重做）、`CadPlacementMatcherTests.cs`（匹配样例集、别名、歧义、属性、候选提取、对齐 ViewModel、应用 / 覆盖 / 撤销、
+`CadSource` 往返）、`PlantGeometryServiceTests.cs`（OBB / SAT / 净空 / 通道 / 导出）与 `CadPlacementIntegrationTests.cs`
+（用 `ezdxf` 生成含块引用的微型 DXF → 真实 sidecar → 向导 → 匹配 → 工位）。
 
-- **原生 DWG** 未实现（仅 DXF）；后续可在同一 CLI 契约后接入 ODA / LibreDWG 或原生读取器。
-- **完整 M1b 界面**（格式选择、导入对话框、图层树、映射提示）不在本切片内。
-- **M8 占位对齐**：`blockPlaceholders`（及带 `insert` 的占位节点）提供块名、glTF 坐标系下的位置/旋转/缩放与 ATTRIB 标签，用于将 DXF 块 / IFC 构件匹配到设备库模型并替换为真实设备模型。
+## 限制与后续
+
+- **GLB 尚未在视口渲染**：导入向导会记录转换并创建区域 / 产线，占位对齐会添加工位（由 `PlantSceneBuilder` 以占位盒体显示）；
+  转换出的 `model.glb`（CAD 图层、带状几何、真实设备网格）尚未载入 3D 场景。后续切片可在 `CadImportResult.GlbPath` 上
+  增加网格导入器 / 图层树。
+- **原生 DWG** 未实现（仅 DXF）；向导会直接拒绝 `.dwg` 并提示先导出 DXF（AutoCAD 另存为、ODA File Converter、LibreDWG `dwg2dxf`）。
+  后续可在同一 CLI 契约下接入 ODA / LibreDWG 或原生读取器。
+- **对齐是建议 + 手动下拉框**：匹配基于词元与中英文别名表（不含模糊编辑距离）；单独写 `CNC` 会报告歧义，未知块名保持未匹配。
+  尚无图层树 / 映射编辑器、逐行位置编辑，也不会在设备库变化时自动重新对齐；DXF 块引用的缩放不参与计算。
 - **大体积 IFC**（>100 MB）目前在 Python 中顺序三角化；若接近 3 分钟预算，可改为并行迭代或几何预过滤。
 - **单产品多材质** 目前只保留主导材质；逐面材质分组需要在 GLB 写入器中支持多 primitive。
 - **DXF** 仅导入模型空间，文字仅作元数据，块仅作占位；标注/引线被跳过并给出告警；几何按图层聚合（不按实体拆分）。
