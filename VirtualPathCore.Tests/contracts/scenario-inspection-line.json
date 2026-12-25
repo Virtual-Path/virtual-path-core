@@ -1,0 +1,104 @@
+{
+  "schemaVersion": "1.0",
+  "scenarioId": "scn_inspection_line",
+  "name": "检测线 A 方案",
+  "description": "上料输送 → 视觉检测 → 分拣 → 装箱 的整线方案示例。",
+  "units": { "length": "mm", "time": "s", "upAxis": "Y" },
+  "zones": [
+    {
+      "id": "zone_1",
+      "name": "检测车间",
+      "lines": [
+        {
+          "id": "line_1",
+          "name": "检测线 A",
+          "stations": [
+            {
+              "id": "st_10",
+              "name": "上料输送",
+              "modelId": "eq.conveyor.belt@1.0.0",
+              "transform": { "pos": [2000, 0, 5000], "rotY": 0 },
+              "footprint": { "size": [3000, 900], "clearance": 600 },
+              "process": { "cycleTime": { "dist": "constant", "value": 8 } },
+              "buffer": { "out": { "capacity": 20 } }
+            },
+            {
+              "id": "st_20",
+              "name": "视觉检测",
+              "modelId": "eq.vision.station@1.0.0",
+              "transform": { "pos": [5600, 0, 5000], "rotY": 0 },
+              "footprint": { "size": [1200, 1200], "clearance": 800 },
+              "process": {
+                "cycleTime": { "dist": "triangular", "min": 5, "mode": 6, "max": 9 },
+                "mtbf": 36000,
+                "mttr": 600
+              },
+              "buffer": { "in": { "capacity": 10 }, "out": { "capacity": 10 } },
+              "tags": ["vision", "quality-gate"]
+            },
+            {
+              "id": "st_30",
+              "name": "分拣",
+              "modelId": "eq.sorter.delta@1.0.0",
+              "transform": { "pos": [8200, 0, 5000], "rotY": 0 },
+              "footprint": { "size": [1600, 1600], "clearance": 600 },
+              "process": { "cycleTime": { "dist": "triangular", "min": 4, "mode": 5, "max": 7 } }
+            },
+            {
+              "id": "st_40",
+              "name": "装箱",
+              "modelId": "eq.packer.carton@1.0.0",
+              "transform": { "pos": [11400, 0, 5000], "rotY": 0 },
+              "footprint": { "size": [2400, 1800], "clearance": 900 },
+              "process": {
+                "cycleTime": { "dist": "normal", "mean": 12, "stdDev": 2, "min": 8, "max": 20 },
+                "setup": 120
+              }
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "products": [
+    {
+      "id": "p_A",
+      "name": "控制盒组件",
+      "route": ["st_10", "st_20", "st_30", "st_40"],
+      "bom": ["mat_housing", "mat_label"]
+    }
+  ],
+  "orders": [
+    { "id": "wo_001", "productId": "p_A", "qty": 120, "releaseAt": 0, "dueAt": 28000, "priority": 5 },
+    { "id": "wo_002", "productId": "p_A", "qty": 80, "releaseAt": 12000, "dueAt": 28800, "priority": 1 }
+  ],
+  "shifts": [
+    {
+      "id": "shift_day",
+      "name": "白班",
+      "start": 0,
+      "end": 28800,
+      "breaks": [{ "start": 14400, "end": 15000 }]
+    }
+  ],
+  "aisles": [
+    { "id": "aisle_1", "name": "主通道", "width": 1600, "minWidth": 1500 },
+    { "id": "aisle_2", "name": "设备检修通道", "width": 1400, "minWidth": 1200 }
+  ],
+  "connections": [
+    { "from": "st_10", "to": "st_20", "type": "conveyor", "travelTime": 2 },
+    { "from": "st_20", "to": "st_30", "type": "conveyor", "travelTime": 2 },
+    { "from": "st_30", "to": "st_40", "type": "conveyor", "travelTime": 3 }
+  ],
+  "simulation": {
+    "horizon": 28800,
+    "warmup": 1800,
+    "seeds": [1, 2, 3],
+    "detail": "standard"
+  },
+  "metadata": {
+    "author": "Virtual Path",
+    "createdAt": "2026-12-25T00:00:00Z",
+    "notes": "Inspection line reference scenario used by contract tests and M2 golden runs."
+  }
+}

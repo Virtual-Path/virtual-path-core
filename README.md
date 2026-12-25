@@ -232,7 +232,7 @@ flowchart TB
 | Imaging | StbImageSharp, ImageSharp-free PNG16 writer and JPEG encoder |
 | Model I/O | glTF 2.0 / GLB, STL (binary + ASCII, mm) and OBJ / MTL (mm) import; glTF, binary STL and OBJ + MTL export; `.vpproj` JSON project format |
 | Node graphs | Built-in scene graph evaluator and visual-script runtime; custom-drawn Avalonia canvas (`NodeGraphControl`) with no external node-editor dependency |
-| Tests | xUnit — geometry, project round-trips, picking, animation, scene generator, CAD units / placement / arrays / parametric primitives / STL & OBJ codecs / measurement snapping, section-plane clipping math, interference checker, dimension geometry, lens math, parts library & BOM exporter, node graph evaluation, geometry nodes, presets & visual-script runtime, shadow-map bounds & light fit, material detail / lighting persistence, procedural batching, shader contracts and graphics quality presets / render-scale resolution (284 tests) |
+| Tests | xUnit — geometry, project round-trips, picking, animation, scene generator, CAD units / placement / arrays / parametric primitives / STL & OBJ codecs / measurement snapping, section-plane clipping math, interference checker, dimension geometry, lens math, parts library & BOM exporter, node graph evaluation, geometry nodes, presets & visual-script runtime, shadow-map bounds & light fit, material detail / lighting persistence, procedural batching, shader contracts, graphics quality presets / render-scale resolution, plant hierarchy / equipment library / Scenario v1 interop (328 tests) |
 
 ---
 
@@ -353,6 +353,7 @@ virtual-path-core/
 │   │   └── OpenGL/                    # Renderer, Shader, Mesh, Texture, Pipeline
 │   ├── Helpers/                       # MeshFactory, MeshBuilder, LineIcon, converters
 │   ├── Resources/
+│   │   ├── Equipment/                 # Equipment library starter manifest (equipment-library.json)
 │   │   ├── Localization/              # Strings.en.axaml · Strings.zh-CN.axaml
 │   │   ├── Models/                    # Test model fixtures (Sphere.glb)
 │   │   ├── Shaders/                   # PBR, Grid, Gizmo, Shadow, Post (GLSL ES 3.0)
@@ -364,7 +365,7 @@ virtual-path-core/
 │       └── Components/                # AppMenu, DialogTitleBar, MainView viewport host
 ├── VirtualPathCore.Desktop/           # Desktop host executable (Avalonia)
 ├── VirtualPathCore.CameraBridge/      # Headless MJPEG server + batch dataset export
-├── VirtualPathCore.Tests/             # xUnit regression tests (284 tests)
+├── VirtualPathCore.Tests/             # xUnit regression tests (328 tests)
 └── VirtualPathCore.sln
 ```
 
@@ -427,7 +428,7 @@ Contributions are welcome! Please read [CONTRIBUTING.md](CONTRIBUTING.md) first:
 
 1. Fork the repository and create a feature branch.
 2. Follow the existing MVVM, service and XAML styling conventions; add new strings to both language dictionaries.
-3. Verify with `dotnet build VirtualPathCore.sln` and `dotnet test VirtualPathCore.sln` (284 tests).
+3. Verify with `dotnet build VirtualPathCore.sln` and `dotnet test VirtualPathCore.sln` (328 tests).
 4. Open a pull request using the PR template, attaching before/after screenshots for UI work.
 
 By participating you agree to our [Code of Conduct](CODE_OF_CONDUCT.md). For security issues, please follow [SECURITY.md](SECURITY.md) and report privately — never in a public issue.
@@ -443,6 +444,7 @@ By participating you agree to our [Code of Conduct](CODE_OF_CONDUCT.md). For sec
 | [docs/first-scene.md](docs/first-scene.md) | First-scene walkthrough tutorial: generate, edit, animate, capture and export |
 | [docs/camerabridge-api.md](docs/camerabridge-api.md) | CameraBridge API reference: CLI flags, HTTP endpoints, intrinsics and dataset schemas |
 | [docs/accessibility.md](docs/accessibility.md) | Keyboard, screen-reader names, contrast audit and known limitations |
+| [docs/plant-and-equipment.md](docs/plant-and-equipment.md) | Plant hierarchy, equipment library manifest format, validation / content hashes and Scenario v1 interop (EN · [简体中文](docs/plant-and-equipment.zh-CN.md)) |
 | [docs/brand/](docs/brand/README.md) | Logo, wordmark, icon and brand guide |
 
 ---

@@ -1,0 +1,99 @@
+{
+  "schemaVersion": "1.0",
+  "scenarioId": "scn_palletizing_cell",
+  "name": "码垛单元方案",
+  "description": "进料辊道 → 码垛机器人 → 缠膜机 → 出料辊道 的码垛单元示例。",
+  "units": { "length": "mm", "time": "s", "upAxis": "Y" },
+  "zones": [
+    {
+      "id": "zone_1",
+      "name": "成品仓",
+      "lines": [
+        {
+          "id": "line_1",
+          "name": "码垛线 A",
+          "stations": [
+            {
+              "id": "st_10",
+              "name": "进料辊道",
+              "modelId": "eq.conveyor.roller@1.0.0",
+              "transform": { "pos": [2000, 0, 4000], "rotY": 0 },
+              "footprint": { "size": [2800, 1000], "clearance": 600 },
+              "process": { "cycleTime": { "dist": "constant", "value": 6 } },
+              "buffer": { "out": { "capacity": 12 } }
+            },
+            {
+              "id": "st_20",
+              "name": "码垛机器人",
+              "modelId": "eq.robot.palletizer@1.2.0",
+              "transform": { "pos": [6000, 0, 4000], "rotY": 90 },
+              "footprint": { "size": [2600, 2600], "clearance": 1200 },
+              "process": {
+                "cycleTime": { "dist": "triangular", "min": 14, "mode": 16, "max": 22 },
+                "setup": 180,
+                "mtbf": 48000,
+                "mttr": 1200
+              },
+              "buffer": { "in": { "capacity": 6 } }
+            },
+            {
+              "id": "st_30",
+              "name": "缠膜机",
+              "modelId": "eq.wrapper.stretch@1.0.0",
+              "transform": { "pos": [9600, 0, 4000], "rotY": 0 },
+              "footprint": { "size": [2000, 2000], "clearance": 1000 },
+              "process": { "cycleTime": { "dist": "triangular", "min": 20, "mode": 24, "max": 30 } }
+            },
+            {
+              "id": "st_40",
+              "name": "出料辊道",
+              "modelId": "eq.conveyor.roller@1.0.0",
+              "transform": { "pos": [13200, 0, 4000], "rotY": 0 },
+              "footprint": { "size": [3000, 1000], "clearance": 600 },
+              "process": { "cycleTime": { "dist": "constant", "value": 8 } }
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "products": [
+    {
+      "id": "p_CARTON",
+      "name": "整托纸箱",
+      "route": ["st_10", "st_20", "st_30", "st_40"],
+      "bom": ["mat_carton", "mat_pallet", "mat_film"]
+    }
+  ],
+  "orders": [
+    { "id": "wo_101", "productId": "p_CARTON", "qty": 60, "releaseAt": 0, "dueAt": 27000 },
+    { "id": "wo_102", "productId": "p_CARTON", "qty": 60, "releaseAt": 14400, "dueAt": 28800 }
+  ],
+  "shifts": [
+    {
+      "id": "shift_day",
+      "name": "白班",
+      "start": 0,
+      "end": 28800,
+      "breaks": [{ "start": 14400, "end": 15000 }]
+    }
+  ],
+  "aisles": [
+    { "id": "aisle_1", "name": "叉车通道", "width": 1800, "minWidth": 1600 }
+  ],
+  "connections": [
+    { "from": "st_10", "to": "st_20", "type": "conveyor", "travelTime": 3 },
+    { "from": "st_20", "to": "st_30", "type": "agv", "travelTime": 5 },
+    { "from": "st_30", "to": "st_40", "type": "conveyor", "travelTime": 3 }
+  ],
+  "simulation": {
+    "horizon": 28800,
+    "warmup": 1800,
+    "seeds": [11, 12],
+    "detail": "standard"
+  },
+  "metadata": {
+    "author": "Virtual Path",
+    "createdAt": "2026-12-25T00:00:00Z"
+  }
+}

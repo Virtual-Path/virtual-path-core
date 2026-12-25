@@ -21,6 +21,15 @@
   </ItemGroup>
 
   <ItemGroup>
+    <!-- Scenario v1 contract fixtures, copied from ..\virtual-path-sim\contracts\examples (the single source of truth):
+         scenario-inspection-line.json, scenario-palletizing.json, scenario-machining.json. The copies live in
+         contracts\ so this repository builds standalone and are written to contracts\ in the test output. -->
+    <None Update="contracts\scenario-*.json">
+      <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+    </None>
+  </ItemGroup>
+
+  <ItemGroup>
     <ProjectReference Include="..\VirtualPathCore\VirtualPathCore.csproj" />
   </ItemGroup>
 
