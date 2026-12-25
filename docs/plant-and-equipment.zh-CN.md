@@ -1,7 +1,8 @@
 # 整厂层级、设备模型库与 Scenario v1 互通
 
-里程碑 **M1a** 的非 UI 数据基座：整厂场景层级、设备模型库，以及与 `virtual-path-sim` **Scenario v1** 契约的读取侧互通。
-以下内容全部是 `VirtualPathCore` 中不依赖 UI 的普通 .NET 代码，供后续编辑器面板与渲染逻辑直接使用。
+里程碑 **M1a** 的数据基座与首个桌面 UI 切片：整厂场景层级、设备模型库、与 `virtual-path-sim` **Scenario v1** 契约的双向互通，
+以及让整厂层级与设备库在应用中可用的编辑面板（整厂浏览器、设备库浏览器、工位属性检查器、Scenario 导入 / 导出与占位 3D 可视化）。
+数据层是 `VirtualPathCore` 中不依赖 UI 的普通 .NET 代码；编辑器逻辑位于不依赖 UI 的 ViewModel 中，并有单元测试覆盖。
 
 | 模块 | 代码位置 |
 | --- | --- |
@@ -11,6 +12,9 @@
 | 设备模型库 | `VirtualPathCore/Models/Equipment/` + `EquipmentLibrary`、`BuiltinEquipmentSources` |
 | 起始清单 | `VirtualPathCore/Resources/Equipment/equipment-library.json` |
 | Scenario v1 | `VirtualPathCore/Models/Scenario/ScenarioV1.cs`、`ScenarioV1Json`、`ScenarioV1Mapper` |
+| 整厂编辑工作区 | `VirtualPathCore/ViewModels/PlantEditorViewModel.cs`、`PlantTreeNode`、`LibraryModelItem`、`StationInspectorViewModel`、`MainViewModel.Plant.cs`、`PlantStationPlacement`、`PlantChangeCommand` |
+| 占位 3D 可视化 | `VirtualPathCore/Services/PlantSceneBuilder.cs` |
+| 桌面 UI | `VirtualPathCore/Views/MainWindow.axaml`（侧边栏「整厂」页签、工位检查器）、`Views/Components/AppMenu.axaml`、`Resources/Localization/Strings.*.axaml` |
 
 ## 统一约定
 
@@ -238,14 +242,104 @@ var minimal  = ScenarioV1Mapper.ToScenario(plant);                 // 无模板�
 并在构建时写入测试输出目录的 `contracts/`（说明见 `VirtualPathCore.Tests/contracts/README.md`）。`ScenarioV1InteropTests`
 解析它们、断言关键字段、验证语义级往返一致、用起始模型库映射到整厂层级，再从层级重建 Scenario。
 
+## 4. 桌面编辑器 UI
+
+M1a 的 UI 切片在主窗口中提供整厂层级与设备库的编辑能力。所有编辑操作都经过 `PlantEditorViewModel`（不依赖 UI，有 ViewModel
+级单元测试），并在共享的 `UndoRedoManager` 上记录基于快照的撤销步骤（Ctrl+Z / Ctrl+Y、工具栏与「编辑」菜单）。
+
+### 入口
+
+| 入口 | 位置 |
+| --- | --- |
+| 整厂浏览器 + 设备库 | 左侧边栏顶部的 **整厂** 页签（与 **场景** 页签并列） |
+| 从菜单打开整厂页签 | **窗口 → 整厂布局与设备库** |
+| 导入 Scenario v1 | **文件 → 导入场景 JSON...** |
+| 导出 Scenario v1 | **文件 → 导出 → 导出场景 JSON...** |
+| 工位检查器 | 右侧属性面板；在整厂树中选中工位时自动显示 |
+
+不新增单键快捷键；沿用现有的 **Ctrl+Z / Ctrl+Y** 撤销 / 重做、**Esc**（检查器显示工位时取消工位选择）、
+**Enter / 失去焦点**（提交树内联重命名与工位名称输入）与 **Delete**（焦点位于整厂树内时删除所选整厂节点，否则与以前一样删除所选场景对象）。
+
+### 整厂浏览器
+
+- 树结构为 **整厂 → 区域 → 产线 → 工位 → 设备**；每行显示节点名称（可直接在树中编辑）与右侧的稳定 ID；工位 / 设备行的
+  提示框显示其 ID 与设备模型 ID。
+- 工具栏按钮（也在树的右键菜单中）：**+ 区域**、**+ 产线**、**+ 工位**、**+ 设备**、**重命名**、**删除**。添加操作以上下文
+  选择为准：产线添加到所选区域（或当前选择所在的区域），工位添加到所选产线，设备添加到所选工位。缺少上下文时按钮保持禁用，
+  工具栏下方的状态行会提示需要选择什么。
+- 选中工位会更新共享的 `MainViewModel.SelectedStation` 并打开工位检查器。在 3D 场景树（或视口）中选中场景对象会清除工位选择；
+  选中工位期间对象检查器让位于工位检查器。`Esc` 清除选择。
+- 添加 / 重命名 / 删除会更新脏标记（`IsModified`，标题中的 `*`），并可撤销 / 重做。创建整厂属于第一个区域的撤销步骤：
+  撤销第一个区域即回到「无整厂」。
+
+### 设备库浏览器
+
+- 位于 **整厂** 页签底部，加载 `EquipmentLibrary.LoadDefault()`。
+- 搜索框（ID / 名称 / 类别 / 描述 / 标签）与 **类别**、**标签** 下拉框过滤列表；清除按钮重置全部筛选。每行显示模型名称、
+  `builtin:placeholder/...` 来源的 **占位** 徽标、类别以及毫米制的占地 / 净空；提示框显示模型 ID 与描述。
+- **添加为工位** 将所选模型追加到所选产线：`ModelId` 为设备库 ID，占地 `width` / `depth` 与 `clearance` 复制自模型
+  （未知模型回退为 1 m × 1 m / 0 mm），名称取模型名称并在产线内去重，位置紧挨着前一个工位沿 +X 放置
+  （`prevX + prevExtentX / 2 + prevClearance + clearance + width / 2`，Z 相同，`Y = 0`；前一个工位的 X 向占用范围会考虑其
+  `rotY`）。空产线从原点开始。所选模型也可通过 **+ 设备** 作为子设备添加。
+
+### 工位检查器
+
+字段在 Enter 或失去焦点时提交；每个字段都会校验、按（工位, 字段）合并为一个撤销步骤，并同步反映在整厂树中。
+
+| 字段 | 属性 | 规则 |
+| --- | --- | --- |
+| 名称 | `PlantStation.Name` | 去除首尾空白，不能为空；树行名称立即更新 |
+| 设备模型 | `PlantStation.ModelId` | 设备库 ID 下拉框（当前 ID 不在库中时也会列出）；须符合 `eq.<name>[@<version>]` |
+| 位置 X / Y / Z | `Transform.Pos`（mm） | 有限数 |
+| 绕 Y 旋转 | `Transform.RotY`（度） | 有限数 |
+| 占地宽度 / 深度 | `Footprint.Size`（mm） | 有限数且 `> 0` |
+| 净空 | `Footprint.Clearance`（mm） | 有限数且 `>= 0` |
+
+非法输入不会生效：字段恢复为已保存的值，并在卡片中显示本地化错误信息。
+
+### Scenario v1 导入 / 导出
+
+- **文件 → 导入场景 JSON...** 读取 Scenario v1 JSON（`ScenarioV1Json.Load`），用
+  `ScenarioV1Mapper.ToPlantLayout(scenario, Library)` 映射并作为一个可撤销步骤替换当前整厂；导入的文档保留为导出模板。
+  语义问题（`unknown_model`、`route_unknown_station` 等）会在警告对话框中列出，整厂仍会构建；解析错误显示为错误对话框，
+  当前整厂保持不变。
+- **文件 → 导出 → 导出场景 JSON...** 生成 `ScenarioV1Mapper.ToScenario(plant, template)` 并用 `ScenarioV1Json.Save` 写出
+  （文件选择器，`*.json`）。区域 / 产线 / 工位始终来自当前整厂；产品、订单、班次、通道、连接、仿真与元数据保留自导入模板。
+  新建项目、打开项目或未导入过场景时模板为空，导出会合成最小 Scenario（单一产品按顺序经过全部工位 + 默认 8 小时班次 + 默认仿真）。
+
+### 文档接线（`.vpproj`）
+
+- `MainViewModel.Plant` 持有 `PlantEditorViewModel`。`LoadProjectAsync` 通过 `ProjectService.LoadPlantLayout(path)` 读取可选的
+  整厂段落并调用 `Plant.LoadPlant(...)`（不记入撤销栈、选中根节点、清空场景模板）。没有 `PlantLayout` 段落的旧项目加载后为
+  **无整厂**，其余行为与以前完全一致。
+- `SaveProjectToAsync` 与自动保存把 `Plant.Plant` 传给 `ProjectService.Save(..., plantLayout: ...)`；**新建项目** 会清空整厂。
+  除项目加载期间外，任何整厂改动都会置 `IsModified`。
+- 整厂编辑的撤销 / 重做共用现有的 **编辑 → 撤销 / 重做**（Ctrl+Z / Ctrl+Y）与工具栏按钮。包含整厂占位根克隆的场景撤销快照在
+  撤销 / 重做后仍只会解析为一份全新的可视化根。
+
+### 占位 3D 可视化
+
+- `PlantSceneBuilder` 把每个工位转换为纯规格（毫米 → 场景米制）：一个按工位占地（`width × depth`）与设备模型高度（缺省 1800 mm）
+  确定的 **工位主体** 盒体，位于工位变换处；净空 `> 0` 时额外生成一块 **净空垫**（厚 20 mm，尺寸为占地 + `2 × clearance`）。
+  颜色：琥珀色 = 占位模型（`builtin:placeholder/...`），钢蓝色 = 已解析的 builtin 零件 / 场景替身，红色 = 设备库中不存在的模型 ID；
+  净空垫为深青色。`Transform.Scale` 同时缩放尺寸与净空。
+- `PlantSceneBuilder.BuildSceneObject` 把规格包装为名为 `<整厂名> · 布局` 的装配根（参数化盒体，因此尺寸仍可在对象检查器中查看 /
+  编辑），并写入 `PlantVisual` 自定义属性标记。对象检查器可以像普通场景对象一样选中这些盒体；整厂编辑会重建该根。
+- `MainViewModel.RefreshPlantVisualization` 在每次整厂变更、项目加载、场景导入与场景替换后运行：先移除所有带标记的根
+  （包括场景撤销恢复出来的克隆），再重建占位装配，因此布局不会重复。带标记的根会在 `.vpproj` 保存与自动保存时被过滤掉
+  （`SceneRootsForSave`），重新打开项目时由保存的 `PlantLayout` 重建。
+
 ## 局限与后续步骤
 
-- **尚无 UI**：整厂树面板、模型库浏览器、工位属性检查器（占地/净空叠加显示）、吸附放置、工位/子设备渲染是接下来的 M1a UI 工作。
-- **尚未绑定网格**：`builtin:` 来源目前只解析到注册表元数据；单机程序化模型（CNC、分拣机、缠绕机、清洗机、激光打标机、装箱机）
-  在专属生成器或 glTF 资产就绪前为有文档占位。现有程序化入口为 `PartsLibrary.Find(target).Build()` 与
-  `IndustrialSceneGenerator.Build(scene, …)`。
-- **PlantLayout 只保存物理层级**：产品、订单、班次、通道、连接、仿真与元数据保留在 `ScenarioV1` 中；无模板导出时合成最小
-  Scenario（单一产品按顺序经过全部工位 + 默认 8 小时班次）。
-- **未内嵌 JSON Schema 校验器**：校验逻辑按 Scenario v1 中整厂/设备层所需规则手写；契约测试仍以 `virtual-path-sim` 为单一事实源。
-- 目前 Scenario → plant 不丢字段；plant → Scenario 会原样保留模板的交叉引用，后续在编辑器中增删工位时需同步更新
-  `products[].route` 与 `connections[]`。
+- **仅占位渲染**：工位主体是按占地 / 高度生成的通用盒体（加上净空垫）。真实程序化 / glTF 设备网格、子设备盒体、实例化、LOD 与
+  空间索引仍是 M1a 的待办项；`builtin:` 来源目前只解析到注册表元数据与颜色。单机程序化模型（CNC、分拣机、缠绕机、清洗机、
+  激光打标机、装箱机）在专属生成器或 glTF 资产就绪前仍为有文档占位。
+- **编辑范围**：桌面 UI 覆盖 添加 / 重命名 / 删除 / 选择、上述工位字段、设备库搜索 / 放置与 Scenario v1 导入 / 导出。尚未提供：
+  跨产线 / 区域的拖拽重排或改挂（模型中已有 `MoveStation` / `MoveLine` / `MoveZone` / `MoveEquipment`）、2D 占地 / 净空叠加显示、
+  吸附放置、工艺 / 缓冲区编辑、设备库增删改与版本回退、自定义清单加载。
+- **Scenario 模板保持原样**：导入后增删或重排工位不会重写模板的 `products[].route` 与 `connections[]`，因此它们可能引用已不存在的
+  工位 ID（`virtual-path-sim` 校验时会报告 `route_unknown_station` / `connection_unknown_station`）。无模板导出时会合成最小
+  Scenario，使单一产品按顺序经过当前全部工位。
+- **撤销历史**：整厂编辑与场景编辑共用同一个 `UndoRedoManager` 栈；生成工业场景或加载项目会清空该栈（既有行为），整厂撤销历史
+  也会一并清空。
+- **未内嵌 JSON Schema 校验器**：校验逻辑按 Scenario v1 中整厂 / 设备层所需规则手写；契约测试仍以 `virtual-path-sim` 为单一事实源。

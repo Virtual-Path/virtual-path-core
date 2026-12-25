@@ -44,7 +44,8 @@
                                     NodeGraphClicked="OpenNodeGraph"
                                     SettingsClicked="OpenSettings"
                                     AboutClicked="OpenAbout"
-                                    ResetLayoutClicked="ResetWindowLayoutMenu"/>
+                                    ResetLayoutClicked="ResetWindowLayoutMenu"
+                                    PlantPanelClicked="OpenPlantPanel"/>
 
                 <!-- Pane toggles & settings live in the title bar to keep the toolbar on one row -->
                 <StackPanel Grid.Column="4" Orientation="Horizontal" Spacing="2" VerticalAlignment="Center" Margin="0,0,10,0">
@@ -266,9 +267,25 @@
             </Grid>
         </Border>
 
-        <!-- ===== Scene Hierarchy + Quick Tools sidebar ===== -->
+        <!-- ===== Sidebar: Scene hierarchy / Plant layout & equipment tabs ===== -->
         <Border x:Name="SidebarBorder" Grid.Row="2" Grid.Column="0" Background="{DynamicResource SidebarBgBrush}" BorderThickness="0,0,1,0" BorderBrush="{DynamicResource DividerBrush}">
-            <Grid RowDefinitions="Auto,*,Auto,Auto">
+            <Grid RowDefinitions="Auto,*">
+                <!-- Sidebar tabs: Scene | Plant -->
+                <Border Grid.Row="0" Padding="10,8,10,8" BorderThickness="0,0,0,1" BorderBrush="{DynamicResource HairlineBrush}">
+                    <Border Padding="3" CornerRadius="9" Background="{DynamicResource CardBgBrush}" BorderBrush="{DynamicResource BorderBrush}" BorderThickness="1">
+                        <Grid ColumnDefinitions="*,*" ColumnSpacing="2">
+                            <ToggleButton x:Name="SidebarSceneTab" Grid.Column="0" Classes="inspector-tab" Tag="0" Click="OnSidebarTabClick"
+                                          Content="{DynamicResource TabScene}" AutomationProperties.Name="{DynamicResource TabScene}"
+                                          IsChecked="{Binding IsSceneSidebarTab, Mode=OneWay}"/>
+                            <ToggleButton x:Name="SidebarPlantTab" Grid.Column="1" Classes="inspector-tab" Tag="1" Click="OnSidebarTabClick"
+                                          Content="{DynamicResource TabPlant}" AutomationProperties.Name="{DynamicResource TabPlant}"
+                                          IsChecked="{Binding IsPlantSidebarTab, Mode=OneWay}"/>
+                        </Grid>
+                    </Border>
+                </Border>
+
+                <!-- Scene tab: scene hierarchy + quick tools -->
+                <Grid Grid.Row="1" RowDefinitions="Auto,*,Auto,Auto" IsVisible="{Binding IsSceneSidebarTab}">
                 <!-- Scene header -->
                 <Border Grid.Row="0" Padding="8,10,10,8" BorderThickness="0,0,0,1" BorderBrush="{DynamicResource HairlineBrush}">
                     <Grid ColumnDefinitions="Auto,*,Auto">
@@ -430,6 +447,167 @@
                         </Button>
                     </Grid>
                 </Border>
+                </Grid>
+
+                <!-- Plant tab: plant explorer + equipment library browser -->
+                <Grid Grid.Row="1" RowDefinitions="Auto,Auto,*,Auto" IsVisible="{Binding IsPlantSidebarTab}">
+                    <!-- Header -->
+                    <Grid Grid.Row="0" Margin="12,10,12,6" ColumnDefinitions="*,Auto">
+                        <TextBlock Grid.Column="0" Text="{DynamicResource PlantHeader}" Classes="micro-header" VerticalAlignment="Center"/>
+                        <Border Grid.Column="1" Classes="pill" Padding="7,1" VerticalAlignment="Center">
+                            <TextBlock Text="{Binding Plant.StationCount}" FontSize="10.5" FontWeight="Medium" Foreground="{DynamicResource TextTertiaryBrush}"/>
+                        </Border>
+                    </Grid>
+
+                    <!-- Tree actions -->
+                    <Grid Grid.Row="1" Margin="10,0,10,8" ColumnDefinitions="*,*" ColumnSpacing="6" RowDefinitions="Auto,Auto,Auto" RowSpacing="6">
+                        <Button Grid.Row="0" Grid.Column="0" Classes="side-action" Command="{Binding Plant.AddZoneCommand}"
+                                ToolTip.Tip="{DynamicResource TipPlantAddZone}" AutomationProperties.Name="{DynamicResource PlantAddZone}">
+                            <StackPanel Orientation="Horizontal" Spacing="6">
+                                <helpers:LineIcon Data="{StaticResource IconGrid}" Width="12" Height="12" Foreground="{DynamicResource AccentBlueBrush}"/>
+                                <TextBlock Text="{DynamicResource PlantAddZone}" VerticalAlignment="Center" TextTrimming="CharacterEllipsis"/>
+                            </StackPanel>
+                        </Button>
+                        <Button Grid.Row="0" Grid.Column="1" Classes="side-action" Command="{Binding Plant.AddLineCommand}" IsEnabled="{Binding Plant.CanAddLine}"
+                                ToolTip.Tip="{DynamicResource TipPlantAddLine}" AutomationProperties.Name="{DynamicResource PlantAddLine}">
+                            <StackPanel Orientation="Horizontal" Spacing="6">
+                                <helpers:LineIcon Data="{StaticResource IconNodes}" Width="12" Height="12" Foreground="{DynamicResource AccentBlueBrush}"/>
+                                <TextBlock Text="{DynamicResource PlantAddLine}" VerticalAlignment="Center" TextTrimming="CharacterEllipsis"/>
+                            </StackPanel>
+                        </Button>
+                        <Button Grid.Row="1" Grid.Column="0" Classes="side-action" Command="{Binding Plant.AddStationCommand}" IsEnabled="{Binding Plant.CanAddStation}"
+                                ToolTip.Tip="{DynamicResource TipPlantAddStation}" AutomationProperties.Name="{DynamicResource PlantAddStation}">
+                            <StackPanel Orientation="Horizontal" Spacing="6">
+                                <helpers:LineIcon Data="{StaticResource IconCube}" Width="12" Height="12" Foreground="{DynamicResource AccentGreenBrush}"/>
+                                <TextBlock Text="{DynamicResource PlantAddStation}" VerticalAlignment="Center" TextTrimming="CharacterEllipsis"/>
+                            </StackPanel>
+                        </Button>
+                        <Button Grid.Row="1" Grid.Column="1" Classes="side-action" Command="{Binding Plant.AddEquipmentCommand}" IsEnabled="{Binding Plant.CanAddEquipment}"
+                                ToolTip.Tip="{DynamicResource TipPlantAddEquipment}" AutomationProperties.Name="{DynamicResource PlantAddEquipment}">
+                            <StackPanel Orientation="Horizontal" Spacing="6">
+                                <helpers:LineIcon Data="{StaticResource IconTarget}" Width="12" Height="12" Foreground="{DynamicResource AccentGreenBrush}"/>
+                                <TextBlock Text="{DynamicResource PlantAddEquipment}" VerticalAlignment="Center" TextTrimming="CharacterEllipsis"/>
+                            </StackPanel>
+                        </Button>
+                        <Button Grid.Row="2" Grid.Column="0" Classes="side-action" Click="OnPlantRenameClick" IsEnabled="{Binding Plant.CanRenameSelected}"
+                                ToolTip.Tip="{DynamicResource TipPlantRename}" AutomationProperties.Name="{DynamicResource CtxRename}">
+                            <StackPanel Orientation="Horizontal" Spacing="6">
+                                <helpers:LineIcon Data="{StaticResource IconFile}" Width="12" Height="12"/>
+                                <TextBlock Text="{DynamicResource CtxRename}" VerticalAlignment="Center" TextTrimming="CharacterEllipsis"/>
+                            </StackPanel>
+                        </Button>
+                        <Button Grid.Row="2" Grid.Column="1" Classes="side-action" Command="{Binding Plant.DeleteSelectedNodeCommand}" IsEnabled="{Binding Plant.CanDeleteSelected}"
+                                ToolTip.Tip="{DynamicResource TipPlantDelete}" AutomationProperties.Name="{DynamicResource TipPlantDelete}">
+                            <StackPanel Orientation="Horizontal" Spacing="6">
+                                <helpers:LineIcon Data="{StaticResource IconTrash}" Width="12" Height="12" Foreground="{DynamicResource AccentRedBrush}"/>
+                                <TextBlock Text="{DynamicResource BtnDelete}" VerticalAlignment="Center" TextTrimming="CharacterEllipsis"/>
+                            </StackPanel>
+                        </Button>
+                    </Grid>
+
+                    <!-- Explorer tree -->
+                    <Grid Grid.Row="2" RowDefinitions="Auto,*">
+                        <TextBlock Grid.Row="0" Text="{Binding Plant.StatusText}" IsVisible="{Binding Plant.HasStatusText}"
+                                   Margin="14,0,14,6" FontSize="10.5" Foreground="{DynamicResource TextSecondaryBrush}" TextWrapping="Wrap" LineHeight="15"/>
+                        <TreeView Grid.Row="1" x:Name="PlantTree"
+                                  ItemsSource="{Binding Plant.TreeRoots}"
+                                  SelectionMode="Single"
+                                  Background="Transparent" BorderThickness="0"
+                                  Margin="4,0,4,0"
+                                  ScrollViewer.HorizontalScrollBarVisibility="Disabled"
+                                  SelectionChanged="PlantTree_SelectionChanged">
+                            <TreeView.Styles>
+                                <Style Selector="TreeViewItem">
+                                    <Setter Property="IsExpanded" Value="{ReflectionBinding IsExpanded, Mode=TwoWay}"/>
+                                </Style>
+                            </TreeView.Styles>
+                            <TreeView.ItemTemplate>
+                                <TreeDataTemplate x:DataType="vm:PlantTreeNode" ItemsSource="{Binding Children}">
+                                    <Grid ColumnDefinitions="Auto,*,Auto" Margin="2,0,8,0" Height="28" ToolTip.Tip="{Binding Tooltip}">
+                                        <Grid Grid.Column="0" Width="15" Height="15" Margin="1,0,6,0" VerticalAlignment="Center">
+                                            <helpers:LineIcon Data="{StaticResource IconFactory}" Width="13" Height="13" Foreground="{DynamicResource AccentBlueBrush}" IsVisible="{Binding IsPlant}"/>
+                                            <helpers:LineIcon Data="{StaticResource IconGrid}" Width="13" Height="13" Foreground="{DynamicResource AccentBlueBrush}" IsVisible="{Binding IsZone}"/>
+                                            <helpers:LineIcon Data="{StaticResource IconNodes}" Width="13" Height="13" Foreground="{DynamicResource TextSecondaryBrush}" IsVisible="{Binding IsLine}"/>
+                                            <helpers:LineIcon Data="{StaticResource IconCube}" Width="13" Height="13" Foreground="{DynamicResource TextTertiaryBrush}" IsVisible="{Binding IsStation}"/>
+                                            <helpers:LineIcon Data="{StaticResource IconTarget}" Width="13" Height="13" Foreground="{DynamicResource TextTertiaryBrush}" IsVisible="{Binding IsEquipment}"/>
+                                        </Grid>
+                                        <TextBox Grid.Column="1" Classes="borderless" Text="{Binding Name, Mode=OneWay}"
+                                                 Foreground="{DynamicResource TextPrimaryBrush}" VerticalAlignment="Center" FontSize="12"
+                                                 KeyDown="OnPlantNodeNameKeyDown" LostFocus="OnPlantNodeNameLostFocus"/>
+                                        <TextBlock Grid.Column="2" Text="{Binding Detail}" FontFamily="Consolas" FontSize="9.5"
+                                                   Foreground="{DynamicResource TextTertiaryBrush}" VerticalAlignment="Center" Margin="6,0,0,0"
+                                                   MaxWidth="70" TextTrimming="CharacterEllipsis"/>
+                                    </Grid>
+                                </TreeDataTemplate>
+                            </TreeView.ItemTemplate>
+                        </TreeView>
+                        <StackPanel Grid.Row="1" IsVisible="{Binding Plant.HasNoPlant}" IsHitTestVisible="False"
+                                    VerticalAlignment="Top" Margin="16,22,16,0" Spacing="6">
+                            <helpers:LineIcon Data="{StaticResource IconFactory}" Width="28" Height="28" Foreground="{DynamicResource TextTertiaryBrush}" HorizontalAlignment="Center"/>
+                            <TextBlock Text="{DynamicResource PlantEmptyTitle}" FontSize="12.5" FontWeight="SemiBold" Foreground="{DynamicResource TextPrimaryBrush}" HorizontalAlignment="Center"/>
+                            <TextBlock Text="{DynamicResource PlantEmptyHint}" FontSize="11" Foreground="{DynamicResource TextTertiaryBrush}" TextWrapping="Wrap" TextAlignment="Center" LineHeight="16"/>
+                        </StackPanel>
+                    </Grid>
+
+                    <!-- Equipment library browser -->
+                    <Border Grid.Row="3" BorderThickness="0,1,0,0" BorderBrush="{DynamicResource HairlineBrush}">
+                        <StackPanel Margin="10,8,10,10" Spacing="6">
+                            <Grid ColumnDefinitions="*,Auto">
+                                <TextBlock Grid.Column="0" Text="{DynamicResource PlantLibraryHeader}" Classes="micro-header" VerticalAlignment="Center"/>
+                                <TextBlock Grid.Column="1" Text="{Binding Plant.LibraryCountText}" FontSize="10" Foreground="{DynamicResource TextTertiaryBrush}" VerticalAlignment="Center"/>
+                            </Grid>
+                            <Grid>
+                                <TextBox Text="{Binding Plant.LibrarySearchText, Mode=TwoWay}" PlaceholderText="{DynamicResource PlantLibrarySearchWatermark}"
+                                         FontSize="11.5" Padding="28,4,30,4" Height="30" MinHeight="30"/>
+                                <helpers:LineIcon Data="{StaticResource IconSearch}" Width="13" Height="13" HorizontalAlignment="Left" VerticalAlignment="Center" Margin="9,0,0,0"
+                                                  IsHitTestVisible="False" Foreground="{DynamicResource TextTertiaryBrush}"/>
+                                <Button Classes="icon" Width="22" Height="22" MinHeight="22" Padding="0" HorizontalAlignment="Right" VerticalAlignment="Center" Margin="0,0,4,0"
+                                        Command="{Binding Plant.ClearLibraryFiltersCommand}" IsVisible="{Binding Plant.HasLibraryFilter}"
+                                        ToolTip.Tip="{DynamicResource TipPlantLibraryClearFilters}" AutomationProperties.Name="{DynamicResource TipPlantLibraryClearFilters}">
+                                    <helpers:LineIcon Data="{StaticResource IconClose}" Width="10" Height="10"/>
+                                </Button>
+                            </Grid>
+                            <Grid ColumnDefinitions="*,*" ColumnSpacing="6">
+                                <ComboBox Grid.Column="0" ItemsSource="{Binding Plant.LibraryCategoryOptions}" SelectedItem="{Binding Plant.SelectedLibraryCategory, Mode=TwoWay}"
+                                          Height="26" MinHeight="26" FontSize="10.5" Padding="6,0" HorizontalAlignment="Stretch" VerticalAlignment="Center"
+                                          AutomationProperties.Name="{DynamicResource PlantLibraryAllCategories}"/>
+                                <ComboBox Grid.Column="1" ItemsSource="{Binding Plant.LibraryTagOptions}" SelectedItem="{Binding Plant.SelectedLibraryTag, Mode=TwoWay}"
+                                          Height="26" MinHeight="26" FontSize="10.5" Padding="6,0" HorizontalAlignment="Stretch" VerticalAlignment="Center"
+                                          AutomationProperties.Name="{DynamicResource PlantLibraryAllTags}"/>
+                            </Grid>
+                            <Grid>
+                                <ListBox x:Name="LibraryModelList" ItemsSource="{Binding Plant.LibraryModels}" SelectedItem="{Binding Plant.SelectedLibraryModel, Mode=TwoWay}"
+                                         Height="150" Background="{DynamicResource InputBgBrush}" BorderBrush="{DynamicResource BorderBrush}" BorderThickness="1" CornerRadius="8" Padding="2"
+                                         ScrollViewer.HorizontalScrollBarVisibility="Disabled">
+                                    <ListBox.ItemTemplate>
+                                        <DataTemplate x:DataType="vm:LibraryModelItem">
+                                            <StackPanel Spacing="1" ToolTip.Tip="{Binding Tooltip}">
+                                                <Grid ColumnDefinitions="*,Auto" ColumnSpacing="4">
+                                                    <TextBlock Grid.Column="0" Text="{Binding Name}" FontSize="11.5" FontWeight="SemiBold" Foreground="{DynamicResource TextPrimaryBrush}" TextTrimming="CharacterEllipsis"/>
+                                                    <Border Grid.Column="1" Background="{DynamicResource WarningSoftBrush}" CornerRadius="6" Padding="5,1" IsVisible="{Binding IsPlaceholder}" VerticalAlignment="Center">
+                                                        <TextBlock Text="{Binding BadgeText}" FontSize="9" FontWeight="SemiBold" Foreground="{DynamicResource AccentOrangeBrush}"/>
+                                                    </Border>
+                                                </Grid>
+                                                <TextBlock Text="{Binding Subtitle}" FontSize="10" Foreground="{DynamicResource TextTertiaryBrush}" TextTrimming="CharacterEllipsis"/>
+                                            </StackPanel>
+                                        </DataTemplate>
+                                    </ListBox.ItemTemplate>
+                                </ListBox>
+                                <TextBlock Text="{DynamicResource PlantLibraryNoResults}" FontSize="11" Foreground="{DynamicResource TextTertiaryBrush}"
+                                           HorizontalAlignment="Center" VerticalAlignment="Center" TextWrapping="Wrap" TextAlignment="Center" Margin="12,0"
+                                           IsVisible="{Binding Plant.HasNoLibraryResults}" IsHitTestVisible="False"/>
+                            </Grid>
+                            <Button Classes="primary" Height="30" MinHeight="30" HorizontalAlignment="Stretch"
+                                    Command="{Binding Plant.AddSelectedModelAsStationCommand}" IsEnabled="{Binding Plant.CanAddStationFromLibrary}"
+                                    AutomationProperties.Name="{DynamicResource PlantLibraryAddAsStation}" ToolTip.Tip="{DynamicResource TipPlantAddStation}">
+                                <StackPanel Orientation="Horizontal" Spacing="6">
+                                    <helpers:LineIcon Data="{StaticResource IconPlus}" Width="12" Height="12" Foreground="White"/>
+                                    <TextBlock Text="{DynamicResource PlantLibraryAddAsStation}" VerticalAlignment="Center"/>
+                                </StackPanel>
+                            </Button>
+                        </StackPanel>
+                    </Border>
+                </Grid>
             </Grid>
         </Border>
 
@@ -469,7 +647,8 @@
                 </Border>
 
                 <!-- Quick add -->
-                <Border Grid.Row="1" Margin="12,10,12,8" Padding="4" Background="{DynamicResource CardBgBrush}" BorderBrush="{DynamicResource BorderBrush}" BorderThickness="1" CornerRadius="10">
+                <Border Grid.Row="1" Margin="12,10,12,8" Padding="4" Background="{DynamicResource CardBgBrush}" BorderBrush="{DynamicResource BorderBrush}" BorderThickness="1" CornerRadius="10"
+                        IsVisible="{Binding ShowInspectorChrome}">
                     <Grid ColumnDefinitions="*,Auto,*" ColumnSpacing="0">
                         <Button Grid.Column="0" Classes="tool" HorizontalAlignment="Stretch">
                             <Button.Flyout>
@@ -509,7 +688,7 @@
 
                 <!-- Inspector tabs: Object / Look / Arrange -->
                 <Border Grid.Row="2" Margin="12,0,12,8" Padding="3" CornerRadius="9" Background="{DynamicResource CardBgBrush}"
-                        BorderBrush="{DynamicResource BorderBrush}" BorderThickness="1">
+                        BorderBrush="{DynamicResource BorderBrush}" BorderThickness="1" IsVisible="{Binding ShowInspectorChrome}">
                     <Grid ColumnDefinitions="*,*,*" ColumnSpacing="2">
                         <ToggleButton x:Name="InspectorObjectTab" Grid.Column="0" Classes="inspector-tab" Tag="0" Click="OnInspectorTabClick"
                                       Content="{DynamicResource TabObject}" AutomationProperties.Name="{DynamicResource TabObject}"
@@ -526,7 +705,97 @@
                 <!-- Properties content -->
                 <ScrollViewer Grid.Row="3" Margin="12,2,12,0" VerticalScrollBarVisibility="Auto">
                     <StackPanel Spacing="10">
-                        <StackPanel Spacing="10" IsVisible="{Binding HasSelectedObject}">
+                        <!-- Station inspector (plant explorer selection) -->
+                        <StackPanel Spacing="10" IsVisible="{Binding HasSelectedStation}">
+                            <StackPanel DataContext="{Binding Plant.StationInspector}" Spacing="10">
+                                <Border Classes="inspector-card">
+                                    <StackPanel Spacing="8">
+                                        <Grid ColumnDefinitions="*,Auto">
+                                            <StackPanel Grid.Column="0" Orientation="Horizontal" Spacing="6">
+                                                <helpers:LineIcon Data="{StaticResource IconCube}" Width="13" Height="13" Foreground="{DynamicResource AccentGreenBrush}" VerticalAlignment="Center"/>
+                                                <TextBlock Text="{DynamicResource PlantInspectorTitle}" Classes="micro-header" VerticalAlignment="Center"/>
+                                            </StackPanel>
+                                            <Border Grid.Column="1" Classes="pill" Padding="7,1">
+                                                <TextBlock Text="{Binding StationId}" FontFamily="Consolas" FontSize="10" Foreground="{DynamicResource TextSecondaryBrush}"/>
+                                            </Border>
+                                        </Grid>
+                                        <StackPanel Spacing="4">
+                                            <TextBlock Text="{DynamicResource PlantFieldName}" Foreground="{DynamicResource TextSecondaryBrush}" FontSize="11.5"/>
+                                            <TextBox Text="{Binding Name, Mode=TwoWay, UpdateSourceTrigger=LostFocus}" FontSize="12" Height="30" MinHeight="30" Padding="8,4"
+                                                     KeyDown="OnStationNameKeyDown"
+                                                     AutomationProperties.Name="{DynamicResource PlantFieldName}"/>
+                                        </StackPanel>
+                                        <StackPanel Spacing="4">
+                                            <TextBlock Text="{DynamicResource PlantFieldModel}" Foreground="{DynamicResource TextSecondaryBrush}" FontSize="11.5"/>
+                                            <ComboBox ItemsSource="{Binding ModelIdOptions}" SelectedItem="{Binding ModelId, Mode=TwoWay}"
+                                                      HorizontalAlignment="Stretch" Height="30" MinHeight="30" FontSize="11" Padding="8,0"
+                                                      ToolTip.Tip="{DynamicResource TipPlantModelId}" AutomationProperties.Name="{DynamicResource PlantFieldModel}"/>
+                                        </StackPanel>
+                                        <Border Background="{DynamicResource DangerSoftBrush}" CornerRadius="7" Padding="8,5" IsVisible="{Binding HasError}">
+                                            <TextBlock Text="{Binding Error}" FontSize="11" Foreground="{DynamicResource AccentRedBrush}" TextWrapping="Wrap"/>
+                                        </Border>
+                                    </StackPanel>
+                                </Border>
+
+                                <Border Classes="inspector-card">
+                                    <StackPanel Spacing="8">
+                                        <Grid ColumnDefinitions="*,Auto">
+                                            <TextBlock Grid.Column="0" Text="{DynamicResource PlantFieldPosition}" Classes="micro-header" VerticalAlignment="Center"/>
+                                            <Border Grid.Column="1" Classes="pill" Padding="7,1">
+                                                <TextBlock Text="mm" FontSize="10" Foreground="{DynamicResource TextSecondaryBrush}"/>
+                                            </Border>
+                                        </Grid>
+                                        <Grid ColumnDefinitions="16,*,16,*,16,*" ColumnSpacing="4">
+                                            <TextBlock Grid.Column="0" Text="X" Foreground="{DynamicResource AccentRedBrush}" FontSize="11" FontWeight="Bold" VerticalAlignment="Center" HorizontalAlignment="Center"/>
+                                            <controls:NumericBox Grid.Column="1" Value="{Binding PosX, Mode=TwoWay}" Format="0.#" Suffix="mm" Increment="10" Minimum="-1000000" Maximum="1000000"
+                                                                 ToolTip.Tip="X" AutomationProperties.Name="X"/>
+                                            <TextBlock Grid.Column="2" Text="Y" Foreground="{DynamicResource AccentGreenBrush}" FontSize="11" FontWeight="Bold" VerticalAlignment="Center" HorizontalAlignment="Center"/>
+                                            <controls:NumericBox Grid.Column="3" Value="{Binding PosY, Mode=TwoWay}" Format="0.#" Suffix="mm" Increment="10" Minimum="-1000000" Maximum="1000000"
+                                                                 ToolTip.Tip="Y" AutomationProperties.Name="Y"/>
+                                            <TextBlock Grid.Column="4" Text="Z" Foreground="{DynamicResource AccentCyanBrush}" FontSize="11" FontWeight="Bold" VerticalAlignment="Center" HorizontalAlignment="Center"/>
+                                            <controls:NumericBox Grid.Column="5" Value="{Binding PosZ, Mode=TwoWay}" Format="0.#" Suffix="mm" Increment="10" Minimum="-1000000" Maximum="1000000"
+                                                                 ToolTip.Tip="Z" AutomationProperties.Name="Z"/>
+                                        </Grid>
+                                        <Grid ColumnDefinitions="*,Auto" ColumnSpacing="8">
+                                            <TextBlock Grid.Column="0" Text="{DynamicResource PlantFieldRotationY}" Foreground="{DynamicResource TextSecondaryBrush}" FontSize="11.5" VerticalAlignment="Center"/>
+                                            <controls:NumericBox Grid.Column="1" Width="96" Value="{Binding RotY, Mode=TwoWay}" Format="0.#" Suffix="°" Increment="15" Minimum="-360" Maximum="360"
+                                                                 ToolTip.Tip="{DynamicResource PlantFieldRotationY}" AutomationProperties.Name="{DynamicResource PlantFieldRotationY}"/>
+                                        </Grid>
+                                    </StackPanel>
+                                </Border>
+
+                                <Border Classes="inspector-card">
+                                    <StackPanel Spacing="8">
+                                        <Grid ColumnDefinitions="*,Auto">
+                                            <TextBlock Grid.Column="0" Text="{DynamicResource PlantFieldFootprint}" Classes="micro-header" VerticalAlignment="Center"/>
+                                            <Border Grid.Column="1" Classes="pill" Padding="7,1">
+                                                <TextBlock Text="mm" FontSize="10" Foreground="{DynamicResource TextSecondaryBrush}"/>
+                                            </Border>
+                                        </Grid>
+                                        <Grid ColumnDefinitions="*,*" ColumnSpacing="8">
+                                            <StackPanel Grid.Column="0" Spacing="3">
+                                                <TextBlock Text="{DynamicResource PlantFieldWidth}" Foreground="{DynamicResource TextSecondaryBrush}" FontSize="11"/>
+                                                <controls:NumericBox Value="{Binding Width, Mode=TwoWay}" Format="0.#" Suffix="mm" Increment="10" Minimum="1" Maximum="100000"
+                                                                     ToolTip.Tip="{DynamicResource PlantFieldWidth}" AutomationProperties.Name="{DynamicResource PlantFieldWidth}"/>
+                                            </StackPanel>
+                                            <StackPanel Grid.Column="1" Spacing="3">
+                                                <TextBlock Text="{DynamicResource PlantFieldDepth}" Foreground="{DynamicResource TextSecondaryBrush}" FontSize="11"/>
+                                                <controls:NumericBox Value="{Binding Depth, Mode=TwoWay}" Format="0.#" Suffix="mm" Increment="10" Minimum="1" Maximum="100000"
+                                                                     ToolTip.Tip="{DynamicResource PlantFieldDepth}" AutomationProperties.Name="{DynamicResource PlantFieldDepth}"/>
+                                            </StackPanel>
+                                        </Grid>
+                                        <Grid ColumnDefinitions="*,Auto" ColumnSpacing="8">
+                                            <TextBlock Grid.Column="0" Text="{DynamicResource PlantFieldClearance}" Foreground="{DynamicResource TextSecondaryBrush}" FontSize="11.5" VerticalAlignment="Center"/>
+                                            <controls:NumericBox Grid.Column="1" Width="96" Value="{Binding Clearance, Mode=TwoWay}" Format="0.#" Suffix="mm" Increment="10" Minimum="0" Maximum="100000"
+                                                                 ToolTip.Tip="{DynamicResource PlantFieldClearance}" AutomationProperties.Name="{DynamicResource PlantFieldClearance}"/>
+                                        </Grid>
+                                        <TextBlock Text="{DynamicResource PlantFootprintHint}" FontSize="10.5" Foreground="{DynamicResource TextTertiaryBrush}" TextWrapping="Wrap" LineHeight="15"/>
+                                    </StackPanel>
+                                </Border>
+                            </StackPanel>
+                        </StackPanel>
+
+                        <StackPanel Spacing="10" IsVisible="{Binding ShowObjectInspector}">
                             <StackPanel DataContext="{Binding SelectedObject}" Spacing="10">
                                 <StackPanel Spacing="10" IsVisible="{Binding $parent[Window].DataContext.IsInspectorObjectTab}">
 

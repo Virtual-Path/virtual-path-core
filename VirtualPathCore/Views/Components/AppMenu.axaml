@@ -14,11 +14,14 @@
             <MenuItem Header="{DynamicResource MenuSaveAs}" InputGesture="Ctrl+Shift+S" Command="{Binding SaveProjectAsCommand}"/>
             <Separator/>
             <MenuItem Header="{DynamicResource MenuImportModel}" Command="{Binding ImportModelCommand}"/>
+            <MenuItem Header="{DynamicResource MenuImportScenario}" Command="{Binding ImportScenarioCommand}"/>
             <MenuItem Header="{DynamicResource MenuExport}">
                 <MenuItem Header="{DynamicResource MenuExportModel}" Command="{Binding ExportModelCommand}"/>
                 <MenuItem Header="{DynamicResource MenuExportStl}" Command="{Binding ExportStlCommand}"/>
                 <MenuItem Header="{DynamicResource MenuExportObj}" Command="{Binding ExportObjCommand}"/>
                 <MenuItem Header="{DynamicResource MenuExportBom}" Command="{Binding ExportBomCommand}"/>
+                <Separator/>
+                <MenuItem Header="{DynamicResource MenuExportScenario}" Command="{Binding ExportScenarioCommand}"/>
                 <Separator/>
                 <MenuItem Header="{DynamicResource MenuExportDepth}" Command="{Binding ExportDepthMapCommand}"/>
                 <MenuItem Header="{DynamicResource MenuExportIntrinsics}" Command="{Binding ExportCameraIntrinsicsCommand}"/>
@@ -94,6 +97,8 @@
             <MenuItem Header="{DynamicResource MenuToggleScenePanel}" Click="ToggleSidebar"/>
             <MenuItem Header="{DynamicResource MenuToggleInspectorPanel}" Click="ToggleDock"/>
             <MenuItem Header="{DynamicResource MenuToggleToolbar}" Click="ToggleToolbar"/>
+            <Separator/>
+            <MenuItem Header="{DynamicResource MenuPlantPanel}" Click="OpenPlantPanel"/>
             <Separator/>
             <MenuItem Header="{DynamicResource MenuResetLayout}" Click="ResetLayout"/>
         </MenuItem>
