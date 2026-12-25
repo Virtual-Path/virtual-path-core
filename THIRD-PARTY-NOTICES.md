@@ -37,6 +37,20 @@ release package together with `LICENSE` and reproduces the applicable license te
 | xunit.analyzers | 1.18.0 | Apache-2.0 | https://github.com/xunit/xunit.analyzers |
 | xunit.runner.visualstudio | 4.0.2 | Apache-2.0 | https://github.com/xunit/visualstudio.xunit |
 
+## Optional CAD sidecar dependencies (Python, not bundled)
+
+The optional `tools/cad-convert` sidecar is installed separately into a local virtual environment
+and is not redistributed with Virtual Path Core. When installed, it uses the following third-party
+packages under their own licenses:
+
+| Package | Tested version | License | Project |
+| --- | --- | --- | --- |
+| ezdxf | 1.4.5 | MIT | https://github.com/mozman/ezdxf |
+| numpy | 2.5.5 | BSD-3-Clause | https://github.com/numpy/numpy |
+| ifcopenshell | 0.9.0.post1 | LGPL-3.0-or-later | https://github.com/IfcOpenShell/IfcOpenShell |
+| cadquery-ocp (OCP bindings / OpenCASCADE Technology) | 8.0.1.1.0 | Apache-2.0 (bindings) / LGPL-2.1 with OCCT exception (OCCT) | https://github.com/CadQuery/OCP / https://github.com/Open-Cascade-SAS/OCCT |
+| pytest (tests only) | 9.2.0 | MIT | https://github.com/pytest-dev/pytest |
+
 ## Fonts & project assets
 
 - **Inter** font (embedded via `Avalonia.Fonts.Inter`, Copyright 2016 The Inter Project Authors,

@@ -1,0 +1,4 @@
+# Virtual Path Core CAD sidecar — default (DXF) converter path.
+# Tested with Python 3.12, ezdxf 1.4.5 and numpy 2.5.5.
+ezdxf>=1.3,<2
+numpy>=1.26,<3
