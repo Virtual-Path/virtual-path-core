@@ -63,6 +63,7 @@ public partial class MainViewModel
     private void OnPlantSelectionChanged()
     {
         NotifyPlantDerivedState();
+        OnPlaybackPlantSelectionChanged();
     }
 
     /// <summary>Clear the station selection when a scene object becomes the primary selection (tree or viewport click).</summary>
@@ -86,7 +87,9 @@ public partial class MainViewModel
     /// <summary>
     /// Rebuild the plant placeholder scene nodes (tagged with <see cref="PlantSceneBuilder.PlantVisualMarker"/>)
     /// from the current plant. Every tagged root is removed first, including clones restored by scene undo, so
-    /// the view never shows duplicate layouts. The generated roots are excluded from project saves.
+    /// the view never shows duplicate layouts. When scenario / playback visuals (per-station generated objects
+    /// tagged by <see cref="ScenarioSceneGenerator"/>) exist they are kept in sync with the plant instead and no
+    /// single placeholder root is added. The generated roots are excluded from project saves.
     /// </summary>
     public void RefreshPlantVisualization()
     {
@@ -101,7 +104,33 @@ public partial class MainViewModel
             _sceneService.RemoveObject(root);
 
         if (Plant?.Plant == null)
+        {
+            if (ScenarioSceneGenerator.HasGeneratedObjects(_sceneService))
+            {
+                ScenarioSceneGenerator.SyncFromPlant(_sceneService, null, null);
+                PruneSelectionToScene();
+                _sceneService.InvalidateRenderCache();
+                _sceneService.Invalidate();
+            }
             return;
+        }
+
+        if (ScenarioSceneGenerator.HasGeneratedObjects(_sceneService))
+        {
+            // Scenario / playback visuals: update the generated station objects in place, never add a duplicate root.
+            if (IsPlaybackMode) _playbackPresenter?.Detach();
+            ScenarioSceneGenerator.SyncFromPlant(_sceneService, Plant.Plant, Plant.Library);
+            PruneSelectionToScene();
+            if (IsPlaybackMode && _playbackPresenter != null)
+            {
+                _playbackPresenter.Enter();
+                ApplyPlaybackFrame(Playback.CurrentFrame);
+            }
+            _sceneService.InvalidateRenderCache();
+            _sceneService.Invalidate();
+            return;
+        }
+
         var visualRoot = PlantSceneBuilder.BuildSceneObject(Plant.Plant, Plant.Library);
         if (visualRoot == null)
             return;
@@ -112,9 +141,13 @@ public partial class MainViewModel
     /// <summary>True when <paramref name="vm"/> is (or is inside) a generated plant placeholder root.</summary>
     public static bool IsPlantVisualRoot(SceneObjectViewModel? vm) => PlantSceneBuilder.IsPlantVisualObject(vm);
 
-    /// <summary>Scene roots to persist in a project file: user objects without the generated plant visualisation.</summary>
+    /// <summary>True for generated scene roots that are never persisted: plant placeholder roots, scenario station objects and playback markers.</summary>
+    public static bool IsGeneratedSceneRoot(SceneObjectViewModel? vm)
+        => PlantSceneBuilder.IsPlantVisualObject(vm) || ScenarioSceneGenerator.IsGeneratedObject(vm);
+
+    /// <summary>Scene roots to persist in a project file: user objects without generated plant / scenario visuals.</summary>
     public List<SceneObjectViewModel> SceneRootsForSave()
-        => _sceneService.SceneObjects.Where(vm => !PlantSceneBuilder.IsPlantVisualObject(vm)).ToList();
+        => _sceneService.SceneObjects.Where(vm => !IsGeneratedSceneRoot(vm)).ToList();
 
     // ---------- Scenario v1 import / export ----------
 

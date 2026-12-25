@@ -15,6 +15,7 @@
             <Separator/>
             <MenuItem Header="{DynamicResource MenuImportModel}" Command="{Binding ImportModelCommand}"/>
             <MenuItem Header="{DynamicResource MenuImportScenario}" Command="{Binding ImportScenarioCommand}"/>
+            <MenuItem Header="{DynamicResource MenuGenerateScenarioScene}" Command="{Binding GenerateScenarioSceneFromFileCommand}"/>
             <MenuItem Header="{DynamicResource MenuExport}">
                 <MenuItem Header="{DynamicResource MenuExportModel}" Command="{Binding ExportModelCommand}"/>
                 <MenuItem Header="{DynamicResource MenuExportStl}" Command="{Binding ExportStlCommand}"/>
@@ -34,13 +35,13 @@
             <MenuItem Header="{DynamicResource MenuUndo}" InputGesture="Ctrl+Z" Command="{Binding UndoCommand}" IsEnabled="{Binding CanUndo}"/>
             <MenuItem Header="{DynamicResource MenuRedo}" InputGesture="Ctrl+Y" Command="{Binding RedoCommand}" IsEnabled="{Binding CanRedo}"/>
             <Separator/>
-            <MenuItem Header="{DynamicResource BtnDuplicate}" Command="{Binding DuplicateSelectedCommand}"/>
-            <MenuItem Header="{DynamicResource MenuDeleteSelected}" InputGesture="Delete" Command="{Binding DeleteSelectedCommand}"/>
+            <MenuItem Header="{DynamicResource BtnDuplicate}" Command="{Binding DuplicateSelectedCommand}" IsEnabled="{Binding IsEditingEnabled}"/>
+            <MenuItem Header="{DynamicResource MenuDeleteSelected}" InputGesture="Delete" Command="{Binding DeleteSelectedCommand}" IsEnabled="{Binding IsEditingEnabled}"/>
             <Separator/>
             <MenuItem Header="{DynamicResource MenuSettings}" InputGesture="Ctrl+," Click="OpenSettings"/>
         </MenuItem>
         <MenuItem Header="{DynamicResource MenuScene}">
-            <MenuItem Header="{DynamicResource ToolAdd}">
+            <MenuItem Header="{DynamicResource ToolAdd}" IsEnabled="{Binding IsEditingEnabled}">
                 <MenuItem Header="{DynamicResource MenuAddPrimitives}">
                     <MenuItem Header="{DynamicResource MenuAddCube}" Command="{Binding AddCubeCommand}"/>
                     <MenuItem Header="{DynamicResource MenuAddSphere}" Command="{Binding AddSphereCommand}"/>
@@ -98,6 +99,7 @@
             <MenuItem Header="{DynamicResource MenuToggleInspectorPanel}" Click="ToggleDock"/>
             <MenuItem Header="{DynamicResource MenuToggleToolbar}" Click="ToggleToolbar"/>
             <Separator/>
+            <MenuItem Header="{DynamicResource MenuPlayback}" Command="{Binding TogglePlaybackModeCommand}"/>
             <MenuItem Header="{DynamicResource MenuPlantPanel}" Click="OpenPlantPanel"/>
             <Separator/>
             <MenuItem Header="{DynamicResource MenuResetLayout}" Click="ResetLayout"/>

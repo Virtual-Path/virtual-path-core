@@ -62,6 +62,7 @@ public partial class MainViewModel : ViewModelBase
     public void GenerateIndustrialScene(IndustrialSceneOptions options)
     {
         if (options == null) throw new ArgumentNullException(nameof(options));
+        if (IsPlaybackMode) IsPlaybackMode = false;
         var before = _sceneService.SceneObjects.ToList();
         var beforeLighting = ReplaceSceneCommand.CloneLighting(_sceneService.Scene.Lighting);
         bool wasRecording = UndoRedoManager.Instance.RecordingEnabled;
@@ -103,6 +104,7 @@ public partial class MainViewModel : ViewModelBase
 
     private void OnSceneReplaced()
     {
+        if (IsPlaybackMode) IsPlaybackMode = false;
         StopScriptPlayback();
         ClearMeasurementState();
         ClearInterferenceResults();
@@ -297,6 +299,7 @@ public partial class MainViewModel : ViewModelBase
         RefreshRecentProjects();
         RefreshKeyframes();
         InitializePlant();
+        InitializePlayback();
         _playbackTimer = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(33) };
         _playbackTimer.Tick += (_, _) =>
         {
@@ -363,6 +366,7 @@ public partial class MainViewModel : ViewModelBase
         UpdateMeasureHint();
         RefreshKeyframes();
         RefreshInterferenceResults();
+        Playback.RefreshLocalizedText();
     }
 
     private void OnUnitChanged()
@@ -860,6 +864,7 @@ public partial class MainViewModel : ViewModelBase
     [RelayCommand]
     private void DeleteSelected()
     {
+        if (IsPlaybackMode) return;
         var targets = _selectedObjects.Count > 0
             ? _selectedObjects.ToList()
             : (SelectedObject != null ? new List<SceneObjectViewModel> { SelectedObject } : new List<SceneObjectViewModel>());
@@ -873,6 +878,7 @@ public partial class MainViewModel : ViewModelBase
     [RelayCommand]
     private void DuplicateSelected()
     {
+        if (IsPlaybackMode) return;
         var targets = _selectedObjects.Count > 0
             ? _selectedObjects.ToList()
             : (SelectedObject != null ? new List<SceneObjectViewModel> { SelectedObject } : new List<SceneObjectViewModel>());
@@ -1393,7 +1399,7 @@ public partial class MainViewModel : ViewModelBase
     [RelayCommand]
     private void AddKeyframe()
     {
-        if (SelectedObject == null) return;
+        if (IsPlaybackMode || SelectedObject == null) return;
         _sceneService.Animation ??= new AnimationService();
         _sceneService.Animation.AddKeyframe(
             SelectedObject.SceneObject,
@@ -1409,7 +1415,7 @@ public partial class MainViewModel : ViewModelBase
 
     private void AddChannelKey(AnimationChannel channel)
     {
-        if (SelectedObject == null) return;
+        if (IsPlaybackMode || SelectedObject == null) return;
         _sceneService.Animation ??= new AnimationService();
         var t = SelectedObject.SceneObject.Transform;
         _sceneService.Animation.AddChannelKeyframe(
@@ -1432,6 +1438,7 @@ public partial class MainViewModel : ViewModelBase
     [RelayCommand]
     private void PlayAnimation()
     {
+        if (IsPlaybackMode) return;
         _sceneService.Animation ??= new AnimationService();
         _sceneService.Animation.Seek(AnimationTime);
         _sceneService.Animation.Play();
@@ -1838,6 +1845,7 @@ public partial class MainViewModel : ViewModelBase
     [RelayCommand]
     private void Undo()
     {
+        if (IsPlaybackMode) return;
         var selected = SelectedObject;
         UndoRedoManager.Instance.Undo();
         RestoreSelection(selected);
@@ -1848,6 +1856,7 @@ public partial class MainViewModel : ViewModelBase
     [RelayCommand]
     private void Redo()
     {
+        if (IsPlaybackMode) return;
         var selected = SelectedObject;
         UndoRedoManager.Instance.Redo();
         RestoreSelection(selected);
@@ -2119,6 +2128,8 @@ public partial class MainViewModel : ViewModelBase
             return;
 
         _suppressDirty = true;
+        if (IsPlaybackMode) IsPlaybackMode = false;
+        Playback.Reset();
         bool wasRecording = UndoRedoManager.Instance.RecordingEnabled;
         UndoRedoManager.Instance.RecordingEnabled = false;
         try
@@ -2199,6 +2210,7 @@ public partial class MainViewModel : ViewModelBase
     [RelayCommand]
     private async Task ClearScene()
     {
+        if (IsPlaybackMode) return;
         if (!await ConfirmDiscardChangesAsync())
             return;
 
@@ -2261,6 +2273,8 @@ public partial class MainViewModel : ViewModelBase
             var savedPlant = ProjectService.LoadPlantLayout(path);
 
             _suppressDirty = true;
+            if (IsPlaybackMode) IsPlaybackMode = false;
+            Playback.Reset();
             bool wasRecording = UndoRedoManager.Instance.RecordingEnabled;
             UndoRedoManager.Instance.RecordingEnabled = false;
             try

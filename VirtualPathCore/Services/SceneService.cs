@@ -93,6 +93,13 @@ public class SceneService
     /// </summary>
     public bool IsAnimatedOrDescendant(SceneObject? obj)
     {
+        // Objects tagged "DynamicTransform" (for example playback job markers moved every frame) must be
+        // re-rendered from their live transform instead of being baked into static batches.
+        for (var current = obj; current != null; current = current.Parent)
+        {
+            if (current.GetCustomProperty<string>("DynamicTransform") != null)
+                return true;
+        }
         var animated = Animation?.Keyframes;
         if (animated == null || animated.Count == 0)
             return false;

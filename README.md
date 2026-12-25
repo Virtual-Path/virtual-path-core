@@ -100,6 +100,7 @@ The editor is designed with an Apple-inspired neutral graphite interface, suppor
 | **Inspector** | Tabbed layout (**Object** transform / size / parameters, **Look** material / albedo / light, **Arrange** section plane / dimensions / interference check / measurements / align / arrays), reusable `SliderField` rows with editable numeric fields, per-section reset, RGB colour swatch + hex readout, material presets (steel, aluminium, brass, rubber, plastic, wood), texture pickers and clear buttons |
 | **Scene Tree** | Multi-select (Ctrl+click), right-click context menu (rename, focus, duplicate, show/hide, move to root, delete), drag-and-drop reparenting, search with clear / no-results state, eye visibility toggles |
 | **Timeline & Animation** | Collapsible timeline dock with **per-property tracks** (Position / Rotation / Scale), **draggable keyframes** (0.1 s snapping, merges when dropped onto another key), magnetic **playhead snapping**, per-channel key buttons, keyframe **easing** (Linear, Ease In, Ease Out, Ease In-Out, Step), per-object keyframe list (jump / easing / delete) and live playback sync; channels and easing persist in `.vpproj` |
+| **Scenario Scene & Simulation Playback** | **Scenario → scene generation**: every Scenario v1 station becomes a generated placeholder assembly (footprint box + clearance pad, placeholder colours, mm → scene metres, `rotY`), synced in place per station id, kept in step with the plant explorer and filtered from `.vpproj` saves. **Simulation playback dock** (next to the keyframe timeline): load a run with `GET /api/v1/sim-runs/{runId}` + NDJSON `/events?seed=N` from `virtual-path-sim`, local `run.json` + events files, or events only; play / pause, 1×–60× speed, scrubber, `mm:ss / mm:ss` clock, live completed-unit / order / active-job counters; station boxes recolour by machine state (idle / setup / processing / blocked / starved / down), rank-1 bottleneck gets a golden glow, pooled job markers move between stations with linear interpolation, and clicking a station shows its KPI panel (utilization, OEE, blocked %, starved %, completed units) — editing and the keyframe timeline pause while playback is active |
 | **Bilingual & Themes** | Runtime **English / 简体中文** switching (English default) and **Follow System / Dark / Light** appearance; settings persisted to `%APPDATA%\VirtualPathCore\settings.json` |
 | **Native-feeling UX** | Custom app-drawn title bars and dialogs, fade-in dialog motion, recent-projects list, drag `.vpproj` / `.gltf` / `.glb` / `.stl` / `.obj` onto the window, remembered window layout, `Ctrl+,` settings, About sheet |
 | **Project Files** | `.vpproj` stores the full scene graph (meshes, transforms, hierarchy, materials, textures, lights, animation keyframes), parametric parameters, measurements and both node graphs; import glTF / GLB / STL / OBJ, export glTF / STL / OBJ; single-step undo for scene generation, clear, align, arrays, parametric edits and node graph edits |
@@ -233,7 +234,7 @@ flowchart TB
 | Model I/O | glTF 2.0 / GLB, STL (binary + ASCII, mm) and OBJ / MTL (mm) import; glTF, binary STL and OBJ + MTL export; `.vpproj` JSON project format |
 | CAD import | Optional Python sidecar (`tools/cad-convert`): DXF, STEP and IFC → GLB (mm, Y-up) + `metadata.json`; Core service with progress, cancellation, timeout and SHA-256 result cache (no UI yet) |
 | Node graphs | Built-in scene graph evaluator and visual-script runtime; custom-drawn Avalonia canvas (`NodeGraphControl`) with no external node-editor dependency |
-| Tests | xUnit — geometry, project round-trips, picking, animation, scene generator, CAD units / placement / arrays / parametric primitives / STL & OBJ codecs / measurement snapping, section-plane clipping math, interference checker, dimension geometry, lens math, parts library & BOM exporter, node graph evaluation, geometry nodes, presets & visual-script runtime, shadow-map bounds & light fit, material detail / lighting persistence, procedural batching, shader contracts, graphics quality presets / render-scale resolution, plant hierarchy / equipment library / Scenario v1 interop / plant explorer, equipment browser & station inspector UI / placeholder plant scene builder & `.vpproj` document wiring / CAD import pipeline / sidecar runner / metadata validation / cache (419 tests) |
+| Tests | xUnit — geometry, project round-trips, picking, animation, scene generator, CAD units / placement / arrays / parametric primitives / STL & OBJ codecs / measurement snapping, section-plane clipping math, interference checker, dimension geometry, lens math, parts library & BOM exporter, node graph evaluation, geometry nodes, presets & visual-script runtime, shadow-map bounds & light fit, material detail / lighting persistence, procedural batching, shader contracts, graphics quality presets / render-scale resolution, plant hierarchy / equipment library / Scenario v1 interop / plant explorer, equipment browser & station inspector UI / placeholder plant scene builder & `.vpproj` document wiring / CAD import pipeline / sidecar runner / metadata validation / cache / scenario scene generator / simulation event log parser / run record JSON / playback engine / scene presenter & job markers / sim HTTP client / playback view model & editor wiring / EN–zh-CN localization parity (502 tests) |
 
 ---
 
@@ -368,7 +369,7 @@ virtual-path-core/
 │   └── cad-convert/                   # Python CAD sidecar (DXF / STEP / IFC → GLB + metadata.json; local .venv ignored)
 ├── VirtualPathCore.Desktop/           # Desktop host executable (Avalonia)
 ├── VirtualPathCore.CameraBridge/      # Headless MJPEG server + batch dataset export
-├── VirtualPathCore.Tests/             # xUnit regression tests (419 tests)
+├── VirtualPathCore.Tests/             # xUnit regression tests (502 tests)
 └── VirtualPathCore.sln
 ```
 
@@ -413,6 +414,7 @@ The deterministic Sigilgen scenes, SVG sources, PNG exports and full rationale l
 - [x] CAD second tier: section plane, dimension overlay, interference check, lens parametrisation, parts library and BOM export
 - [x] Realistic rendering: linear Cook-Torrance PBR, PCF shadow mapping, analytic environment lighting, procedural surface detail, ACES tone mapping and bloom / vignette presentation
 - [x] Graphics quality presets, render scale, shadow / post / detail toggles and collapsible workspace UI with grouped menus, quick tools and a collapsible toolbar
+- [x] Scenario → scene generation and simulation playback dock (NDJSON event log replay, machine-state colours, interpolated job markers, bottleneck highlight, station KPI panel)
 
 ---
 
@@ -431,7 +433,7 @@ Contributions are welcome! Please read [CONTRIBUTING.md](CONTRIBUTING.md) first:
 
 1. Fork the repository and create a feature branch.
 2. Follow the existing MVVM, service and XAML styling conventions; add new strings to both language dictionaries.
-3. Verify with `dotnet build VirtualPathCore.sln` and `dotnet test VirtualPathCore.sln` (419 tests).
+3. Verify with `dotnet build VirtualPathCore.sln` and `dotnet test VirtualPathCore.sln` (502 tests).
 4. Open a pull request using the PR template, attaching before/after screenshots for UI work.
 
 By participating you agree to our [Code of Conduct](CODE_OF_CONDUCT.md). For security issues, please follow [SECURITY.md](SECURITY.md) and report privately — never in a public issue.
@@ -449,6 +451,7 @@ By participating you agree to our [Code of Conduct](CODE_OF_CONDUCT.md). For sec
 | [docs/accessibility.md](docs/accessibility.md) | Keyboard, screen-reader names, contrast audit and known limitations |
 | [docs/plant-and-equipment.md](docs/plant-and-equipment.md) | Plant hierarchy, equipment library manifest format, validation / content hashes, Scenario v1 interop and the desktop plant explorer / equipment library / station inspector UI (EN · [简体中文](docs/plant-and-equipment.zh-CN.md)) |
 | [docs/cad-import.md](docs/cad-import.md) | CAD import pipeline: sidecar CLI contract, DXF / STEP / IFC conversion, Core service, caching and limits (EN · [简体中文](docs/cad-import.zh-CN.md)) |
+| [docs/sim-playback.md](docs/sim-playback.md) | Scenario → scene generation / sync, SimEvent v1 NDJSON parsing, run record model, playback engine, simulation HTTP client, playback dock UI, state colours and limits (EN · [简体中文](docs/sim-playback.zh-CN.md)) |
 | [docs/brand/](docs/brand/README.md) | Logo, wordmark, icon and brand guide |
 
 ---
