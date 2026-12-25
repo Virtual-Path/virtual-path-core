@@ -680,6 +680,46 @@ namespace VirtualPathCore.Views
             if (e.Source is TextBox && e.KeyModifiers == KeyModifiers.None)
                 return;
 
+            if (vm.IsPlaybackMode)
+            {
+                // Simulation playback mode: editing shortcuts are paused; Space plays / pauses, Esc clears the
+                // station selection, camera keys keep working and Ctrl+S still saves the project.
+                if (e.KeyModifiers == KeyModifiers.Control)
+                {
+                    if (e.Key == Key.S) { vm.SaveProjectCommand.Execute(null); e.Handled = true; }
+                    return;
+                }
+                if (e.KeyModifiers == KeyModifiers.None)
+                {
+                    var playbackDrawing = MainViewControl.DrawingService;
+                    switch (e.Key)
+                    {
+                        case Key.Space: vm.Playback.TogglePlayCommand.Execute(null); e.Handled = true; return;
+                        case Key.Escape: vm.Playback.SelectStation(null); e.Handled = true; return;
+                        case Key.F: vm.FrameSelectedCommand.Execute(null); e.Handled = true; return;
+                        case Key.W: playbackDrawing?.Orbit(0, -2); e.Handled = true; return;
+                        case Key.S: playbackDrawing?.Orbit(0, 2); e.Handled = true; return;
+                        case Key.A: playbackDrawing?.Orbit(-2, 0); e.Handled = true; return;
+                        case Key.D: playbackDrawing?.Orbit(2, 0); e.Handled = true; return;
+                        case Key.Q: playbackDrawing?.Pan(-2, 0); e.Handled = true; return;
+                        case Key.E: playbackDrawing?.Pan(2, 0); e.Handled = true; return;
+                        case Key.Add:
+                        case Key.OemPlus: playbackDrawing?.Zoom(10); e.Handled = true; return;
+                        case Key.Subtract:
+                        case Key.OemMinus: playbackDrawing?.Zoom(-10); e.Handled = true; return;
+                        case Key.Delete:
+                        case Key.D1:
+                        case Key.D2:
+                        case Key.D3:
+                        case Key.X:
+                        case Key.M:
+                            e.Handled = true;
+                            return;
+                    }
+                }
+                return;
+            }
+
             if (e.KeyModifiers == KeyModifiers.Control)
             {
                 switch (e.Key)

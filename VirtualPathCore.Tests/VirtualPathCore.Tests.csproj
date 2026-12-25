@@ -27,6 +27,11 @@
     <None Update="contracts\scenario-*.json">
       <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
     </None>
+    <!-- M3 playback fixtures: sim-events.ndjson (copy of ..\virtual-path-sim\contracts\examples\sim-events.ndjson)
+         and sim-run-machining.json (realistic SimRunRecord matching the Java records). -->
+    <None Update="contracts\sim-*.*">
+      <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+    </None>
   </ItemGroup>
 
   <ItemGroup>
