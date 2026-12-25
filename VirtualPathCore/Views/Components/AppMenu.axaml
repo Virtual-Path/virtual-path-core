@@ -17,6 +17,7 @@
             <MenuItem Header="{DynamicResource MenuImportScenario}" Command="{Binding ImportScenarioCommand}"/>
             <MenuItem Header="{DynamicResource MenuImportCad}" Command="{Binding ImportCadCommand}"/>
             <MenuItem Header="{DynamicResource MenuAlignCad}" Command="{Binding AlignCadPlaceholdersCommand}"/>
+            <MenuItem Header="{DynamicResource MenuToggleCadReference}" Command="{Binding ToggleCadReferenceCommand}"/>
             <MenuItem Header="{DynamicResource MenuGenerateScenarioScene}" Command="{Binding GenerateScenarioSceneFromFileCommand}"/>
             <MenuItem Header="{DynamicResource MenuExport}">
                 <MenuItem Header="{DynamicResource MenuExportModel}" Command="{Binding ExportModelCommand}"/>
@@ -87,6 +88,7 @@
         <MenuItem Header="{DynamicResource MenuView}">
             <MenuItem Header="{DynamicResource StShowGrid}" Command="{Binding ToggleShowGridCommand}"/>
             <MenuItem Header="{DynamicResource StShowStats}" Command="{Binding ToggleRenderStatsCommand}"/>
+            <MenuItem Header="{DynamicResource MenuFitPlant}" Command="{Binding FitPlantCommand}"/>
             <Separator/>
             <MenuItem Header="{DynamicResource MenuToggleToolbar}" Click="ToggleToolbar"/>
         </MenuItem>

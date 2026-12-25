@@ -174,7 +174,7 @@ manifest cannot point at an invented id:
 
 - `builtin:part/<id>` — an entry of `PartsLibrary.All` (`roller`, `carton`, `pallet`, `bolt`, `flange`, `bracket`, `sensor-post`, `gear`).
 - `builtin:scene/<kebab-scene-id>` — an `IndustrialSceneType` of `IndustrialSceneGenerator` (`inspection-line`, `bin-picking`, `palletizing`, `assembly`, `measurement`, `surface-defect`).
-- `builtin:placeholder/<name>` — a documented placeholder for equipment that has no dedicated procedural generator yet (`BuiltinEquipmentSources.IsPlaceholder(source)` is true; no mesh is generated yet).
+- `builtin:placeholder/<name>` — a documented placeholder for equipment that has no dedicated procedural generator yet (`BuiltinEquipmentSources.IsPlaceholder(source)` is true); the viewport draws an improved placeholder shell around the envelope (see below).
 
 Starter entries for every model id used by the Scenario v1 examples:
 
@@ -191,6 +191,36 @@ Starter entries for every model id used by the Scenario v1 examples:
 | `eq.cnc.vmc850@1.2.0` | `builtin:placeholder/cnc-vmc850` | documented placeholder |
 | `eq.washer.ultrasonic@1.0.0` | `builtin:placeholder/washer-ultrasonic` | documented placeholder |
 | `eq.marker.laser@1.0.0` | `builtin:placeholder/marker-laser` | documented placeholder |
+
+### Equipment mesh resolution (`builtin:` sources)
+
+`PlantModelMeshResolver` / `EquipmentMeshFactory` (`Services/PlantModelMeshResolver.cs`, `Services/EquipmentMeshFactory.cs`)
+turn a model definition into an immutable, cached `EquipmentMeshDescriptor` (cache key = model id + version + source +
+category + detail level; repeated lookups return the same instance and never rebuild):
+
+| Source | Resolved geometry (`EquipmentDetailLevel.Detailed`) |
+| --- | --- |
+| `builtin:scene/inspection-line` + `conveyor` | `Conveyor_Frame`, `Conveyor_Skirt`, `Conveyor_Belt`, `Conveyor_Rollers`, `Conveyor_Drive`, `Conveyor_Guides` extracted from the generated scene |
+| `builtin:scene/inspection-line` + `inspection` | `Gantry_Frame`, `Inspection_Camera`, `Inspection_RingLight`, `Inspection_RingLight_LED`, `Inspection_LensGlass` |
+| `builtin:scene/palletizing` (`conveyor` → infeed conveyor; otherwise robotics) | `Robot_Base`, `Robot_Arm`, `Robot_Joints`, `Robot_Tool`, `Robot_Cable`, `Pallet_Base` |
+| other `builtin:scene/<scene-id>` | up to 8 generated equipment parts (floor / walls / workpieces excluded), deterministic order |
+| `builtin:part/roller` + `conveyor` | multi-roller conveyor bed: real `PartsLibrary` roller sleeves + shafts repeated along the width plus frame rails, legs and feet (merged into 2 parts: `Rollers`, `RollerShafts`) |
+| other `builtin:part/<id>` | the `PartsLibrary` assembly fitted to the envelope, merged per material |
+| `builtin:placeholder/<name>` | placeholder shell: bevelled amber cabinet + dark plinth / cap + category-coloured band (`SurfaceDetail.PaintedMetal`) |
+| unknown id / unknown builtin / external `.glb` path | plain envelope box in the unknown colour (no nested parts) |
+
+- **Shared geometry**: descriptors are built once (scenes generated headlessly with `IndustrialSceneGenerator`, parts
+  from `PartsLibrary`), fitted into the model envelope (`width × height × depth`, bottom at `Y = 0`, X/Z centred),
+  merged per material and cached. Every station references the same `MeshData` instances — no per-station vertex
+  duplication; only `SceneObject` nodes, transforms and `Material` copies are per station.
+- **Materials**: resolved meshes keep the generator palette (brushed aluminium, painted machine blue, rubber belt,
+  emissive lamps, …); `EquipmentPalette.CategoryColor(category)` provides muted colours per category (conveyor steel
+  blue, inspection teal, robotics warm brown-orange, machining slate, packaging kraft, sorting violet-slate, cleaning
+  cyan-slate, marking warm grey) used by simplified silhouettes, and placeholder accents blend the category colour with
+  the amber placeholder tone.
+- **Simplified LOD** (`EquipmentDetailLevel.Simplified`) returns one category-coloured silhouette part per model.
+- **Robustness**: unknown ids, unknown builtin targets, external paths and generators that throw never crash scene
+  generation — the resolver catches build failures and falls back to the placeholder shell (or the unknown box).
 
 ### Content hash
 
@@ -413,34 +443,91 @@ Invalid input is not applied: the field reverts to the stored value and a locali
   buttons. Scene undo snapshots that contain a cloned plant placeholder root still resolve to a single fresh
   visualisation after undo/redo.
 
-### Placeholder 3D visualisation
+### 3D visualisation: equipment meshes, instancing, LOD, spatial index & CAD reference
 
-- `PlantSceneBuilder` converts every station into pure specs (millimetres → scene metres): a **station body** box
-  sized from the station footprint (`width × depth`) and the equipment model's height (fallback 1800 mm) at the
+- `PlantSceneBuilder` still converts every station into pure specs (`PlantSceneObjectSpec`, millimetres → scene
+  metres): a **station body** sized from footprint (`width × depth`) and model height (fallback 1800 mm) at the
   station position, plus a **clearance pad** (20 mm thick, footprint + `2 × clearance`) when clearance `> 0`.
-  Colours: amber = placeholder model (`builtin:placeholder/...`), steel blue = resolved builtin part / scene
-  stand-in, red = model id not present in the library; clearance pads are dark teal. `Transform.Scale` scales sizes
-  and clearance.
-- `PlantSceneBuilder.BuildSceneObject` wraps the specs in an assembly root named `<plant> · Layout` (parametric
-  boxes, so dimensions stay editable and inspectable in the object inspector) tagged with the `PlantVisual` custom
-  property. The object inspector shows these boxes like any other scene object; plant edits rebuild the root.
-- `MainViewModel.RefreshPlantVisualization` runs after every plant change, project load, scenario import and scene
-  replacement: it removes every tagged root (including clones restored by scene undo) and rebuilds the placeholder
-  assembly, so the layout is never duplicated. Tagged roots are filtered out of `.vpproj` saves and auto-save
-  (`SceneRootsForSave`), so reopening a project rebuilds them from the saved `PlantLayout`.
+  Semantic colours are unchanged (amber = placeholder model, steel blue = resolved builtin, red = unknown model,
+  dark teal = clearance pad) and `Transform.Scale` scales sizes and clearance. The same specs feed `PlaybackLayout`,
+  the spatial index and the scene builders.
+- `PlantSceneBuilder.BuildSceneObject` wraps the specs in the `<plant> · Layout` root tagged `PlantVisual`;
+  `ScenarioSceneGenerator.Sync` / `SyncFromPlant` create / update one generated root per station (exactly one
+  clearance-pad child and one station-body child per root, ids / markers / in-place update semantics unchanged).
+- **Nested equipment models** (`PlantEquipmentVisuals`): every station-body child gets an `EquipmentModel` container
+  (`PlantEquipmentModel` marker, local origin at the footprint base centre, scale = station size ÷ model envelope,
+  model / cache-key / detail properties) with one child per descriptor part (`PlantEquipmentPart`, shared
+  `MeshBlueprint`, cloned `Material`). When parts replace the envelope box (resolved models and placeholder shells)
+  the legacy parametric box is deactivated (`Active = false`) but stays as the logical station node with its
+  `Parametric` property, spec name and legacy material values — so `FindStationBody`, `GetStationId`, the inspector
+  and playback snapshots keep working. Nested parts / containers are tagged generated with the station id (no
+  `SpecKind` marker) in per-station scenes, so saves filter them and picking resolves them to the station:
+  `ScenarioSceneGenerator.FindStationBodyFor`, `PlantEquipmentVisuals.FindOwningBody` and
+  `MainViewModel.MapHitToSelectionTarget` (used by viewport hover / click) return the station body. Unknown models
+  keep the plain red box without a container.
+- **Instancing / static batching**: identical `ModelId`s share one descriptor and every station references the same
+  `MeshData` objects (asserted by reference equality in `PlantScenePerformanceTests`). Hidden legacy boxes are
+  skipped by `MeshBatcher`; active parts are merged into one world-space batch per material across stations
+  (verified with 10 identical conveyors → 7 batches of 10 objects each, and 300 simplified stations → 5 batches).
+  Playback recolouring still works on nested parts: `PlaybackScenePresenter` binds the body and every descendant
+  material, sets Albedo / Emissive / Metallic / Roughness / Name (`Playback_<State>`) plus in-batch-friendly flat
+  material values, invalidates the batch cache when a state changes and restores every original on exit.
+- **LOD** (`PlantLodPolicy`, pure and deterministic):
+  - *station count*: `DecideDetailLevel(stationCount)` selects simplified silhouettes above
+    `PlantLodSettings.DetailedStationLimit` (default 80) for the whole generated plant;
+    `PlantVisualOptions.DetailOverride` forces either level;
+  - *camera distance*: `Decide` / `DecideAll` classify a station as `Detailed` (within `NearDistance` = 18 m),
+    `Simplified` (within `FarDistance` = 45 m) or `Culled` (beyond) using the distance to its bounding sphere; the
+    selected / focused station always stays detailed; labels (`ShowLabel`) are only shown for detailed stations
+    within `LabelDistance` (30 m);
+  - `MainViewModel` uses the station-count rule through both builders and `FitPlant`; the camera-distance policy is
+    ready for renderer integration and covered by tests, but the renderer does not swap LOD per frame yet.
+- **Spatial index** (`PlantSpatialIndex`): uniform grid over station footprints on the X/Z plane (default 4 m cells,
+  clearance-expanded footprint bounds). Queries: `QueryRadius` (distance to the oriented footprint; sorted by
+  distance then id), `QueryBox` (exact 2D SAT against oriented footprints), `PointInStation` (footprint hit, nearest
+  centre wins, ties by id), `RaycastNearest` / `TryRaycastNearest` (grid traversal + exact oriented-footprint slab
+  test, optional clearance pads) and `Bounds` (footprint + clearance + height). `FromPlant(plant, library)` /
+  `FromSpecs(specs)` reuse the scene specs. `MainViewModel.GetPlantSpatialIndex()` caches an index per plant
+  revision; **View → Fit Plant in View** (`FitPlantCommand`, `CameraPoseRequested`) frames the layout from `Bounds`.
+  The viewport still picks triangles and maps hits to the station body; the index provides the fast station lookup
+  (`PointInStation` / `QueryRadius` / `RaycastNearest`) for hover / picking callers and is tested against a
+  brute-force reference for radius, box and ray queries.
+- **CAD reference model** (`CadGlbSceneLoader`, `MainViewModel.RefreshCadReference`): after a CAD import — and when
+  a project with a persisted `PlantLayout.CadSource` is loaded — the converted `model.glb` is imported through
+  `ModelImporterService` and added as a scene root `CAD Reference · <file>` tagged `CadReference` with a wrapper
+  scale of 0.001 (sidecar millimetres → scene metres). It is excluded from `.vpproj` saves
+  (`SceneRootsForSave` / `IsGeneratedSceneRoot`), replaced on the next import, never touched by playback station
+  recolouring, and can be shown / hidden with **File → Show / Hide CAD Reference Model**
+  (`ToggleCadReferenceCommand` — flips `Active` across the subtree; the loaded geometry is kept for instant
+  toggling). Missing or malformed GLBs never throw: `HasCadReference` stays false and `CadReferenceStatus` reports
+  the reason.
+- **Verification**: `EquipmentMeshResolverTests` (every `builtin:` prefix, placeholders, unknown ids, cache keys,
+  bounds inside envelopes, category materials), `PlantLodPolicyTests`, `PlantSpatialIndexTests` (300 stations,
+  brute-force equivalence, latency), `PlantScenePerformanceTests` (300-station generation time, geometry sharing,
+  batching, spatial sweep), `PlantEquipmentVisualTests` (nested visuals, shared geometry, playback recolouring,
+  view-model wiring, localization keys) and `CadGlbSceneLoaderTests` (tiny GLB, missing / malformed files, import /
+  reload / replace / toggle, save filtering, real sidecar integration).
 
 ## Limitations and next steps
 
-- **Placeholder rendering only**: station bodies are generic boxes sized from footprint / height (with clearance
-  pads). The converted CAD `model.glb` is not loaded into the viewport, real procedural / glTF equipment meshes,
-  child equipment boxes, instancing, LOD and the spatial index are still open; `builtin:` sources resolve to registry
-  metadata and colours only. Single-equipment procedural models (CNC machines, delta sorter, stretch wrapper, washer,
-  laser marker, case packer) remain documented placeholders until dedicated generators or glTF assets land.
-- **CAD import / alignment limits**: the wizard records the conversion (zone, line, `CadSource`) and alignment adds
-  stations, but the GLB mesh and CAD layers are not shown in 3D; DWG must be exported as DXF first; alignment lists
-  only DXF block INSERTs and IFC / STEP leaf components (not assemblies or spatial containers), positions / rotations
-  are read-only in the dialog, DXF insert scale is ignored, and the matcher is token + alias based (no fuzzy edit
-  distance, so a bare `CNC` stays ambiguous). See `docs/cad-import.md`.
+- **Equipment visuals / LOD limits**: 7 of the 11 starter models are documented placeholders and render an improved
+  placeholder shell (bevelled cabinet, plinth, cap, category band) instead of a dedicated machine mesh; external
+  `.glb` / `.gltf` equipment sources referenced by a manifest still fall back to the placeholder shell in the
+  viewport (only the CAD reference pipeline loads GLB today). Parts share CPU geometry and are statically batched per
+  material, but the renderer still creates a per-object GPU `Mesh` on upload (shared GPU buffers / hardware
+  instancing are not implemented) and the inactive legacy body box stays in the scene graph as a tiny CPU mesh per
+  station. Camera-distance LOD (`PlantLodPolicy.Decide*`) is pure and tested but not applied per frame; once a plant
+  exceeds 80 stations generation switches to simplified silhouettes, so individual stations are not promoted back to
+  full detail there. Single-equipment procedural generators (CNC machines, delta sorter, stretch wrapper, washer,
+  laser marker, case packer) remain future work.
+- **CAD import / alignment limits**: the converted GLB is rendered as a static reference model (indexed primitives,
+  node translation / rotation / scale, PBR factors and texture paths as supported by `ModelImporterService`; node
+  `matrix` rotation / scale, skins, morph targets and animations are ignored; no layer tree / per-layer visibility,
+  no drawing-to-plant alignment offset beyond the shared origin, and the reference is rebuilt from the cache path —
+  a missing GLB only disables the reference). DWG must be exported as DXF first; alignment lists only DXF block
+  INSERTs and IFC / STEP leaf components (not assemblies or spatial containers), positions / rotations are read-only
+  in the dialog, DXF insert scale is ignored, and the matcher is token + alias based (no fuzzy edit distance, so a
+  bare `CNC` stays ambiguous). See `docs/cad-import.md`.
 - **Geometry checks**: pairwise footprint overlap / clearance and aisle width only (Scenario v1 aisles carry width /
   minWidth, no geometry); no height / vertical clearance or reach checks, and the geometry JSON is an editor-side
   report, not a Scenario v1 document. The authoritative validation remains `virtual-path-sim`'s `ScenarioValidator`

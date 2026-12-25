@@ -211,6 +211,35 @@ foreach (CadNode node in result.EnumerateNodes()) { /* ... */ }
   in `dxf|step|ifc`, `glb.path` relative and inside the output directory, unique non-empty node ids,
   placeholder nodes carry an insert payload, bounding boxes finite with `min ≤ max`.
 
+## GLB reference rendering in the editor
+
+After a conversion is applied to the plant (wizard step 5, or loading a project whose `PlantLayout.CadSource`
+exists), `MainViewModel.RefreshCadReference` (`ViewModels/MainViewModel.Plant.cs`) loads the cached `model.glb`
+into the 3D scene through `CadGlbSceneLoader` (`Services/CadGlbSceneLoader.cs`):
+
+- **Import**: `CadGlbSceneLoader.Load(CadImportResult)` / `Load(PlantCadSource)` resolves the GLB path (absolute,
+  relative to the output / metadata directory, or relative to an optional project base directory) and calls the
+  existing `ModelImporterService.ImportModel(path, sceneService)` (indexed primitives, POSITION / NORMAL /
+  TEXCOORD_0, node TRS, PBR factors, base-colour / normal textures). Imported roots are wrapped in a
+  `CAD Reference · <file>` scene root tagged with the `CadReference` custom property (`CadReferenceSource` holds the
+  absolute GLB path, imported mesh objects carry `CadReferenceRole = geometry`). The wrapper is scaled by `0.001`
+  because the sidecar writes millimetres / Y-up / right-handed, matching the plant layout (mm → scene metres).
+- **Scene behaviour**: the reference root is a normal scene root, filtered out of `.vpproj` saves and auto-save
+  exactly like plant visuals and generated stations (`MainViewModel.SceneRootsForSave`, `IsGeneratedSceneRoot`). A
+  new CAD import replaces the previous reference root (no stacking); playback keeps recolouring station objects
+  independently and never touches the reference materials. On project open the reference is restored from the
+  persisted `PlantLayout.CadSource` (`GlbPath`), so no re-conversion is needed.
+- **Visibility toggle**: **File → Show / Hide CAD Reference Model** (`ToggleCadReferenceCommand`, localized keys
+  `MenuToggleCadReference`, `VmCadReferenceShown` / `VmCadReferenceHidden`) flips `Active` across the reference
+  subtree (`CadGlbSceneLoader.SetSubtreeActive`) while keeping the geometry loaded, so toggling is instant.
+- **Failure handling**: a missing / unreadable / malformed GLB or one without mesh geometry never throws;
+  `HasCadReference` stays false, `CadReferenceStatus` records the reason (`VmCadReferenceMissing`), and the rest of
+  the editor keeps working. Missing files are retried on the next plant change or toggle.
+- **Limits**: imports what the glTF importer supports — indexed primitives and node TRS (node `matrix` rotation /
+  scale is ignored, translation is read), PBR factors and external / embedded base-colour and normal textures; skins,
+  morph targets and animations are not applied; CAD layers render with the GLB materials only (no layer tree or
+  per-layer visibility) and the reference sits at the drawing origin with no extra drawing-to-plant offset.
+
 ## Desktop UI: CAD import wizard (M1b)
 
 | Entry point | Where |
@@ -327,10 +356,10 @@ IFC spatial containers / STEP assemblies are not listed — only leaf `component
 ## Tests
 
 ```powershell
-# C# (no Python required: fake process factory + scripted fake Python script; wizard / matcher / geometry
-# tests are UI-free; real-sidecar + DXF→alignment integration tests return early when the venv or ezdxf
-# is unavailable)
-dotnet test VirtualPathCore.sln          # 511 tests currently
+# C# (no Python required: fake process factory + scripted fake Python script; wizard / matcher / geometry /
+# GLB reference loader tests are UI-free; real-sidecar + DXF→alignment / DXF→GLB→scene integration tests return
+# early when the venv or ezdxf is unavailable)
+dotnet test VirtualPathCore.sln          # 646 tests currently
 
 # Python sidecar (skips STEP/IFC tests cleanly when cadquery-ocp / ifcopenshell are not installed)
 tools\cad-convert\.venv\Scripts\python.exe -m pytest tools\cad-convert\tests -q   # 24 passed
@@ -339,16 +368,19 @@ tools\cad-convert\.venv\Scripts\python.exe -m pytest tools\cad-convert\tests -q 
 New Core test files: `CadImportWizardTests.cs` (planner, request validation, error mapping, wizard state
 machine: idle → converting → success / error / cancel, plant apply + undo / redo), `CadPlacementMatcherTests.cs`
 (matcher sample set, aliases, ambiguity, attributes, candidates, alignment view model, apply / override /
-undo, `CadSource` round-trip), `PlantGeometryServiceTests.cs` (OBB / SAT / clearance / aisles / export) and
+undo, `CadSource` round-trip), `PlantGeometryServiceTests.cs` (OBB / SAT / clearance / aisles / export),
 `CadPlacementIntegrationTests.cs` (tiny DXF with block INSERTs generated with `ezdxf` → real sidecar →
-wizard → matcher → stations).
+wizard → matcher → stations) and `CadGlbSceneLoaderTests.cs` (tiny in-memory GLB → hierarchy / materials /
+mm → m wrapper, missing / malformed files, path resolution, main-editor load / replace / toggle / save filtering
+and a real-sidecar GLB integration test).
 
 ## Limits and next steps
 
-- **GLB not rendered in the viewport**: the import wizard records the conversion and creates the zone /
-  line, and placeholder alignment adds stations (visualised as placeholder boxes via `PlantSceneBuilder`);
-  the converted `model.glb` (CAD layers, ribbons, real equipment meshes) is still not loaded into the 3D
-  scene. A later slice can add a mesh importer / layer tree on top of `CadImportResult.GlbPath`.
+- **GLB reference rendering limits**: the converted `model.glb` is rendered as a static reference model (see
+  "GLB reference rendering in the editor" above); node `matrix` rotation / scale, skins, morph targets, animations,
+  a CAD layer tree / per-layer visibility, and an extra drawing-to-plant alignment offset are not implemented, and
+  the reference is a visual aid only (it does not feed picking, geometry checks or alignment). Missing GLBs only
+  disable the reference.
 - **Native DWG** is not implemented (DXF only); the wizard rejects `.dwg` up front with an export-as-DXF
   hint (AutoCAD Save As, ODA File Converter, LibreDWG `dwg2dxf`). A future slice can add ODA / LibreDWG or
   a native reader behind the same CLI contract.

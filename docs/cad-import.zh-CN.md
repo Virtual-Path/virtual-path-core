@@ -174,6 +174,28 @@ foreach (CadNode node in result.EnumerateNodes()) { /* ... */ }
 - **超时**：`CadSidecarOptions.Timeout`（默认 5 分钟）；设为 0 或负值表示不限制。
 - **元数据校验**：schema `1.x`、`convertedUnits == "mm"`、`upAxis == "Y"`、源格式属于 `dxf|step|ifc`、`glb.path` 为输出目录内的相对路径、节点 id 非空且唯一、占位节点必须带 `insert`、包围盒有限且 `min ≤ max`。
 
+## 编辑器中的 GLB 参考模型渲染
+
+转换结果应用到整厂之后（向导第 5 步，或打开带有持久化 `PlantLayout.CadSource` 的项目时），`MainViewModel.RefreshCadReference`
+（`ViewModels/MainViewModel.Plant.cs`）通过 `CadGlbSceneLoader`（`Services/CadGlbSceneLoader.cs`）把缓存中的 `model.glb`
+载入 3D 场景：
+
+- **导入**：`CadGlbSceneLoader.Load(CadImportResult)` / `Load(PlantCadSource)` 解析 GLB 路径（绝对路径、相对输出 / 元数据目录的路径，
+  或相对可选项目基准目录的路径），调用现有的 `ModelImporterService.ImportModel(path, sceneService)`（索引图元、POSITION / NORMAL /
+  TEXCOORD_0、节点 TRS、PBR 因子、基础色 / 法线贴图），并把导入的根节点包在带 `CadReference` 自定义属性的 `CAD Reference · <文件名>`
+  场景根下（`CadReferenceSource` 记录 GLB 绝对路径，导入的网格对象带 `CadReferenceRole = geometry`）。外层缩放 `0.001`：sidecar 输出为
+  毫米 / Y-up / 右手系，与整厂布局（毫米 → 场景米制）一致。
+- **场景行为**：参考根是普通场景根，但与整厂视觉、生成工位一样在 `.vpproj` 保存与自动保存时被过滤（`MainViewModel.SceneRootsForSave`、
+  `IsGeneratedSceneRoot`）。新的 CAD 导入会替换旧的参考根（不叠加）；回放继续独立地给工位着色，不会修改参考模型的材质。打开项目时依据
+  持久化的 `PlantLayout.CadSource`（`GlbPath`）恢复参考模型，无需重新转换。
+- **显隐切换**：**文件 → 显示/隐藏 CAD 参考模型**（`ToggleCadReferenceCommand`，本地化键 `MenuToggleCadReference`、`VmCadReferenceShown` /
+  `VmCadReferenceHidden`）对参考子树切换 `Active`（`CadGlbSceneLoader.SetSubtreeActive`）并保留已加载几何，切换即时生效。
+- **失败处理**：GLB 缺失 / 无法读取 / 格式错误或不含网格时绝不抛异常；`HasCadReference` 保持 false，`CadReferenceStatus` 记录原因
+  （`VmCadReferenceMissing`），编辑器其余部分照常工作。缺失文件会在下次整厂变更或切换显隐时重试。
+- **限制**：仅导入 glTF 导入器支持的内容——索引图元与节点 TRS（节点 `matrix` 只读取平移，旋转 / 缩放被忽略）、PBR 因子以及外部 / 内嵌的
+  基础色与法线贴图；不应用蒙皮、变形目标与动画；CAD 图层仅按 GLB 材质渲染（没有图层树或逐图层显隐）；参考模型位于图纸原点，不附带额外的
+  图纸到整厂偏移。
+
 ## 桌面 UI：CAD 导入向导（M1b）
 
 | 入口 | 位置 |
@@ -264,9 +286,9 @@ IFC 空间容器 / STEP 装配体不会列出，只列出叶子 `component` 节�
 ## 测试
 
 ```powershell
-# C#（无需 Python：假进程工厂 + 脚本化的假 Python 子进程；向导 / 匹配 / 几何测试均不依赖 UI；
-# 真实 sidecar 与 DXF→对齐 集成测试在缺少 venv 或 ezdxf 时直接返回）
-dotnet test VirtualPathCore.sln          # 当前 511 项测试
+# C#（无需 Python：假进程工厂 + 脚本化的假 Python 子进程；向导 / 匹配 / 几何 / GLB 参考加载测试均不依赖 UI；
+# 真实 sidecar 与 DXF→对齐、DXF→GLB→场景 集成测试在缺少 venv 或 ezdxf 时直接返回）
+dotnet test VirtualPathCore.sln          # 当前 646 项测试
 
 # Python sidecar（未安装 cadquery-ocp / ifcopenshell 时 STEP/IFC 测试自动跳过）
 tools\cad-convert\.venv\Scripts\python.exe -m pytest tools\cad-convert\tests -q   # 24 passed
@@ -274,14 +296,14 @@ tools\cad-convert\.venv\Scripts\python.exe -m pytest tools\cad-convert\tests -q 
 
 新增 Core 测试文件：`CadImportWizardTests.cs`（规划、请求校验、错误映射、向导状态机：空闲 → 转换中 → 成功 / 错误 / 取消、
 整厂应用与撤销 / 重做）、`CadPlacementMatcherTests.cs`（匹配样例集、别名、歧义、属性、候选提取、对齐 ViewModel、应用 / 覆盖 / 撤销、
-`CadSource` 往返）、`PlantGeometryServiceTests.cs`（OBB / SAT / 净空 / 通道 / 导出）与 `CadPlacementIntegrationTests.cs`
-（用 `ezdxf` 生成含块引用的微型 DXF → 真实 sidecar → 向导 → 匹配 → 工位）。
+`CadSource` 往返）、`PlantGeometryServiceTests.cs`（OBB / SAT / 净空 / 通道 / 导出）、`CadPlacementIntegrationTests.cs`
+（用 `ezdxf` 生成含块引用的微型 DXF → 真实 sidecar → 向导 → 匹配 → 工位）以及 `CadGlbSceneLoaderTests.cs`
+（内存微型 GLB → 层级 / 材质 / 毫米→米包装、缺失 / 损坏文件、路径解析、主编辑器加载 / 替换 / 显隐 / 保存过滤，以及真实 sidecar GLB 集成测试）。
 
 ## 限制与后续
 
-- **GLB 尚未在视口渲染**：导入向导会记录转换并创建区域 / 产线，占位对齐会添加工位（由 `PlantSceneBuilder` 以占位盒体显示）；
-  转换出的 `model.glb`（CAD 图层、带状几何、真实设备网格）尚未载入 3D 场景。后续切片可在 `CadImportResult.GlbPath` 上
-  增加网格导入器 / 图层树。
+- **GLB 参考渲染限制**：转换出的 `model.glb` 作为静态参考模型渲染（见上文“编辑器中的 GLB 参考模型渲染”）；尚未实现节点 `matrix` 旋转 / 缩放、
+  蒙皮、变形目标、动画、CAD 图层树 / 逐图层显隐以及额外的图纸到整厂对齐偏移；参考模型仅作视觉辅助（不参与拾取、几何校验或对齐）；GLB 缺失只会关闭参考模型。
 - **原生 DWG** 未实现（仅 DXF）；向导会直接拒绝 `.dwg` 并提示先导出 DXF（AutoCAD 另存为、ODA File Converter、LibreDWG `dwg2dxf`）。
   后续可在同一 CLI 契约下接入 ODA / LibreDWG 或原生读取器。
 - **对齐是建议 + 手动下拉框**：匹配基于词元与中英文别名表（不含模糊编辑距离）；单独写 `CNC` 会报告歧义，未知块名保持未匹配。

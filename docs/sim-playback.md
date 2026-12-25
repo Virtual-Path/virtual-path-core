@@ -34,6 +34,11 @@ every generated object).
   `PlantSceneBuilder` (body lifted by half its height, pad by half its thickness), rotation is `rotY` about +Y.
   Colours and material names mirror the placeholder convention: amber `PlantPlaceholder` (placeholder model),
   steel blue `PlantEquipment` (resolved builtin stand-in), red (unknown model id), dark teal clearance pad.
+  The station body child also hosts a nested `EquipmentModel` container (`PlantEquipmentModel` / `PlantEquipmentPart`
+  markers, resolved by `PlantModelMeshResolver`) whose parts share geometry across stations and replace the legacy
+  box (which stays as an inactive logical node); nested objects are tagged generated with the station id but carry
+  no `ScenarioSpecKind`, so the root still has exactly one pad child and one body child. Plants above 80 stations
+  are generated with single-part simplified silhouettes — see `docs/plant-and-equipment.md`.
 - **Sync semantics**: idempotent. Existing station roots are matched by `ScenarioStationId` and updated **in
   place** (root name, child boxes, parametric size, transform, material, markers) — object identities are kept.
   New stations are added, stations missing from the new plant lose their generated roots (counted in `Removed`),
@@ -210,9 +215,10 @@ non-station object (Esc) clears the selection. Events-only loads show the panel 
 
 ## 8. Limitations and next steps
 
-- **Station visuals are placeholders** (footprint boxes + clearance pads), consistent with the plant visualisation;
-  real equipment meshes are still an M1a item. Editing a generated station object directly in the viewport is
-  overwritten by the next plant sync.
+- **Station visuals follow the plant visualisation**: resolved equipment meshes / placeholder shells / simplified
+  silhouettes from `PlantModelMeshResolver` (the legacy body box stays as an inactive logical node); plants above
+  80 stations use single-part silhouettes, camera-distance LOD is advisory, and job markers are still pooled spheres.
+  Editing a generated station object directly in the viewport is overwritten by the next plant sync.
 - **Job motion is simplified**: linear interpolation between station anchors during the finish → next start gap;
   jobs waiting in an input / output buffer are drawn as moving markers, not placed at a buffer slot. At most 60 job
   markers are rendered.

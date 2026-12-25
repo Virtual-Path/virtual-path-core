@@ -119,16 +119,42 @@ public static class ScenarioSceneGenerator
     }
 
     /// <summary>
+    /// Walk up from <paramref name="vm"/> to the generated station body object that contains it (nested equipment
+    /// model containers / parts resolve to their station body), or null when the object is not inside a generated body.
+    /// </summary>
+    public static SceneObjectViewModel? FindStationBodyFor(SceneObjectViewModel? vm)
+    {
+        for (var current = vm; current != null; current = current.Parent)
+        {
+            if (IsGeneratedObject(current) && string.Equals(GetSpecKind(current), StationBodyKind, StringComparison.Ordinal))
+                return current;
+        }
+        return null;
+    }
+
+    /// <summary>True when <paramref name="vm"/> is a nested equipment-model part (or container) of a generated station.</summary>
+    public static bool IsEquipmentModelDescendant(SceneObjectViewModel? vm)
+    {
+        for (var current = vm; current != null; current = current.Parent)
+        {
+            if (PlantEquipmentVisuals.IsModelContainer(current) || PlantEquipmentVisuals.IsModelPart(current))
+                return true;
+        }
+        return false;
+    }
+
+    /// <summary>
     /// Map <paramref name="scenario"/> with <see cref="ScenarioV1Mapper.ToPlantLayout"/> and sync the generated
     /// station objects with the resulting plant. The result carries both the mapped plant (to load into the plant
     /// explorer) and the scenario import issues.
     /// </summary>
-    public static ScenarioSceneSyncResult Sync(SceneService scene, ScenarioV1 scenario, EquipmentLibrary? library = null)
+    public static ScenarioSceneSyncResult Sync(SceneService scene, ScenarioV1 scenario, EquipmentLibrary? library = null,
+        PlantVisualOptions? options = null)
     {
         ArgumentNullException.ThrowIfNull(scene);
         ArgumentNullException.ThrowIfNull(scenario);
         var import = ScenarioV1Mapper.ToPlantLayout(scenario, library);
-        var synced = SyncCore(scene, import.Plant, library);
+        var synced = SyncCore(scene, import.Plant, library, options);
         return new ScenarioSceneSyncResult
         {
             Plant = import.Plant,
@@ -145,19 +171,43 @@ public static class ScenarioSceneGenerator
     /// Sync the generated station objects with an existing plant. Pass a null/station-less plant to remove every
     /// generated station object. Returns the station ids present after the sync and the add/update/remove counts.
     /// </summary>
-    public static ScenarioSceneSyncResult SyncFromPlant(SceneService scene, PlantLayout? plant, EquipmentLibrary? library = null)
+    public static ScenarioSceneSyncResult SyncFromPlant(SceneService scene, PlantLayout? plant, EquipmentLibrary? library = null,
+        PlantVisualOptions? options = null)
     {
         ArgumentNullException.ThrowIfNull(scene);
-        return SyncCore(scene, plant, library);
+        return SyncCore(scene, plant, library, options);
     }
 
-    private static ScenarioSceneSyncResult SyncCore(SceneService scene, PlantLayout? plant, EquipmentLibrary? library)
+    private sealed class BuildContext
     {
+        public BuildContext(EquipmentLibrary? library, PlantModelMeshResolver resolver, EquipmentDetailLevel detail)
+        {
+            Library = library;
+            Resolver = resolver;
+            Detail = detail;
+        }
+
+        public EquipmentLibrary? Library { get; }
+        public PlantModelMeshResolver Resolver { get; }
+        public EquipmentDetailLevel Detail { get; }
+    }
+
+    private static ScenarioSceneSyncResult SyncCore(SceneService scene, PlantLayout? plant, EquipmentLibrary? library, PlantVisualOptions? options)
+    {
+        options ??= PlantVisualOptions.Default;
         // Group the PlantSceneBuilder specs (pad + body) per station, keeping declaration order.
+        var specs = PlantSceneBuilder.BuildSpecs(plant, library);
+        int stationCount = 0;
+        foreach (var spec in specs)
+            if (spec.Kind == PlantSceneSpecKind.StationBody) stationCount++;
+        var detail = options.DetailOverride ?? PlantLodPolicy.DecideDetailLevel(stationCount, options.Lod);
+        var context = new BuildContext(library, options.Resolver, detail);
+
         var groups = new List<StationSpecGroup>();
         var groupById = new Dictionary<string, StationSpecGroup>(StringComparer.Ordinal);
-        foreach (var spec in PlantSceneBuilder.BuildSpecs(plant, library))
+        foreach (var rawSpec in specs)
         {
+            var spec = rawSpec.Detail == detail ? rawSpec : rawSpec with { Detail = detail };
             if (!groupById.TryGetValue(spec.StationId, out var group))
             {
                 group = new StationSpecGroup(spec.StationId);
@@ -189,12 +239,12 @@ public static class ScenarioSceneGenerator
             stationIds.Add(group.StationId);
             if (existing.TryGetValue(group.StationId, out var root))
             {
-                if (UpdateStationRoot(root, group)) updated++;
+                if (UpdateStationRoot(root, group, context)) updated++;
                 else unchanged++;
             }
             else
             {
-                var created = CreateStationRoot(group);
+                var created = CreateStationRoot(group, context);
                 scene.AddExisting(created);
                 added++;
             }
@@ -233,17 +283,17 @@ public static class ScenarioSceneGenerator
         public PlantSceneObjectSpec? Pad => Specs.FirstOrDefault(s => s.Kind == PlantSceneSpecKind.ClearancePad);
     }
 
-    private static SceneObjectViewModel CreateStationRoot(StationSpecGroup group)
+    private static SceneObjectViewModel CreateStationRoot(StationSpecGroup group, BuildContext context)
     {
         var rootObject = new SceneObject { Name = group.Body?.Name ?? group.StationId };
         TagObject(rootObject, group.StationId, specKind: null);
         var root = new SceneObjectViewModel(rootObject);
         foreach (var spec in group.Specs)
-            root.AddChildViewModel(CreateChild(spec));
+            root.AddChildViewModel(CreateChild(spec, context));
         return root;
     }
 
-    private static SceneObjectViewModel CreateChild(PlantSceneObjectSpec spec)
+    private static SceneObjectViewModel CreateChild(PlantSceneObjectSpec spec, BuildContext context)
     {
         var primitive = BuildPrimitive(spec);
         var child = SceneObjectViewModel.CreateParametric(spec.Name, primitive);
@@ -251,10 +301,12 @@ public static class ScenarioSceneGenerator
         ApplyMaterial(sceneObject, spec);
         ApplyTransform(sceneObject, spec);
         TagObject(sceneObject, spec.StationId, KindOf(spec));
+        if (spec.Kind == PlantSceneSpecKind.StationBody)
+            ApplyEquipmentModel(child, spec, context);
         return child;
     }
 
-    private static bool UpdateStationRoot(SceneObjectViewModel root, StationSpecGroup group)
+    private static bool UpdateStationRoot(SceneObjectViewModel root, StationSpecGroup group, BuildContext context)
     {
         bool changed = false;
         var rootObject = root.SceneObject;
@@ -289,16 +341,16 @@ public static class ScenarioSceneGenerator
             var child = root.Children.FirstOrDefault(c => string.Equals(GetSpecKind(c), kind, StringComparison.Ordinal));
             if (child == null)
             {
-                root.AddChildViewModel(CreateChild(spec));
+                root.AddChildViewModel(CreateChild(spec, context));
                 changed = true;
                 continue;
             }
-            changed |= UpdateChild(child, spec);
+            changed |= UpdateChild(child, spec, context);
         }
         return changed;
     }
 
-    private static bool UpdateChild(SceneObjectViewModel child, PlantSceneObjectSpec spec)
+    private static bool UpdateChild(SceneObjectViewModel child, PlantSceneObjectSpec spec, BuildContext context)
     {
         bool changed = false;
         var sceneObject = child.SceneObject;
@@ -329,8 +381,25 @@ public static class ScenarioSceneGenerator
 
         changed |= ApplyMaterial(sceneObject, spec);
         changed |= EnsureTag(sceneObject, spec.StationId, KindOf(spec));
+        if (spec.Kind == PlantSceneSpecKind.StationBody)
+            changed |= ApplyEquipmentModel(child, spec, context);
         if (changed) child.Refresh();
         return changed;
+    }
+
+    /// <summary>
+    /// Resolve the station's equipment model descriptor and attach / refresh the nested model container under the
+    /// body object. Container and parts are tagged as generated with the station id so saves filter them and
+    /// picking / playback resolve them back to the station.
+    /// </summary>
+    private static bool ApplyEquipmentModel(SceneObjectViewModel body, PlantSceneObjectSpec spec, BuildContext context)
+    {
+        var descriptor = context.Resolver.Resolve(spec.ModelId, context.Library, context.Detail);
+        return PlantEquipmentVisuals.Apply(body, spec, descriptor, obj =>
+        {
+            obj.SetCustomProperty(GeneratedMarker, "1");
+            obj.SetCustomProperty(StationIdMarker, spec.StationId);
+        });
     }
 
     private static string KindOf(PlantSceneObjectSpec spec)

@@ -166,7 +166,7 @@ var layout = ProjectService.LoadPlantLayout(path); // 项目没有 PlantLayout �
 
 - `builtin:part/<id>` —— `PartsLibrary.All` 中的零件（`roller`、`carton`、`pallet`、`bolt`、`flange`、`bracket`、`sensor-post`、`gear`）。
 - `builtin:scene/<kebab 场景 ID>` —— `IndustrialSceneGenerator` 的 `IndustrialSceneType`（`inspection-line`、`bin-picking`、`palletizing`、`assembly`、`measurement`、`surface-defect`）。
-- `builtin:placeholder/<name>` —— 尚无专属程序化生成器的设备的**有文档占位**（`BuiltinEquipmentSources.IsPlaceholder(source)` 为 true，暂不生成网格）。
+- `builtin:placeholder/<name>` —— 尚无专属程序化生成器的设备的**有文档占位**（`BuiltinEquipmentSources.IsPlaceholder(source)` 为 true）；视口会为占位模型绘制一圈改进的占位外壳（见下文）。
 
 Scenario v1 示例中出现的全部模型 ID 在起始清单中的映射：
 
@@ -183,6 +183,31 @@ Scenario v1 示例中出现的全部模型 ID 在起始清单中的映射：
 | `eq.cnc.vmc850@1.2.0` | `builtin:placeholder/cnc-vmc850` | 有文档占位 |
 | `eq.washer.ultrasonic@1.0.0` | `builtin:placeholder/washer-ultrasonic` | 有文档占位 |
 | `eq.marker.laser@1.0.0` | `builtin:placeholder/marker-laser` | 有文档占位 |
+
+### 设备网格解析（`builtin:` 来源）
+
+`PlantModelMeshResolver` / `EquipmentMeshFactory`（`Services/PlantModelMeshResolver.cs`、`Services/EquipmentMeshFactory.cs`）
+把模型定义解析为不可变、带缓存的 `EquipmentMeshDescriptor`（缓存键 = 模型 ID + 版本 + 来源 + 类别 + 细节级别；重复查询返回同一实例，不会重复构建）：
+
+| 来源 | 解析出的几何（`EquipmentDetailLevel.Detailed`） |
+| --- | --- |
+| `builtin:scene/inspection-line` + `conveyor` | 从生成场景中提取 `Conveyor_Frame`、`Conveyor_Skirt`、`Conveyor_Belt`、`Conveyor_Rollers`、`Conveyor_Drive`、`Conveyor_Guides` |
+| `builtin:scene/inspection-line` + `inspection` | `Gantry_Frame`、`Inspection_Camera`、`Inspection_RingLight`、`Inspection_RingLight_LED`、`Inspection_LensGlass` |
+| `builtin:scene/palletizing`（`conveyor` → 进料辊道；其余 → 机器人单元） | `Robot_Base`、`Robot_Arm`、`Robot_Joints`、`Robot_Tool`、`Robot_Cable`、`Pallet_Base` |
+| 其他 `builtin:scene/<scene-id>` | 最多 8 个生成的设备部件（排除地面 / 墙体 / 工件），顺序确定 |
+| `builtin:part/roller` + `conveyor` | 多辊滚筒输送床：按宽度排布真实的 `PartsLibrary` 滚筒套筒与轴，再加边梁、支腿与脚座（合并为 `Rollers`、`RollerShafts` 两个部件） |
+| 其他 `builtin:part/<id>` | `PartsLibrary` 装配体适配到模型包络，按材质合并 |
+| `builtin:placeholder/<name>` | 占位外壳：倒角琥珀色机柜 + 深色底座 / 顶盖 + 类别色色带（`SurfaceDetail.PaintedMetal`） |
+| 未知 ID / 未知 builtin / 外部 `.glb` 路径 | 未知色纯包络盒（不生成嵌套部件） |
+
+- **几何共享**：描述符只构建一次（用 `IndustrialSceneGenerator` 无头生成场景、用 `PartsLibrary` 构件），拟合进模型包络
+  （`宽 × 高 × 深`，底面在 `Y = 0`，X/Z 居中），按材质合并后缓存。所有工位引用同一批 `MeshData` 实例——不会为每个工位复制顶点数据；只有
+  `SceneObject` 节点、变换与 `Material` 副本是逐工位的。
+- **材质**：真实网格保留生成器调色板（拉丝铝、机床蓝漆、橡胶皮带、自发光指示灯等）；`EquipmentPalette.CategoryColor(category)`
+  为各品类提供克制的色彩（输送线钢蓝、检测青绿、机器人暖棕橙、机加石板灰蓝、包装牛皮纸色、分拣紫灰、清洗青灰、打标暖灰），用于简化 LOD 轮廓，
+  占位强调色则把类别色与琥珀占位色混合。
+- **简化 LOD**（`EquipmentDetailLevel.Simplified`）为每个模型返回单个类别色轮廓部件。
+- **健壮性**：未知 ID、未知 builtin 目标、外部路径以及抛异常的生成器都不会让场景生成崩溃——解析器捕获构建失败并回退到占位外壳（或未知盒体）。
 
 ### 内容哈希
 
@@ -370,24 +395,55 @@ M1a 的 UI 切片在主窗口中提供整厂层级与设备库的编辑能力。
 - 整厂编辑的撤销 / 重做共用现有的 **编辑 → 撤销 / 重做**（Ctrl+Z / Ctrl+Y）与工具栏按钮。包含整厂占位根克隆的场景撤销快照在
   撤销 / 重做后仍只会解析为一份全新的可视化根。
 
-### 占位 3D 可视化
+### 3D 可视化：设备网格、实例化、LOD、空间索引与 CAD 参考模型
 
-- `PlantSceneBuilder` 把每个工位转换为纯规格（毫米 → 场景米制）：一个按工位占地（`width × depth`）与设备模型高度（缺省 1800 mm）
-  确定的 **工位主体** 盒体，位于工位变换处；净空 `> 0` 时额外生成一块 **净空垫**（厚 20 mm，尺寸为占地 + `2 × clearance`）。
-  颜色：琥珀色 = 占位模型（`builtin:placeholder/...`），钢蓝色 = 已解析的 builtin 零件 / 场景替身，红色 = 设备库中不存在的模型 ID；
-  净空垫为深青色。`Transform.Scale` 同时缩放尺寸与净空。
-- `PlantSceneBuilder.BuildSceneObject` 把规格包装为名为 `<整厂名> · 布局` 的装配根（参数化盒体，因此尺寸仍可在对象检查器中查看 /
-  编辑），并写入 `PlantVisual` 自定义属性标记。对象检查器可以像普通场景对象一样选中这些盒体；整厂编辑会重建该根。
-- `MainViewModel.RefreshPlantVisualization` 在每次整厂变更、项目加载、场景导入与场景替换后运行：先移除所有带标记的根
-  （包括场景撤销恢复出来的克隆），再重建占位装配，因此布局不会重复。带标记的根会在 `.vpproj` 保存与自动保存时被过滤掉
-  （`SceneRootsForSave`），重新打开项目时由保存的 `PlantLayout` 重建。
+- `PlantSceneBuilder` 仍把每个工位转换为纯规格（`PlantSceneObjectSpec`，毫米 → 场景米制）：按工位占地（`width × depth`）与设备模型高度
+  （缺省 1800 mm）确定的 **工位主体**，加上净空 `> 0` 时的 **净空垫**（厚 20 mm，尺寸为占地 + `2 × clearance`）。语义颜色保持不变
+  （琥珀 = 占位模型、钢蓝 = 已解析的 builtin、红 = 未知模型、深青 = 净空垫），`Transform.Scale` 同时缩放尺寸与净空。同一份规格也供
+  `PlaybackLayout`、空间索引与场景构建器使用。
+- `PlantSceneBuilder.BuildSceneObject` 将规格包装为带 `PlantVisual` 标记的 `<整厂名> · Layout` 根；`ScenarioSceneGenerator.Sync` /
+  `SyncFromPlant` 为每个工位创建 / 更新生成根（每个根仍恰好一个净空垫子节点 + 一个工位主体子节点，ID / 标记 / 原地更新语义不变）。
+- **嵌套设备模型**（`PlantEquipmentVisuals`）：每个工位主体子节点下挂一个 `EquipmentModel` 容器（`PlantEquipmentModel` 标记，局部原点位于
+  占地底面中心，缩放 = 工位尺寸 ÷ 模型包络，带模型 ID / 缓存键 / 细节级别属性），每个描述符部件一个子节点（`PlantEquipmentPart`，共享
+  `MeshBlueprint`，克隆 `Material`）。当部件替代包络盒时（已解析模型与占位外壳），旧的参数化盒体被停用（`Active = false`），但仍作为逻辑工位节点保留
+  `Parametric` 属性、规格名称与旧材质值——因此 `FindStationBody`、`GetStationId`、检查器与回放快照继续有效。在逐工位场景中，嵌套部件 / 容器同样带有
+  生成标记与工位 ID（不带 `SpecKind` 标记），保存时被过滤，拾取时回溯到工位：`ScenarioSceneGenerator.FindStationBodyFor`、
+  `PlantEquipmentVisuals.FindOwningBody` 与 `MainViewModel.MapHitToSelectionTarget`（用于视口悬停 / 点击）返回工位主体。未知模型仍为红色纯盒体，不创建容器。
+- **实例化 / 静态合批**：相同 `ModelId` 共享一个描述符，所有工位引用同一批 `MeshData` 对象（`PlantScenePerformanceTests` 按引用相等断言）。隐藏的旧盒体
+  被 `MeshBatcher` 跳过；活动部件按材质跨工位合并为一次世界空间绘制批次（10 条相同输送线 → 7 个批次、每批 10 个对象；300 个简化工位 → 5 个批次）。
+  回放着色继续作用于嵌套部件：`PlaybackScenePresenter` 绑定主体及其所有后代材质，写入 Albedo / Emissive / Metallic / Roughness / Name（`Playback_<State>`）
+  以及便于合批的平面材质参数，状态变化时使批次缓存失效，退出时恢复每个原始材质。
+- **LOD**（`PlantLodPolicy`，纯函数且确定）：
+  - *工位数量*：`DecideDetailLevel(stationCount)` 在工位超过 `PlantLodSettings.DetailedStationLimit`（默认 80）时为整厂选择简化轮廓；
+    `PlantVisualOptions.DetailOverride` 可强制任一细节级别；
+  - *相机距离*：`Decide` / `DecideAll` 按到包围球的距离把工位分类为 `Detailed`（≤ `NearDistance` = 18 m）、`Simplified`（≤ `FarDistance` = 45 m）
+    或 `Culled`（更远）；选中 / 聚焦的工位始终保持精细；标签（`ShowLabel`）只对 `LabelDistance`（30 m）内的精细工位显示；
+  - `MainViewModel` 通过两个构建器与 `FitPlant` 使用工位数量规则；相机距离策略已可供渲染器接入并有测试覆盖，但渲染器目前尚未逐帧切换 LOD。
+- **空间索引**（`PlantSpatialIndex`）：X/Z 平面上的工位占地均匀网格（默认 4 m 网格，包围范围含净空垫）。查询：`QueryRadius`（到有向占地的距离，
+  先按距离再按 ID 排序）、`QueryBox`（对有向占地做精确 2D SAT）、`PointInStation`（占地命中，最近中心优先，平局按 ID）、
+  `RaycastNearest` / `TryRaycastNearest`（网格步进 + 有向占地精确平板测试，可选净空垫）以及 `Bounds`（占地 + 净空 + 高度）。
+  `FromPlant(plant, library)` / `FromSpecs(specs)` 复用同一份场景规格。`MainViewModel.GetPlantSpatialIndex()` 按整厂修订版本缓存索引；
+  **视图 → 适配整厂视图**（`FitPlantCommand`，`CameraPoseRequested`）用 `Bounds` 取景。视口点击仍采用三角形拾取并映射回工位主体；空间索引为悬停 / 拾取
+  调用方提供快速工位查询（`PointInStation` / `QueryRadius` / `RaycastNearest`），并以暴力参考实现对半径、盒体与射线查询逐项校验。
+- **CAD 参考模型**（`CadGlbSceneLoader`、`MainViewModel.RefreshCadReference`）：在 CAD 导入之后——以及打开带持久化 `PlantLayout.CadSource` 的项目时——
+  通过 `ModelImporterService` 载入转换出的 `model.glb`，作为带 `CadReference` 标记的 `CAD Reference · <文件名>` 场景根加入场景，外层缩放 0.001
+  （sidecar 毫米 → 场景米制）。它被 `.vpproj` 保存过滤（`SceneRootsForSave` / `IsGeneratedSceneRoot`），下次导入时替换，不会被回放工位着色触碰，
+  并可在 **文件 → 显示/隐藏 CAD 参考模型**（`ToggleCadReferenceCommand`）中切换显示——对整棵子树切换 `Active`，几何保留以即时切换。
+  缺失或损坏的 GLB 不会抛异常：`HasCadReference` 保持 false，`CadReferenceStatus` 给出原因。
+- **验证**：`EquipmentMeshResolverTests`（各 `builtin:` 前缀、占位、未知 ID、缓存键、包络内包围盒、类别材质）、`PlantLodPolicyTests`、
+  `PlantSpatialIndexTests`（300 工位、与暴力实现等价、延迟）、`PlantScenePerformanceTests`（300 工位生成耗时、几何共享、合批、空间遍历）、
+  `PlantEquipmentVisualTests`（嵌套视觉、几何共享、回放着色、视图模型接线、本地化键）与 `CadGlbSceneLoaderTests`（微型 GLB、缺失 / 损坏文件、
+  导入 / 重载 / 替换 / 显隐、保存过滤、真实 sidecar 集成）。
 
 ## 局限与后续步骤
 
-- **仅占位渲染**：工位主体是按占地 / 高度生成的通用盒体（加上净空垫）。转换出的 CAD `model.glb` 尚未载入视口；真实程序化 / glTF
-  设备网格、子设备盒体、实例化、LOD 与空间索引仍待实现；`builtin:` 来源目前只解析到注册表元数据与颜色。单机程序化模型（CNC、分拣机、
-  缠绕机、清洗机、激光打标机、装箱机）在专属生成器或 glTF 资产就绪前仍为有文档占位。
-- **CAD 导入 / 对齐限制**：向导会记录转换（区域、产线、`CadSource`），对齐会添加工位，但 GLB 网格与 CAD 图层不会在 3D 中显示；
+- **设备视觉 / LOD 限制**：起始 11 个模型中有 7 个是有文档占位，渲染为改进后的占位外壳（倒角机柜、底座、顶盖、类别色带）而非专属机床网格；清单引用的
+  外部 `.glb` / `.gltf` 设备来源在视口中仍回退到占位外壳（目前只有 CAD 参考管线加载 GLB）。部件共享 CPU 几何并按材质静态合批，但渲染器在上传时仍会为每个对象
+  创建独立的 GPU `Mesh`（尚未实现共享 GPU 缓冲 / 硬件实例化），停用的旧工位主体盒体仍作为极小的 CPU 网格留在场景图中。相机距离 LOD（`PlantLodPolicy.Decide*`）
+  已实现为纯函数并有测试，但尚未逐帧应用；整厂超过 80 个工位时生成阶段即切换为简化轮廓，此时单个工位不会自动恢复精细细节。单机程序化生成器（CNC、分拣机、缠绕机、
+  清洗机、激光打标机、装箱机）仍待实现。
+- **CAD 导入 / 对齐限制**：转换后的 GLB 作为静态参考模型渲染（支持 `ModelImporterService` 已实现的索引图元、节点平移 / 旋转 / 缩放、PBR 因子与贴图路径；
+  节点的 `matrix` 旋转 / 缩放、蒙皮、变形目标与动画被忽略；没有图层树 / 逐图层显隐，除共享原点外没有图纸到整厂的额外偏移；参考模型按缓存路径重建——GLB 缺失只会关闭参考模型）。
   DWG 需先导出为 DXF；对齐只列出 DXF 块引用与 IFC / STEP 叶子构件（不含装配体或空间容器），对话框中位置 / 旋转为只读，忽略 DXF 引用缩放；
   匹配基于词元 + 别名（无模糊编辑距离，因此单独写 `CNC` 仍为歧义）。详见 `docs/cad-import.zh-CN.md`。
 - **几何校验范围**：仅覆盖两两占地相交 / 净空与通道宽度（Scenario v1 通道只有 width / minWidth，没有几何）；不含高度 / 垂直净空或可达性校验，

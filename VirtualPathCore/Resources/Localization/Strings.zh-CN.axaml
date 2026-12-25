@@ -809,6 +809,14 @@
     <x:String x:Key="VmGeometryExported">已导出几何：{0}</x:String>
     <x:String x:Key="ErrExportGeometryFailed">导出几何失败</x:String>
     <x:String x:Key="PlantStatusCadImported">已导入 CAD：{0}（{1}，{2} 个节点，{3} 个图层，{4} 个占位符）</x:String>
+    <x:String x:Key="MenuToggleCadReference">显示/隐藏 CAD 参考模型</x:String>
+    <x:String x:Key="MenuFitPlant">适配整厂视图</x:String>
+    <x:String x:Key="VmCadReferenceLoaded">CAD 参考模型已加载：{0} 个对象，{1} 个三角面</x:String>
+    <x:String x:Key="VmCadReferenceMissing">CAD 参考模型不可用：{0}</x:String>
+    <x:String x:Key="VmCadReferenceShown">已显示 CAD 参考模型</x:String>
+    <x:String x:Key="VmCadReferenceHidden">已隐藏 CAD 参考模型</x:String>
+    <x:String x:Key="VmPlantFramed">已适配整厂视图：{0} 个工位</x:String>
+    <x:String x:Key="CadReferenceRootName">CAD 参考 · {0}</x:String>
 
     <x:String x:Key="CadSourceHeader">CAD 文件</x:String>
     <x:String x:Key="CadInputWatermark">选择或输入 .dxf / .dwg / .step / .stp / .ifc 文件路径</x:String>

@@ -809,6 +809,14 @@
     <x:String x:Key="VmGeometryExported">Exported geometry: {0}</x:String>
     <x:String x:Key="ErrExportGeometryFailed">Export geometry failed</x:String>
     <x:String x:Key="PlantStatusCadImported">Imported CAD: {0} ({1}, {2} nodes, {3} layers, {4} placeholders)</x:String>
+    <x:String x:Key="MenuToggleCadReference">Show / Hide CAD Reference Model</x:String>
+    <x:String x:Key="MenuFitPlant">Fit Plant in View</x:String>
+    <x:String x:Key="VmCadReferenceLoaded">CAD reference model loaded: {0} objects, {1} triangles</x:String>
+    <x:String x:Key="VmCadReferenceMissing">CAD reference model not available: {0}</x:String>
+    <x:String x:Key="VmCadReferenceShown">CAD reference model shown</x:String>
+    <x:String x:Key="VmCadReferenceHidden">CAD reference model hidden</x:String>
+    <x:String x:Key="VmPlantFramed">Framed plant layout: {0} station(s)</x:String>
+    <x:String x:Key="CadReferenceRootName">CAD Reference · {0}</x:String>
 
     <x:String x:Key="CadSourceHeader">CAD FILE</x:String>
     <x:String x:Key="CadInputWatermark">Path to a .dxf / .dwg / .step / .stp / .ifc file</x:String>

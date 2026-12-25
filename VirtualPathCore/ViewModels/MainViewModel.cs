@@ -53,6 +53,9 @@ public partial class MainViewModel : ViewModelBase
     /// <summary>Raised after an industrial scene has been generated so the viewport can frame it.</summary>
     public event Action<SceneCameraPreset>? IndustrialSceneGenerated;
 
+    /// <summary>Raised when a command wants the viewport camera to move to a pose (e.g. "Fit Plant in View").</summary>
+    public event Action<SceneCameraPreset>? CameraPoseRequested;
+
     private IndustrialSceneType _currentSceneType = IndustrialSceneType.InspectionLine;
     private int _currentSceneSeed = 42;
     private int _currentWorkpieceCount = 8;

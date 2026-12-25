@@ -8,6 +8,9 @@ using Avalonia.Controls;
 using Avalonia.Platform.Storage;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
+using Silk.NET.Maths;
+using VirtualPathCore.Graphics.Core;
+using VirtualPathCore.Helpers;
 using VirtualPathCore.Models.Cad;
 using VirtualPathCore.Models.Plant;
 using VirtualPathCore.Models.Scenario;
@@ -61,10 +64,13 @@ public partial class MainViewModel
     {
         if (!_suppressDirty)
             IsModified = true;
+        _plantSpatialIndexDirty = true;
         RefreshPlantVisualization();
         NotifyPlantDerivedState();
         OnPropertyChanged(nameof(HasCadImport));
         AlignCadPlaceholdersCommand.NotifyCanExecuteChanged();
+        ToggleCadReferenceCommand.NotifyCanExecuteChanged();
+        FitPlantCommand.NotifyCanExecuteChanged();
     }
 
     private void OnPlantSelectionChanged()
@@ -89,16 +95,203 @@ public partial class MainViewModel
         OnPropertyChanged(nameof(ShowEmptyState));
     }
 
-    // ---------- placeholder 3D visualisation ----------
+    // ---------- plant 3D visualisation, spatial index, fit view & CAD reference ----------
+
+    private PlantSpatialIndex? _plantSpatialIndex;
+    private bool _plantSpatialIndexDirty = true;
+    private SceneObjectViewModel? _cadReferenceRoot;
+    private string? _cadReferenceKey;
+
+    /// <summary>True when the CAD reference model (converted <c>model.glb</c>) should be visible in the viewport.</summary>
+    [ObservableProperty]
+    private bool _showCadReference = true;
+
+    /// <summary>True while a converted CAD reference model is loaded in the scene.</summary>
+    [ObservableProperty]
+    private bool _hasCadReference;
+
+    /// <summary>Human-readable status of the last CAD reference load attempt (loaded summary or missing-file message).</summary>
+    [ObservableProperty]
+    private string _cadReferenceStatus = "";
+
+    partial void OnShowCadReferenceChanged(bool value) => ApplyCadReferenceVisibility();
+
+    partial void OnHasCadReferenceChanged(bool value)
+    {
+        ToggleCadReferenceCommand.NotifyCanExecuteChanged();
+        OnPropertyChanged(nameof(CanToggleCadReference));
+    }
+
+    /// <summary>The "Show / Hide CAD Reference Model" action is available once CAD provenance exists or a reference is loaded.</summary>
+    public bool CanToggleCadReference => HasCadReference || Plant?.HasCadImport == true || !string.IsNullOrWhiteSpace(Plant?.Plant?.CadSource?.GlbPath);
+
+    /// <summary>Lazy uniform-grid spatial index over the station footprints (rebuilt when the plant changes).</summary>
+    public PlantSpatialIndex GetPlantSpatialIndex()
+    {
+        if (_plantSpatialIndex == null || _plantSpatialIndexDirty)
+        {
+            _plantSpatialIndex = PlantSpatialIndex.FromPlant(Plant?.Plant, Plant?.Library);
+            _plantSpatialIndexDirty = false;
+        }
+        return _plantSpatialIndex;
+    }
+
+    /// <summary>Map a picked viewport object to its selectable station body (nested equipment model parts resolve to the station body).</summary>
+    public SceneObjectViewModel? MapHitToSelectionTarget(SceneObjectViewModel? hit)
+    {
+        if (hit == null) return null;
+        if (ScenarioSceneGenerator.IsGeneratedObjectOrDescendant(hit))
+            return ScenarioSceneGenerator.FindStationBodyFor(hit) ?? hit;
+        return PlantEquipmentVisuals.FindOwningBody(hit) ?? hit;
+    }
+
+    private bool CanFitPlant() => (Plant?.Plant?.EnumerateStations().Any() ?? false);
+
+    /// <summary>Frame the whole plant layout using the spatial index bounds (fast even for hundreds of stations).</summary>
+    [RelayCommand(CanExecute = nameof(CanFitPlant))]
+    private void FitPlant()
+    {
+        var index = GetPlantSpatialIndex();
+        if (index.Count == 0) return;
+        var bounds = index.Bounds;
+        var center = new Vector3D<float>(
+            (bounds.Min.X + bounds.Max.X) * 0.5f,
+            (bounds.Min.Y + bounds.Max.Y) * 0.5f,
+            (bounds.Min.Z + bounds.Max.Z) * 0.5f);
+        var size = bounds.Max - bounds.Min;
+        float span = MathF.Max(size.X, MathF.Max(size.Z, size.Y));
+        float distance = Math.Clamp(span * 1.4f + 5f, 6f, 500f);
+        var preset = new SceneCameraPreset(center, distance, -32f, 90f, 46f);
+        if (CameraPoseRequested != null)
+            CameraPoseRequested.Invoke(preset);
+        else if (_sceneService.Scene.MainCamera is Camera camera)
+            camera.LookAt(center);
+        CameraInfo = string.Format(L["VmPlantFramed"], index.Count);
+    }
+
+    /// <summary>Show or hide the CAD reference model (keeps the loaded geometry so toggling is instant).</summary>
+    [RelayCommand(CanExecute = nameof(CanToggleCadReference))]
+    private void ToggleCadReference()
+    {
+        ShowCadReference = !ShowCadReference;
+        // Toggling a loaded reference only flips Active flags (instant); reload only when nothing is loaded yet.
+        if (HasCadReference)
+            ApplyCadReferenceVisibility();
+        else
+            RefreshCadReference(force: true);
+        CameraInfo = !HasCadReference
+            ? L["VmCadReferenceMissing"]
+            : L[ShowCadReference ? "VmCadReferenceShown" : "VmCadReferenceHidden"];
+    }
+
+    private void ApplyCadReferenceVisibility()
+    {
+        if (_cadReferenceRoot == null) return;
+        if (!_sceneService.SceneObjects.Contains(_cadReferenceRoot)) return;
+        CadGlbSceneLoader.SetSubtreeActive(_cadReferenceRoot, ShowCadReference);
+        _sceneService.InvalidateRenderCache();
+        _sceneService.Invalidate();
+    }
 
     /// <summary>
-    /// Rebuild the plant placeholder scene nodes (tagged with <see cref="PlantSceneBuilder.PlantVisualMarker"/>)
-    /// from the current plant. Every tagged root is removed first, including clones restored by scene undo, so
-    /// the view never shows duplicate layouts. When scenario / playback visuals (per-station generated objects
-    /// tagged by <see cref="ScenarioSceneGenerator"/>) exist they are kept in sync with the plant instead and no
-    /// single placeholder root is added. The generated roots are excluded from project saves.
+    /// Load (or replace / remove) the converted CAD <c>model.glb</c> reference geometry from the plant's CAD
+    /// provenance. Missing files are reported through <see cref="CadReferenceStatus"/> without throwing; the
+    /// reference root is tagged <see cref="CadGlbSceneLoader.CadReferenceMarker"/> and excluded from project saves.
+    /// </summary>
+    public void RefreshCadReference(bool force = false)
+    {
+        // Drop stale CAD reference roots (duplicates, scene clears) before evaluating the current source.
+        for (int i = _sceneService.SceneObjects.Count - 1; i >= 0; i--)
+        {
+            var root = _sceneService.SceneObjects[i];
+            if (!CadGlbSceneLoader.IsCadReferenceObject(root)) continue;
+            if (!ReferenceEquals(root, _cadReferenceRoot) || force)
+            {
+                _sceneService.RemoveObject(root);
+                if (ReferenceEquals(root, _cadReferenceRoot)) _cadReferenceRoot = null;
+            }
+        }
+        if (_cadReferenceRoot != null && !_sceneService.SceneObjects.Contains(_cadReferenceRoot))
+            _cadReferenceRoot = null; // the scene was cleared behind our back (new project / industrial scene)
+
+        string? projectDir = string.IsNullOrEmpty(_projectFilePath) ? null : Path.GetDirectoryName(_projectFilePath);
+        string? glbKey;
+        CadGlbSceneLoadResult? pending = null;
+
+        if (Plant?.LastCadImport is { } last)
+        {
+            glbKey = CadGlbSceneLoader.ResolveGlbPath(last, projectDir) ?? last.GlbPath;
+            if (force || _cadReferenceRoot == null || !string.Equals(_cadReferenceKey, glbKey, StringComparison.OrdinalIgnoreCase))
+                pending = CadGlbSceneLoader.Load(last, CadGlbSceneLoader.DefaultUnitScale, projectDir, sceneService: _sceneService);
+        }
+        else if (Plant?.Plant?.CadSource is { } source && !string.IsNullOrWhiteSpace(source.GlbPath))
+        {
+            glbKey = CadGlbSceneLoader.ResolveGlbPath(source, projectDir) ?? source.GlbPath;
+            if (force || _cadReferenceRoot == null || !string.Equals(_cadReferenceKey, glbKey, StringComparison.OrdinalIgnoreCase))
+                pending = CadGlbSceneLoader.Load(source, projectDir, CadGlbSceneLoader.DefaultUnitScale, sceneService: _sceneService);
+        }
+        else
+        {
+            if (_cadReferenceRoot != null && _sceneService.SceneObjects.Contains(_cadReferenceRoot))
+                _sceneService.RemoveObject(_cadReferenceRoot);
+            _cadReferenceRoot = null;
+            _cadReferenceKey = null;
+            HasCadReference = false;
+            CadReferenceStatus = "";
+            ToggleCadReferenceCommand.NotifyCanExecuteChanged();
+            return;
+        }
+
+        if (pending != null)
+        {
+            // A new import (or a force reload) replaces the previous reference root instead of stacking duplicates.
+            if (_cadReferenceRoot != null && _sceneService.SceneObjects.Contains(_cadReferenceRoot))
+                _sceneService.RemoveObject(_cadReferenceRoot);
+            _cadReferenceRoot = null;
+            if (pending.Loaded && pending.Root != null)
+            {
+                _cadReferenceRoot = pending.Root;
+                _cadReferenceKey = glbKey;
+                _sceneService.AddExisting(pending.Root);
+                ApplyCadReferenceVisibility();
+                HasCadReference = true;
+                CadReferenceStatus = string.Format(
+                    LocalizationText.Get("VmCadReferenceLoaded", "CAD reference model loaded: {0} objects, {1} triangles"),
+                    pending.MeshObjectCount, pending.TriangleCount);
+            }
+            else
+            {
+                _cadReferenceRoot = null;
+                _cadReferenceKey = glbKey;
+                HasCadReference = false;
+                CadReferenceStatus = string.Format(
+                    LocalizationText.Get("VmCadReferenceMissing", "CAD reference model not available: {0}"),
+                    pending.Error ?? glbKey ?? "");
+            }
+        }
+        else if (_cadReferenceRoot != null)
+        {
+            HasCadReference = true;
+            ApplyCadReferenceVisibility();
+        }
+        ToggleCadReferenceCommand.NotifyCanExecuteChanged();
+    }
+
+    /// <summary>
+    /// Rebuild the plant scene nodes (tagged with <see cref="PlantSceneBuilder.PlantVisualMarker"/> or generated
+    /// per-station by <see cref="ScenarioSceneGenerator"/>) from the current plant and refresh the CAD reference.
+    /// Every tagged root is removed first, including clones restored by scene undo, so the view never shows
+    /// duplicate layouts. When scenario / playback visuals exist they are kept in sync with the plant instead of
+    /// adding a single layout root. The generated roots are excluded from project saves.
     /// </summary>
     public void RefreshPlantVisualization()
+    {
+        RefreshPlantVisualizationCore();
+        if (Plant != null)
+            RefreshCadReference();
+    }
+
+    private void RefreshPlantVisualizationCore()
     {
         var stale = _sceneService.SceneObjects.Where(PlantSceneBuilder.IsPlantVisualObject).ToList();
         if (_selectedObjects.Any(PlantSceneBuilder.IsPlantVisualObjectOrDescendant)
@@ -148,9 +341,11 @@ public partial class MainViewModel
     /// <summary>True when <paramref name="vm"/> is (or is inside) a generated plant placeholder root.</summary>
     public static bool IsPlantVisualRoot(SceneObjectViewModel? vm) => PlantSceneBuilder.IsPlantVisualObject(vm);
 
-    /// <summary>True for generated scene roots that are never persisted: plant placeholder roots, scenario station objects and playback markers.</summary>
+    /// <summary>True for generated scene roots that are never persisted: plant visual roots, scenario station objects, playback markers and the CAD reference model.</summary>
     public static bool IsGeneratedSceneRoot(SceneObjectViewModel? vm)
-        => PlantSceneBuilder.IsPlantVisualObject(vm) || ScenarioSceneGenerator.IsGeneratedObject(vm);
+        => PlantSceneBuilder.IsPlantVisualObject(vm)
+           || ScenarioSceneGenerator.IsGeneratedObject(vm)
+           || CadGlbSceneLoader.IsCadReferenceObject(vm);
 
     /// <summary>Scene roots to persist in a project file: user objects without generated plant / scenario visuals.</summary>
     public List<SceneObjectViewModel> SceneRootsForSave()

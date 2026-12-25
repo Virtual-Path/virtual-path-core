@@ -50,7 +50,7 @@ public sealed class PlaybackScenePresenter
         PlaybackMachineState.Blocked, PlaybackMachineState.Starved, PlaybackMachineState.Down
     };
 
-    private sealed class BodySlot
+    private sealed class MaterialSlot
     {
         public SceneObjectViewModel Object = null!;
         public Vector4D<float> Albedo;
@@ -58,14 +58,21 @@ public sealed class PlaybackScenePresenter
         public float EmissiveIntensity;
         public float Metallic;
         public float Roughness;
+        public SurfaceDetail Detail;
+        public float DetailScale;
         public string Name = "";
+    }
+
+    private sealed class StationSlot
+    {
+        public List<MaterialSlot> Materials { get; } = new();
         public PlaybackMachineState? AppliedState;
         public bool AppliedBottleneck;
         public bool HasApplied;
     }
 
     private readonly SceneService _scene;
-    private readonly Dictionary<string, BodySlot> _bodies = new(StringComparer.Ordinal);
+    private readonly Dictionary<string, StationSlot> _stations = new(StringComparer.Ordinal);
     private readonly HashSet<string> _bottleneckSet = new(StringComparer.Ordinal);
     private readonly List<SceneObjectViewModel> _markers = new();
     private bool _attached;
@@ -75,8 +82,12 @@ public sealed class PlaybackScenePresenter
         _scene = scene ?? throw new ArgumentNullException(nameof(scene));
     }
 
-    /// <summary>Station ids whose generated body box is currently bound by the presenter.</summary>
-    public IReadOnlyCollection<string> BoundStationIds => _bodies.Keys;
+    /// <summary>Station ids whose generated body (including nested equipment model parts) is currently bound by the presenter.</summary>
+    public IReadOnlyCollection<string> BoundStationIds => _stations.Keys;
+
+    /// <summary>Number of material slots bound for a station (body object plus nested equipment model parts).</summary>
+    public int BoundMaterialCount(string stationId)
+        => stationId != null && _stations.TryGetValue(stationId, out var slot) ? slot.Materials.Count : 0;
 
     /// <summary>Number of pooled job markers created so far (visible + hidden).</summary>
     public int MarkerPoolSize => _markers.Count;
@@ -120,8 +131,10 @@ public sealed class PlaybackScenePresenter
     }
 
     /// <summary>
-    /// Bind generated station bodies currently in the scene and remember their original material values so
-    /// <see cref="RestoreAndClear"/> can undo the playback colouring.
+    /// Bind generated station bodies (and every nested equipment model part that carries a material) currently in
+    /// the scene, remembering their original material values so <see cref="RestoreAndClear"/> can undo the
+    /// playback colouring. Recolouring the body's descendants keeps real equipment meshes in the state colour
+    /// while the legacy envelope box (inactive when replaced by real meshes) stays logically selectable.
     /// </summary>
     public void Enter()
     {
@@ -135,25 +148,45 @@ public sealed class PlaybackScenePresenter
             {
                 if (!string.Equals(ScenarioSceneGenerator.GetSpecKind(child), ScenarioSceneGenerator.StationBodyKind, StringComparison.Ordinal))
                     continue;
-                var material = child.SceneObject.Material;
-                if (material == null) continue;
-                _bodies[stationId!] = new BodySlot
-                {
-                    Object = child,
-                    Albedo = material.Albedo,
-                    Emissive = material.Emissive,
-                    EmissiveIntensity = material.EmissiveIntensity,
-                    Metallic = material.Metallic,
-                    Roughness = material.Roughness,
-                    Name = material.Name
-                };
+                var slot = new StationSlot();
+                AddMaterialSlot(slot, child);
+                CollectDescendantSlots(child, slot);
+                _stations[stationId!] = slot;
                 break;
             }
         }
         _attached = true;
     }
 
-    /// <summary>Recolour station bodies and position the pooled job markers for <paramref name="frame"/>.</summary>
+    private static void CollectDescendantSlots(SceneObjectViewModel parent, StationSlot slot)
+    {
+        foreach (var child in parent.Children)
+        {
+            AddMaterialSlot(slot, child);
+            if (child.Children.Count > 0)
+                CollectDescendantSlots(child, slot);
+        }
+    }
+
+    private static void AddMaterialSlot(StationSlot slot, SceneObjectViewModel vm)
+    {
+        var material = vm.SceneObject.Material;
+        if (material == null) return;
+        slot.Materials.Add(new MaterialSlot
+        {
+            Object = vm,
+            Albedo = material.Albedo,
+            Emissive = material.Emissive,
+            EmissiveIntensity = material.EmissiveIntensity,
+            Metallic = material.Metallic,
+            Roughness = material.Roughness,
+            Detail = material.Detail,
+            DetailScale = material.DetailScale,
+            Name = material.Name
+        });
+    }
+
+    /// <summary>Recolour station bodies (and nested model parts) and position the pooled job markers for <paramref name="frame"/>.</summary>
     public void ApplyFrame(PlaybackFrame? frame, bool highlightBottlenecks = false, IReadOnlyCollection<string>? bottleneckStationIds = null)
     {
         if (frame == null) return;
@@ -170,23 +203,31 @@ public sealed class PlaybackScenePresenter
         for (int i = 0; i < frame.Stations.Count; i++)
         {
             var status = frame.Stations[i];
-            if (!_bodies.TryGetValue(status.StationId, out var slot)) continue;
-            var material = slot.Object.SceneObject.Material;
-            if (material == null) continue;
+            if (!_stations.TryGetValue(status.StationId, out var slot)) continue;
             bool bottleneck = highlightBottlenecks && _bottleneckSet.Contains(status.StationId);
             if (slot.HasApplied && slot.AppliedState == status.State && slot.AppliedBottleneck == bottleneck)
                 continue;
             var color = ColorFor(status.State);
-            material.Albedo = color;
-            material.Emissive = bottleneck ? BottleneckEmissive : new Vector3D<float>(color.X, color.Y, color.Z);
-            material.EmissiveIntensity = bottleneck ? BottleneckEmissiveIntensity : StateEmissiveIntensity;
-            material.Metallic = 0.1f;
-            material.Roughness = 0.55f;
-            material.Name = "Playback_" + status.State;
+            bool colouredAny = false;
+            foreach (var part in slot.Materials)
+            {
+                var material = part.Object.SceneObject.Material;
+                if (material == null) continue;
+                material.Albedo = color;
+                material.Emissive = bottleneck ? BottleneckEmissive : new Vector3D<float>(color.X, color.Y, color.Z);
+                material.EmissiveIntensity = bottleneck ? BottleneckEmissiveIntensity : StateEmissiveIntensity;
+                material.Metallic = 0.1f;
+                material.Roughness = 0.55f;
+                // Flat surface detail during playback so every part of a state shares one static batch.
+                material.Detail = SurfaceDetail.None;
+                material.DetailScale = 1f;
+                material.Name = "Playback_" + status.State;
+                colouredAny = true;
+            }
             slot.AppliedState = status.State;
             slot.AppliedBottleneck = bottleneck;
             slot.HasApplied = true;
-            renderDirty = true;
+            if (colouredAny) renderDirty = true;
         }
 
         int wanted = Math.Min(frame.ActiveJobs.Count, MaxJobMarkers);
@@ -213,21 +254,25 @@ public sealed class PlaybackScenePresenter
     public void RestoreAndClear()
     {
         bool changed = false;
-        foreach (var slot in _bodies.Values)
+        foreach (var slot in _stations.Values)
         {
-            var material = slot.Object.SceneObject.Material;
-            if (material != null && slot.HasApplied)
+            if (!slot.HasApplied) continue;
+            foreach (var part in slot.Materials)
             {
-                material.Albedo = slot.Albedo;
-                material.Emissive = slot.Emissive;
-                material.EmissiveIntensity = slot.EmissiveIntensity;
-                material.Metallic = slot.Metallic;
-                material.Roughness = slot.Roughness;
-                material.Name = slot.Name;
+                var material = part.Object.SceneObject.Material;
+                if (material == null) continue;
+                material.Albedo = part.Albedo;
+                material.Emissive = part.Emissive;
+                material.EmissiveIntensity = part.EmissiveIntensity;
+                material.Metallic = part.Metallic;
+                material.Roughness = part.Roughness;
+                material.Detail = part.Detail;
+                material.DetailScale = part.DetailScale;
+                material.Name = part.Name;
                 changed = true;
             }
         }
-        _bodies.Clear();
+        _stations.Clear();
         _bottleneckSet.Clear();
         _attached = false;
 
@@ -251,7 +296,7 @@ public sealed class PlaybackScenePresenter
     /// <summary>Forget cached bodies and markers without restoring materials (used before rebuilding visuals).</summary>
     public void Detach()
     {
-        _bodies.Clear();
+        _stations.Clear();
         _bottleneckSet.Clear();
         _attached = false;
         if (_markers.Count > 0)

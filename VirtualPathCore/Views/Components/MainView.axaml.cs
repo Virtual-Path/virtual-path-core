@@ -120,6 +120,7 @@ public partial class MainView : UserControl
             _viewModel.FrameRequested -= OnFrameRequested;
             _viewModel.ResetCameraRequested -= OnResetCameraRequested;
             _viewModel.IndustrialSceneGenerated -= OnIndustrialSceneGenerated;
+            _viewModel.CameraPoseRequested -= OnCameraPoseRequested;
             _viewModel.PropertyChanged -= OnViewModelPropertyChanged;
             _viewModel.CaptureFrameProvider = null;
         }
@@ -131,6 +132,7 @@ public partial class MainView : UserControl
         _viewModel.FrameRequested += OnFrameRequested;
         _viewModel.ResetCameraRequested += OnResetCameraRequested;
         _viewModel.IndustrialSceneGenerated += OnIndustrialSceneGenerated;
+        _viewModel.CameraPoseRequested += OnCameraPoseRequested;
         _viewModel.PropertyChanged += OnViewModelPropertyChanged;
         _viewModel.CaptureFrameProvider = CaptureFrame;
 
@@ -345,7 +347,11 @@ public partial class MainView : UserControl
     private void OnResetCameraRequested()
         => DrawingService?.ResetView();
 
-    private void OnIndustrialSceneGenerated(SceneCameraPreset preset)
+    private void OnIndustrialSceneGenerated(SceneCameraPreset preset) => ApplyCameraPreset(preset);
+
+    private void OnCameraPoseRequested(SceneCameraPreset preset) => ApplyCameraPreset(preset);
+
+    private void ApplyCameraPreset(SceneCameraPreset preset)
     {
         var service = DrawingService;
         if (service == null) return;
@@ -414,7 +420,8 @@ public partial class MainView : UserControl
         if (now - _lastHoverTick < 70) return;
         _lastHoverTick = now;
         var hit = PickingService.Pick(_sceneService, DrawingService.Camera, ViewWidth, ViewHeight, (float)pos.X, (float)pos.Y);
-        var hovered = hit?.Object;
+        // Nested equipment-model parts resolve to their station body so hover highlights / selects the station.
+        var hovered = _viewModel.MapHitToSelectionTarget(hit?.Object);
         if (!ReferenceEquals(_sceneService.HoveredObject, hovered))
             _sceneService.HoveredObject = hovered;
     }
@@ -466,20 +473,20 @@ public partial class MainView : UserControl
         }
 
         var hit = PickingService.Pick(_sceneService, DrawingService.Camera, ViewWidth, ViewHeight, (float)pos.X, (float)pos.Y);
-        if (hit != null)
+        if (hit != null && _viewModel.MapHitToSelectionTarget(hit.Value.Object) is { } target)
         {
             if ((e.KeyModifiers & KeyModifiers.Control) != 0)
             {
                 var selection = _viewModel.SelectedObjects.ToList();
-                if (!selection.Contains(hit.Value.Object))
-                    selection.Add(hit.Value.Object);
+                if (!selection.Contains(target))
+                    selection.Add(target);
                 else
-                    selection.Remove(hit.Value.Object);
+                    selection.Remove(target);
                 _viewModel.SetSelection(selection);
             }
             else
             {
-                _viewModel.SetSelectedObject(hit.Value.Object);
+                _viewModel.SetSelectedObject(target);
                 if (_pressClickCount >= 2)
                     _viewModel.FrameSelectedCommand.Execute(null);
             }
