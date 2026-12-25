@@ -1,0 +1,3 @@
+# Test-only requirements for the CAD sidecar.
+-r requirements.txt
+pytest>=8

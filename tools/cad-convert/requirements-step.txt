@@ -1,0 +1,5 @@
+# Optional STEP converter dependency: OpenCASCADE (OCP) bindings used for XCAF reading + tessellation.
+# Large wheel (~150 MB with its VTK/matplotlib runtime dependencies); installs in addition to requirements.txt.
+# Tested with cadquery-ocp 8.0.1.1.0.
+-r requirements.txt
+cadquery-ocp>=7.7

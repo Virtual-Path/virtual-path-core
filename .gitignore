@@ -451,3 +451,7 @@ $RECYCLE.BIN/
 !.vscode/tasks.json
 !.vscode/launch.json
 !.vscode/extensions.json
+
+# CAD converter sidecar (Python virtual environment, pytest cache)
+tools/cad-convert/.venv/
+.pytest_cache/
