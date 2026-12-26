@@ -143,13 +143,13 @@
                             </Button>
                             <Border Classes="tool-divider"/>
                             <ToggleButton Classes="tool" Padding="8,0" AutomationProperties.Name="{DynamicResource ToolTop}" IsChecked="{Binding ShowTopView}" ToolTip.Tip="{DynamicResource TipTop}">
-                                <helpers:LineIcon Data="{StaticResource IconView}" Width="13" Height="13"/>
+                                <helpers:LineIcon Data="{StaticResource IconViewTop}" Width="14" Height="14"/>
                             </ToggleButton>
                             <ToggleButton Classes="tool" Padding="8,0" AutomationProperties.Name="{DynamicResource ToolFront}" IsChecked="{Binding ShowFrontView}" ToolTip.Tip="{DynamicResource TipFront}">
-                                <helpers:LineIcon Data="{StaticResource IconView}" Width="13" Height="13"/>
+                                <helpers:LineIcon Data="{StaticResource IconViewFront}" Width="14" Height="14"/>
                             </ToggleButton>
                             <ToggleButton Classes="tool" Padding="8,0" AutomationProperties.Name="{DynamicResource ToolRight}" IsChecked="{Binding ShowRightView}" ToolTip.Tip="{DynamicResource TipRight}">
-                                <helpers:LineIcon Data="{StaticResource IconView}" Width="13" Height="13"/>
+                                <helpers:LineIcon Data="{StaticResource IconViewRight}" Width="14" Height="14"/>
                             </ToggleButton>
                         </StackPanel>
                     </Border>

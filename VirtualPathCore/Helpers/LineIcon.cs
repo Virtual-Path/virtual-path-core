@@ -1,13 +1,17 @@
 using System;
 using Avalonia;
 using Avalonia.Controls;
+using Avalonia.Controls.Documents;
 using Avalonia.Media;
 
 namespace VirtualPathCore.Helpers;
 
 /// <summary>
 /// SF Symbols-like stroked vector icon. Path data lives in a 24x24 box and is
-/// scaled to the control bounds; foreground is inherited from the parent control.
+/// scaled to the control bounds. <see cref="ForegroundProperty"/> is the shared
+/// <see cref="TextElement.ForegroundProperty"/> (registered as an owner), so an icon inherits the
+/// ambient text/foreground colour of its parent button or text element in both Dark and Light themes
+/// instead of falling back to a hard-coded white that vanishes on light surfaces.
 /// </summary>
 public sealed class LineIcon : Control
 {
@@ -15,10 +19,10 @@ public sealed class LineIcon : Control
         AvaloniaProperty.Register<LineIcon, Geometry?>(nameof(Data));
 
     public static readonly StyledProperty<IBrush?> ForegroundProperty =
-        AvaloniaProperty.Register<LineIcon, IBrush?>(nameof(Foreground), Brushes.White, inherits: true);
+        TextElement.ForegroundProperty.AddOwner<LineIcon>();
 
     public static readonly StyledProperty<double> StrokeThicknessProperty =
-        AvaloniaProperty.Register<LineIcon, double>(nameof(StrokeThickness), 1.7);
+        AvaloniaProperty.Register<LineIcon, double>(nameof(StrokeThickness), 1.9);
 
     static LineIcon()
     {

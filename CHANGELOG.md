@@ -66,6 +66,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- **Light-theme icons and checked / selected states were unreadable**:
+  - `LineIcon` now uses `TextElement.ForegroundProperty` as its `Foreground` (registered as an owner) so the ~110 icons without an explicit `Foreground` inherit the ambient button / text colour instead of a hard-coded white that vanished on light surfaces; default stroke thickness is now 1.9.
+  - Checked / hovered template `ContentPresenter` parts of `ToggleButton` (`tool`, `inspector-tab`, `side-action`, `eye` and the base states) re-assert our `SelectedBgBrush` / `TextPrimaryBrush` tokens because FluentTheme paints checked content with a hard-coded white foreground (invisible on the light `SelectedBg`); hovered `.tool` toggles now also paint `HoverBgBrush` on the template part.
+  - `TreeViewItem`, `ListBoxItem`, `ComboBoxItem` and `MenuItem` hover / selected states re-assert `TextPrimaryBrush` so selected rows stay dark-on-light and light-on-dark.
+  - Disabled buttons / tool toggles are less washed out (opacity 0.5 / 0.45 instead of 0.4 / 0.35) and disabled `ToggleButton`s get a matching 0.45 opacity.
+  - Distinct toolbar view icons (`IconViewTop`, `IconViewFront`, `IconViewRight`) replace the three identical `IconView` glyphs on the top / front / right view toggles.
+  - Tests: `Theme_SecondaryTextAndToolIconsMeetContrastOnChromeSurfaces`, `LightTheme_CheckedAndSelectedStates_ReassertThemeForegroundTokens` (asserts `LineIcon.ForegroundProperty` is `TextElement.ForegroundProperty` and the template-part foreground setters exist) and `Toolbar_ViewToggles_UseDistinctIcons`.
 - **Collapsed toolbar no longer leaves an empty band**: hiding the toolbar now hides `ToolbarBorder` itself so its Auto grid row collapses to zero height (previously the border padding + collapse-button strip stayed as an empty band under the title bar); a compact expand button (`ToolbarExpandButton`, chevron-down) appears in the title-bar button cluster while the toolbar is hidden, alongside the existing 视图 / 窗口 menu entries.
 - **Left sidebar resize grip was not draggable**: the grip sat in column 0 with a negative right margin, which placed it in the zero-width rail column underneath `ContentBorder` (hit-testing went to the viewport). It is now a topmost overlay (`ZIndex="10"`) at the left edge of the viewport column, declared after `ContentBorder` (inside the viewport gutter); the inspector grip shares the same `ZIndex`, and `UiWiringTests` asserts the placement and z-order.
 - **Thread-state audit fixes**:
