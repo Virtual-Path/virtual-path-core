@@ -20,12 +20,13 @@
     <Grid x:Name="RootGrid" RowDefinitions="Auto,Auto,*,Auto,Auto">
         <Grid.ColumnDefinitions>
             <ColumnDefinition Width="264"/>
+            <ColumnDefinition Width="0"/>
             <ColumnDefinition Width="*"/>
             <ColumnDefinition Width="328"/>
         </Grid.ColumnDefinitions>
 
         <!-- ===== Custom Title Bar + Menu ===== -->
-        <Border Grid.Row="0" Grid.ColumnSpan="3" Background="{DynamicResource TitleBarGradientBrush}"
+        <Border Grid.Row="0" Grid.ColumnSpan="4" Background="{DynamicResource TitleBarGradientBrush}"
                 BorderThickness="0,0,0,1" BorderBrush="{DynamicResource DividerBrush}"
                 PointerPressed="TitleBar_PointerPressed">
             <Grid x:Name="TitleBarContent" ColumnDefinitions="Auto,Auto,Auto,*,Auto,Auto,Auto" Height="48">
@@ -35,7 +36,7 @@
                 <TextBlock Grid.Column="1" Text="{DynamicResource AppTitle}" FontSize="14" FontWeight="SemiBold"
                            Foreground="{DynamicResource TextPrimaryBrush}" VerticalAlignment="Center" Margin="10,0,10,0"/>
 
-                <components:AppMenu Grid.Column="2" VerticalAlignment="Center"
+                <components:AppMenu x:Name="AppMenuControl" Grid.Column="2" VerticalAlignment="Center"
                                     ToggleSidebarClicked="ToggleSidebar"
                                     ToggleDockClicked="ToggleDock"
                                     ToggleToolbarClicked="ToggleToolbar"
@@ -82,7 +83,7 @@
         </Border>
 
         <!-- ===== Toolbar (compact single row, collapsible) ===== -->
-        <Border Grid.Row="1" Grid.ColumnSpan="3" Background="{DynamicResource ToolbarBgBrush}" Padding="10,8,10,4"
+        <Border Grid.Row="1" Grid.ColumnSpan="4" Background="{DynamicResource ToolbarBgBrush}" Padding="10,8,10,4"
                 BorderThickness="0,0,0,1" BorderBrush="{DynamicResource DividerBrush}">
             <Grid ColumnDefinitions="*,Auto" ColumnSpacing="4">
                 <WrapPanel x:Name="ToolbarContent" Grid.Column="0" Orientation="Horizontal">
@@ -96,13 +97,13 @@
                                 <helpers:LineIcon Data="{StaticResource IconRedo}" Width="14" Height="14"/>
                             </Button>
                             <Border Classes="tool-divider"/>
-                            <ToggleButton Classes="tool" Padding="8,0" AutomationProperties.Name="{DynamicResource ToolMove}" IsChecked="{Binding IsMoveMode, Mode=OneWay}" Command="{Binding SetGizmoTranslateCommand}" ToolTip.Tip="{DynamicResource TipMove}">
+                            <ToggleButton x:Name="GizmoMoveToggle" Classes="tool" Padding="8,0" AutomationProperties.Name="{DynamicResource ToolMove}" IsChecked="{Binding IsMoveMode, Mode=OneWay}" Command="{Binding SetGizmoTranslateCommand}" Click="OnSyncToggleClick" ToolTip.Tip="{DynamicResource TipMove}">
                                 <helpers:LineIcon Data="{StaticResource IconMove}" Width="14" Height="14"/>
                             </ToggleButton>
-                            <ToggleButton Classes="tool" Padding="8,0" AutomationProperties.Name="{DynamicResource ToolRotate}" IsChecked="{Binding IsRotateMode, Mode=OneWay}" Command="{Binding SetGizmoRotateCommand}" ToolTip.Tip="{DynamicResource TipRotate}">
+                            <ToggleButton x:Name="GizmoRotateToggle" Classes="tool" Padding="8,0" AutomationProperties.Name="{DynamicResource ToolRotate}" IsChecked="{Binding IsRotateMode, Mode=OneWay}" Command="{Binding SetGizmoRotateCommand}" Click="OnSyncToggleClick" ToolTip.Tip="{DynamicResource TipRotate}">
                                 <helpers:LineIcon Data="{StaticResource IconRotate}" Width="14" Height="14"/>
                             </ToggleButton>
-                            <ToggleButton Classes="tool" Padding="8,0" AutomationProperties.Name="{DynamicResource ToolScale}" IsChecked="{Binding IsScaleMode, Mode=OneWay}" Command="{Binding SetGizmoScaleCommand}" ToolTip.Tip="{DynamicResource TipScale}">
+                            <ToggleButton x:Name="GizmoScaleToggle" Classes="tool" Padding="8,0" AutomationProperties.Name="{DynamicResource ToolScale}" IsChecked="{Binding IsScaleMode, Mode=OneWay}" Command="{Binding SetGizmoScaleCommand}" Click="OnSyncToggleClick" ToolTip.Tip="{DynamicResource TipScale}">
                                 <helpers:LineIcon Data="{StaticResource IconScale}" Width="14" Height="14"/>
                             </ToggleButton>
                             <Border Classes="tool-divider"/>
@@ -205,7 +206,7 @@
                             <Border Classes="value-chip" MinWidth="46" Padding="5,2" Margin="2,0,2,0">
                                 <TextBlock Classes="value-text" Text="{Binding AnimationTime, StringFormat={}{0:F2}s}"/>
                             </Border>
-                            <ToggleButton Classes="tool" Padding="8,0" AutomationProperties.Name="{DynamicResource ToolPlay}" IsChecked="{Binding IsAnimating, Mode=OneWay}" IsEnabled="{Binding CanPlay}" Command="{Binding PlayAnimationCommand}" ToolTip.Tip="{DynamicResource ToolPlay}">
+                            <ToggleButton x:Name="AnimationPlayToggle" Classes="tool" Padding="8,0" AutomationProperties.Name="{DynamicResource ToolPlay}" IsChecked="{Binding IsAnimating, Mode=OneWay}" IsEnabled="{Binding CanPlay}" Command="{Binding PlayAnimationCommand}" Click="OnSyncToggleClick" ToolTip.Tip="{DynamicResource ToolPlay}">
                                 <helpers:LineIcon Data="{StaticResource IconPlay}" Width="13" Height="13" Foreground="{DynamicResource AccentGreenBrush}"/>
                             </ToggleButton>
                             <Button Classes="tool" Padding="8,0" AutomationProperties.Name="{DynamicResource ToolPause}" IsEnabled="{Binding CanPause}" Command="{Binding PauseAnimationCommand}" ToolTip.Tip="{DynamicResource ToolPause}">
@@ -226,7 +227,7 @@
 
                     <!-- Simulation playback dock toggle (stays enabled while playback mode is active) -->
                     <Border Classes="toolgroup" Margin="0,0,6,4">
-                        <ToggleButton Classes="tool" IsChecked="{Binding IsPlaybackMode, Mode=OneWay}" Command="{Binding TogglePlaybackModeCommand}" AutomationProperties.Name="{DynamicResource ToolPlayback}" ToolTip.Tip="{DynamicResource TipPlayback}">
+                        <ToggleButton x:Name="PlaybackModeToggle" Classes="tool" IsChecked="{Binding IsPlaybackMode, Mode=OneWay}" Command="{Binding TogglePlaybackModeCommand}" Click="OnSyncToggleClick" AutomationProperties.Name="{DynamicResource ToolPlayback}" ToolTip.Tip="{DynamicResource TipPlayback}">
                             <StackPanel Orientation="Horizontal" Spacing="5">
                                 <helpers:LineIcon Data="{StaticResource IconPlay}" Width="13" Height="13" Foreground="{DynamicResource AccentBlueBrush}"/>
                                 <TextBlock Text="{DynamicResource ToolPlayback}" VerticalAlignment="Center"/>
@@ -280,18 +281,24 @@
         <!-- ===== Sidebar: Scene hierarchy / Plant layout & equipment tabs ===== -->
         <Border x:Name="SidebarBorder" Grid.Row="2" Grid.Column="0" Background="{DynamicResource SidebarBgBrush}" BorderThickness="0,0,1,0" BorderBrush="{DynamicResource DividerBrush}">
             <Grid RowDefinitions="Auto,*">
-                <!-- Sidebar tabs: Scene | Plant -->
-                <Border Grid.Row="0" Padding="10,8,10,8" BorderThickness="0,0,0,1" BorderBrush="{DynamicResource HairlineBrush}">
-                    <Border Padding="3" CornerRadius="9" Background="{DynamicResource CardBgBrush}" BorderBrush="{DynamicResource BorderBrush}" BorderThickness="1">
-                        <Grid ColumnDefinitions="*,*" ColumnSpacing="2">
-                            <ToggleButton x:Name="SidebarSceneTab" Grid.Column="0" Classes="inspector-tab" Tag="0" Click="OnSidebarTabClick"
-                                          Content="{DynamicResource TabScene}" AutomationProperties.Name="{DynamicResource TabScene}"
-                                          IsChecked="{Binding IsSceneSidebarTab, Mode=OneWay}"/>
-                            <ToggleButton x:Name="SidebarPlantTab" Grid.Column="1" Classes="inspector-tab" Tag="1" Click="OnSidebarTabClick"
-                                          Content="{DynamicResource TabPlant}" AutomationProperties.Name="{DynamicResource TabPlant}"
-                                          IsChecked="{Binding IsPlantSidebarTab, Mode=OneWay}"/>
-                        </Grid>
-                    </Border>
+                <!-- Sidebar tabs: Scene | Plant + collapse-sidebar control -->
+                <Border Grid.Row="0" Padding="10,8,8,8" BorderThickness="0,0,0,1" BorderBrush="{DynamicResource HairlineBrush}">
+                    <Grid ColumnDefinitions="*,Auto" ColumnSpacing="4">
+                        <Border Grid.Column="0" Padding="3" CornerRadius="9" Background="{DynamicResource CardBgBrush}" BorderBrush="{DynamicResource BorderBrush}" BorderThickness="1">
+                            <Grid ColumnDefinitions="*,*" ColumnSpacing="2">
+                                <ToggleButton x:Name="SidebarSceneTab" Grid.Column="0" Classes="inspector-tab" Tag="0" Click="OnSidebarTabClick"
+                                              Content="{DynamicResource TabScene}" AutomationProperties.Name="{DynamicResource TabScene}"
+                                              IsChecked="{Binding IsSceneSidebarTab, Mode=OneWay}"/>
+                                <ToggleButton x:Name="SidebarPlantTab" Grid.Column="1" Classes="inspector-tab" Tag="1" Click="OnSidebarTabClick"
+                                              Content="{DynamicResource TabPlant}" AutomationProperties.Name="{DynamicResource TabPlant}"
+                                              IsChecked="{Binding IsPlantSidebarTab, Mode=OneWay}"/>
+                            </Grid>
+                        </Border>
+                        <Button x:Name="SidebarCollapseButton" Grid.Column="1" Classes="icon" Width="26" Height="30" MinHeight="30" Padding="0"
+                                Click="CollapseSidebar" ToolTip.Tip="{DynamicResource TipSidebarCollapse}" AutomationProperties.Name="{DynamicResource TipSidebarCollapse}">
+                            <helpers:LineIcon Data="{StaticResource IconChevronLeft}" Width="13" Height="13"/>
+                        </Button>
+                    </Grid>
                 </Border>
 
                 <!-- Scene tab: scene hierarchy + quick tools -->
@@ -369,6 +376,7 @@
                                     <TextBox Grid.Column="1" Classes="borderless" Text="{Binding Name}"
                                              Foreground="{DynamicResource TextPrimaryBrush}"
                                              VerticalAlignment="Center" FontSize="12"
+                                             GotFocus="OnObjectNameGotFocus"
                                              KeyDown="OnObjectNameKeyDown"
                                              LostFocus="OnObjectNameLostFocus"/>
                                     <ToggleButton Grid.Column="2" Classes="eye" IsChecked="{Binding IsVisible}" VerticalAlignment="Center" Margin="2,0,0,0"
@@ -459,18 +467,29 @@
                 </Border>
                 </Grid>
 
-                <!-- Plant tab: plant explorer + equipment library browser -->
-                <Grid Grid.Row="1" RowDefinitions="Auto,Auto,Auto,*,Auto" IsVisible="{Binding IsPlantSidebarTab}" IsEnabled="{Binding IsEditingEnabled}">
-                    <!-- Header -->
-                    <Grid Grid.Row="0" Margin="12,10,12,6" ColumnDefinitions="*,Auto">
-                        <TextBlock Grid.Column="0" Text="{DynamicResource PlantHeader}" Classes="micro-header" VerticalAlignment="Center"/>
-                        <Border Grid.Column="1" Classes="pill" Padding="7,1" VerticalAlignment="Center">
-                            <TextBlock Text="{Binding Plant.StationCount}" FontSize="10.5" FontWeight="Medium" Foreground="{DynamicResource TextTertiaryBrush}"/>
-                        </Border>
-                    </Grid>
+                <!-- Plant tab: plant explorer + equipment library browser (both sections collapsible) -->
+                <Grid x:Name="PlantTabGrid" Grid.Row="1" RowDefinitions="Auto,*,Auto,*" IsVisible="{Binding IsPlantSidebarTab}" IsEnabled="{Binding IsEditingEnabled}">
+                    <!-- Header with plant hierarchy collapse toggle -->
+                    <Border Grid.Row="0" Padding="8,10,10,8" BorderThickness="0,0,0,1" BorderBrush="{DynamicResource HairlineBrush}">
+                        <Grid ColumnDefinitions="Auto,*,Auto">
+                            <ToggleButton x:Name="PlantSectionToggle" Grid.Column="0" Classes="tool" Width="26" Padding="0" IsChecked="True"
+                                          Click="TogglePlantSection" ToolTip.Tip="{DynamicResource TipPlantSection}" AutomationProperties.Name="{DynamicResource TipPlantSection}">
+                                <Grid Width="14" Height="14">
+                                    <helpers:LineIcon x:Name="PlantChevronDown" Data="{StaticResource IconChevronDown}" Width="14" Height="14"/>
+                                    <helpers:LineIcon x:Name="PlantChevronRight" Data="{StaticResource IconChevronRight}" Width="14" Height="14" IsVisible="False"/>
+                                </Grid>
+                            </ToggleButton>
+                            <TextBlock Grid.Column="1" Text="{DynamicResource PlantHeader}" Classes="micro-header" VerticalAlignment="Center" Margin="4,0,0,0"/>
+                            <Border Grid.Column="2" Classes="pill" Padding="7,1" VerticalAlignment="Center">
+                                <TextBlock Text="{Binding Plant.StationCount}" FontSize="10.5" FontWeight="Medium" Foreground="{DynamicResource TextTertiaryBrush}"/>
+                            </Border>
+                        </Grid>
+                    </Border>
 
+                    <!-- Collapsible plant hierarchy: tree actions, CAD alignment and the explorer tree -->
+                    <Grid x:Name="PlantTreeSection" Grid.Row="1" RowDefinitions="Auto,Auto,Auto,*" ClipToBounds="True">
                     <!-- Tree actions -->
-                    <Grid Grid.Row="1" Margin="10,0,10,8" ColumnDefinitions="*,*" ColumnSpacing="6" RowDefinitions="Auto,Auto,Auto" RowSpacing="6">
+                    <Grid Grid.Row="0" Margin="10,8,10,8" ColumnDefinitions="*,*" ColumnSpacing="6" RowDefinitions="Auto,Auto,Auto" RowSpacing="6">
                         <Button Grid.Row="0" Grid.Column="0" Classes="side-action" Command="{Binding Plant.AddZoneCommand}"
                                 ToolTip.Tip="{DynamicResource TipPlantAddZone}" AutomationProperties.Name="{DynamicResource PlantAddZone}">
                             <StackPanel Orientation="Horizontal" Spacing="6">
@@ -516,7 +535,7 @@
                     </Grid>
 
                     <!-- M8: re-open placeholder alignment for the last CAD import -->
-                    <Button Grid.Row="2" Margin="10,0,10,8" Classes="side-action" Command="{Binding AlignCadPlaceholdersCommand}"
+                    <Button Grid.Row="1" Margin="10,0,10,8" Classes="side-action" Command="{Binding AlignCadPlaceholdersCommand}"
                             IsEnabled="{Binding HasCadImport}" ToolTip.Tip="{DynamicResource TipAlignCad}"
                             AutomationProperties.Name="{DynamicResource MenuAlignCad}">
                         <StackPanel Orientation="Horizontal" Spacing="6">
@@ -526,7 +545,7 @@
                     </Button>
 
                     <!-- Explorer tree -->
-                    <Grid Grid.Row="3" RowDefinitions="Auto,*">
+                    <Grid Grid.Row="2" RowDefinitions="Auto,*" ClipToBounds="True">
                         <TextBlock Grid.Row="0" Text="{Binding Plant.StatusText}" IsVisible="{Binding Plant.HasStatusText}"
                                    Margin="14,0,14,6" FontSize="10.5" Foreground="{DynamicResource TextSecondaryBrush}" TextWrapping="Wrap" LineHeight="15"/>
                         <TreeView Grid.Row="1" x:Name="PlantTree"
@@ -568,15 +587,27 @@
                             <TextBlock Text="{DynamicResource PlantEmptyHint}" FontSize="11" Foreground="{DynamicResource TextTertiaryBrush}" TextWrapping="Wrap" TextAlignment="Center" LineHeight="16"/>
                         </StackPanel>
                     </Grid>
+                    </Grid>
 
-                    <!-- Equipment library browser -->
-                    <Border Grid.Row="4" BorderThickness="0,1,0,0" BorderBrush="{DynamicResource HairlineBrush}">
-                        <StackPanel Margin="10,8,10,10" Spacing="6">
-                            <Grid ColumnDefinitions="*,Auto">
-                                <TextBlock Grid.Column="0" Text="{DynamicResource PlantLibraryHeader}" Classes="micro-header" VerticalAlignment="Center"/>
-                                <TextBlock Grid.Column="1" Text="{Binding Plant.LibraryCountText}" FontSize="10" Foreground="{DynamicResource TextTertiaryBrush}" VerticalAlignment="Center"/>
-                            </Grid>
-                            <Grid>
+                    <!-- Equipment library section header with collapse toggle -->
+                    <Border Grid.Row="2" BorderThickness="0,1,0,0" BorderBrush="{DynamicResource HairlineBrush}">
+                        <Grid Margin="8,8,10,6" ColumnDefinitions="Auto,*,Auto">
+                            <ToggleButton x:Name="PlantLibrarySectionToggle" Grid.Column="0" Classes="tool" Width="26" Padding="0" IsChecked="True"
+                                          Click="TogglePlantLibrarySection" ToolTip.Tip="{DynamicResource TipPlantLibrarySection}" AutomationProperties.Name="{DynamicResource TipPlantLibrarySection}">
+                                <Grid Width="14" Height="14">
+                                    <helpers:LineIcon x:Name="PlantLibraryChevronDown" Data="{StaticResource IconChevronDown}" Width="14" Height="14"/>
+                                    <helpers:LineIcon x:Name="PlantLibraryChevronRight" Data="{StaticResource IconChevronRight}" Width="14" Height="14" IsVisible="False"/>
+                                </Grid>
+                            </ToggleButton>
+                            <TextBlock Grid.Column="1" Text="{DynamicResource PlantLibraryHeader}" Classes="micro-header" VerticalAlignment="Center" Margin="4,0,0,0"/>
+                            <TextBlock Grid.Column="2" Text="{Binding Plant.LibraryCountText}" FontSize="10" Foreground="{DynamicResource TextTertiaryBrush}" VerticalAlignment="Center"/>
+                        </Grid>
+                    </Border>
+
+                    <!-- Collapsible equipment library browser -->
+                    <Border x:Name="PlantLibrarySection" Grid.Row="3" BorderThickness="0,1,0,0" BorderBrush="{DynamicResource HairlineBrush}" ClipToBounds="True">
+                        <Grid Margin="10,8,10,10" RowDefinitions="Auto,Auto,*,Auto" RowSpacing="6">
+                            <Grid Grid.Row="0">
                                 <TextBox Text="{Binding Plant.LibrarySearchText, Mode=TwoWay}" PlaceholderText="{DynamicResource PlantLibrarySearchWatermark}"
                                          FontSize="11.5" Padding="28,4,30,4" Height="30" MinHeight="30"/>
                                 <helpers:LineIcon Data="{StaticResource IconSearch}" Width="13" Height="13" HorizontalAlignment="Left" VerticalAlignment="Center" Margin="9,0,0,0"
@@ -587,7 +618,7 @@
                                     <helpers:LineIcon Data="{StaticResource IconClose}" Width="10" Height="10"/>
                                 </Button>
                             </Grid>
-                            <Grid ColumnDefinitions="*,*" ColumnSpacing="6">
+                            <Grid Grid.Row="1" ColumnDefinitions="*,*" ColumnSpacing="6">
                                 <ComboBox Grid.Column="0" ItemsSource="{Binding Plant.LibraryCategoryOptions}" SelectedItem="{Binding Plant.SelectedLibraryCategory, Mode=TwoWay}"
                                           Height="26" MinHeight="26" FontSize="10.5" Padding="6,0" HorizontalAlignment="Stretch" VerticalAlignment="Center"
                                           AutomationProperties.Name="{DynamicResource PlantLibraryAllCategories}"/>
@@ -595,9 +626,9 @@
                                           Height="26" MinHeight="26" FontSize="10.5" Padding="6,0" HorizontalAlignment="Stretch" VerticalAlignment="Center"
                                           AutomationProperties.Name="{DynamicResource PlantLibraryAllTags}"/>
                             </Grid>
-                            <Grid>
+                            <Grid Grid.Row="2" MinHeight="44">
                                 <ListBox x:Name="LibraryModelList" ItemsSource="{Binding Plant.LibraryModels}" SelectedItem="{Binding Plant.SelectedLibraryModel, Mode=TwoWay}"
-                                         Height="150" Background="{DynamicResource InputBgBrush}" BorderBrush="{DynamicResource BorderBrush}" BorderThickness="1" CornerRadius="8" Padding="2"
+                                         VerticalAlignment="Stretch" Background="{DynamicResource InputBgBrush}" BorderBrush="{DynamicResource BorderBrush}" BorderThickness="1" CornerRadius="8" Padding="2"
                                          ScrollViewer.HorizontalScrollBarVisibility="Disabled">
                                     <ListBox.ItemTemplate>
                                         <DataTemplate x:DataType="vm:LibraryModelItem">
@@ -617,7 +648,7 @@
                                            HorizontalAlignment="Center" VerticalAlignment="Center" TextWrapping="Wrap" TextAlignment="Center" Margin="12,0"
                                            IsVisible="{Binding Plant.HasNoLibraryResults}" IsHitTestVisible="False"/>
                             </Grid>
-                            <Button Classes="primary" Height="30" MinHeight="30" HorizontalAlignment="Stretch"
+                            <Button Grid.Row="3" Classes="primary" Height="30" MinHeight="30" HorizontalAlignment="Stretch"
                                     Command="{Binding Plant.AddSelectedModelAsStationCommand}" IsEnabled="{Binding Plant.CanAddStationFromLibrary}"
                                     AutomationProperties.Name="{DynamicResource PlantLibraryAddAsStation}" ToolTip.Tip="{DynamicResource TipPlantAddStation}">
                                 <StackPanel Orientation="Horizontal" Spacing="6">
@@ -625,14 +656,24 @@
                                     <TextBlock Text="{DynamicResource PlantLibraryAddAsStation}" VerticalAlignment="Center"/>
                                 </StackPanel>
                             </Button>
-                        </StackPanel>
+                        </Grid>
                     </Border>
                 </Grid>
             </Grid>
         </Border>
 
+        <!-- ===== Slim expand rail shown at the left edge of the viewport while the sidebar is hidden ===== -->
+        <Border x:Name="SidebarRail" Grid.Row="2" Grid.Column="1" Background="{DynamicResource SidebarBgBrush}"
+                BorderThickness="0,0,1,0" BorderBrush="{DynamicResource DividerBrush}" IsVisible="False">
+            <Button x:Name="SidebarExpandButton" Classes="icon" Width="22" Height="34" MinHeight="34" Padding="0" Margin="0,10,0,0"
+                    HorizontalAlignment="Center" VerticalAlignment="Top" Click="ExpandSidebarFromRail"
+                    ToolTip.Tip="{DynamicResource TipSidebarExpand}" AutomationProperties.Name="{DynamicResource TipSidebarExpand}">
+                <helpers:LineIcon Data="{StaticResource IconChevronRight}" Width="13" Height="13"/>
+            </Button>
+        </Border>
+
         <!-- ===== 3D Viewport ===== -->
-        <Border x:Name="ContentBorder" Grid.Row="2" Grid.Column="1" Background="{DynamicResource WindowBgBrush}" Padding="10">
+        <Border x:Name="ContentBorder" Grid.Row="2" Grid.Column="2" Background="{DynamicResource WindowBgBrush}" Padding="10">
             <Border Background="{DynamicResource ViewportBgBrush}" BorderBrush="{DynamicResource BorderBrush}" BorderThickness="1" CornerRadius="12" ClipToBounds="True" BoxShadow="0 4 18 0 #33000000">
                 <Grid>
                     <views:MainView x:Name="MainViewControl"/>
@@ -650,7 +691,7 @@
         </Border>
 
         <!-- ===== Inspector / Properties ===== -->
-        <Border x:Name="PropertiesBorder" Grid.Row="2" Grid.Column="2" Background="{DynamicResource SidebarBgBrush}" BorderThickness="1,0,0,0" BorderBrush="{DynamicResource DividerBrush}">
+        <Border x:Name="PropertiesBorder" Grid.Row="2" Grid.Column="3" Background="{DynamicResource SidebarBgBrush}" BorderThickness="1,0,0,0" BorderBrush="{DynamicResource DividerBrush}">
             <Grid RowDefinitions="Auto,Auto,Auto,*,Auto">
                 <Border Grid.Row="0" Padding="14,12,14,10" BorderThickness="0,0,0,1" BorderBrush="{DynamicResource DividerBrush}">
                     <Grid ColumnDefinitions="*,Auto">
@@ -1461,15 +1502,15 @@
         </Border>
 
         <!-- ===== Bottom dock: keyframe timeline / simulation playback ===== -->
-        <Border Grid.Row="3" Grid.ColumnSpan="3" Background="{DynamicResource PanelBgBrush}" BorderThickness="0,1,0,0" BorderBrush="{DynamicResource DividerBrush}"
+        <Border Grid.Row="3" Grid.ColumnSpan="4" Background="{DynamicResource PanelBgBrush}" BorderThickness="0,1,0,0" BorderBrush="{DynamicResource DividerBrush}"
                 Padding="14,8,14,8" IsVisible="{Binding IsTimelineVisible}">
             <Grid RowDefinitions="Auto,Auto">
                 <!-- Dock mode tabs -->
                 <Grid Grid.Row="0" ColumnDefinitions="*,Auto" Margin="0,0,0,6">
                     <StackPanel Grid.Column="0" Orientation="Horizontal" Spacing="4">
-                        <ToggleButton Classes="inspector-tab" Width="128" IsChecked="{Binding IsKeyframeDockMode, Mode=OneWay}" Command="{Binding ShowTimelineDockCommand}"
+                        <ToggleButton x:Name="DockTimelineTab" Classes="inspector-tab" Width="128" IsChecked="{Binding IsKeyframeDockMode, Mode=OneWay}" Command="{Binding ShowTimelineDockCommand}" Click="OnSyncToggleClick"
                                       Content="{DynamicResource DockTabTimeline}" AutomationProperties.Name="{DynamicResource DockTabTimeline}"/>
-                        <ToggleButton Classes="inspector-tab" Width="158" IsChecked="{Binding IsPlaybackMode, Mode=OneWay}" Command="{Binding ShowPlaybackDockCommand}"
+                        <ToggleButton x:Name="DockPlaybackTab" Classes="inspector-tab" Width="158" IsChecked="{Binding IsPlaybackMode, Mode=OneWay}" Command="{Binding ShowPlaybackDockCommand}" Click="OnSyncToggleClick"
                                       Content="{DynamicResource DockTabPlayback}" AutomationProperties.Name="{DynamicResource DockTabPlayback}"/>
                     </StackPanel>
                     <TextBlock Grid.Column="1" VerticalAlignment="Center" FontSize="10.5" Foreground="{DynamicResource TextTertiaryBrush}"
@@ -1723,7 +1764,7 @@
         </Border>
 
         <!-- ===== Status Bar ===== -->
-        <Border Grid.Row="4" Grid.ColumnSpan="3" Background="{DynamicResource PanelBgBrush}" Height="30" Padding="14,0"
+        <Border Grid.Row="4" Grid.ColumnSpan="4" Background="{DynamicResource PanelBgBrush}" Height="30" Padding="14,0"
                 BorderThickness="0,1,0,0" BorderBrush="{DynamicResource DividerBrush}">
             <Grid ColumnDefinitions="Auto,Auto,*,Auto,Auto,Auto,Auto,Auto" VerticalAlignment="Center">
                 <Grid Grid.Column="0" Width="15" Height="10" Margin="0,0,2,0">

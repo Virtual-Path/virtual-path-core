@@ -7,18 +7,27 @@ namespace VirtualPathCore.Services;
 
 public class SettingsService
 {
-    private static readonly string SettingsFolder = Path.Combine(
+    private static readonly string DefaultSettingsFolder = Path.Combine(
         Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData),
         "VirtualPathCore");
 
-    private static readonly string SettingsFile = Path.Combine(SettingsFolder, "settings.json");
+    private static readonly string DefaultSettingsFile = Path.Combine(DefaultSettingsFolder, "settings.json");
 
+    private readonly string _settingsFolder;
+    private readonly string _settingsFile;
     private AppSettings _settings = new();
 
     public AppSettings Settings => _settings;
 
-    public SettingsService()
+    public SettingsService() : this(DefaultSettingsFile)
     {
+    }
+
+    /// <summary>Create a service backed by an explicit settings file (used by tests to avoid touching user settings).</summary>
+    public SettingsService(string settingsFilePath)
+    {
+        _settingsFile = settingsFilePath;
+        _settingsFolder = Path.GetDirectoryName(settingsFilePath) ?? DefaultSettingsFolder;
         Load();
     }
 
@@ -26,9 +35,9 @@ public class SettingsService
     {
         try
         {
-            if (File.Exists(SettingsFile))
+            if (File.Exists(_settingsFile))
             {
-                string json = File.ReadAllText(SettingsFile);
+                string json = File.ReadAllText(_settingsFile);
                 _settings = JsonSerializer.Deserialize<AppSettings>(json) ?? new AppSettings();
                 _settings.RecentProjects ??= new List<string>();
             }
@@ -48,9 +57,9 @@ public class SettingsService
     {
         try
         {
-            Directory.CreateDirectory(SettingsFolder);
+            Directory.CreateDirectory(_settingsFolder);
             string json = JsonSerializer.Serialize(_settings, new JsonSerializerOptions { WriteIndented = true });
-            File.WriteAllText(SettingsFile, json);
+            File.WriteAllText(_settingsFile, json);
         }
         catch (Exception ex)
         {
@@ -94,7 +103,7 @@ public class SettingsService
         Save();
     }
 
-    public string SettingsFilePath => SettingsFile;
+    public string SettingsFilePath => _settingsFile;
 
     public string GetTheme() => _settings.Theme is "Light" or "Dark" or "System" ? _settings.Theme : "System";
 
@@ -247,6 +256,22 @@ public class SettingsService
         Save();
     }
 
+    /// <summary>Persist every workspace layout preference (panes, toolbar, sidebar sections, menu bar, active sidebar tab).</summary>
+    public void SaveWorkspaceLayout(WorkspaceLayoutState layout, int activeSidebarTab)
+    {
+        ArgumentNullException.ThrowIfNull(layout);
+        _settings.ScenePaneOpen = layout.ScenePaneOpen;
+        _settings.InspectorPaneOpen = layout.InspectorPaneOpen;
+        _settings.ToolbarVisible = layout.ToolbarVisible;
+        _settings.SceneSectionOpen = layout.SceneSectionOpen;
+        _settings.SceneToolsOpen = layout.SceneToolsOpen;
+        _settings.PlantTreeSectionOpen = layout.PlantTreeSectionOpen;
+        _settings.PlantLibrarySectionOpen = layout.PlantLibrarySectionOpen;
+        _settings.MenuBarCollapsed = layout.MenuBarCollapsed;
+        _settings.ActiveSidebarTab = activeSidebarTab == 1 ? 1 : 0;
+        Save();
+    }
+
     public void ResetWindowLayout()
     {
         _settings.HasWindowLayout = false;
@@ -257,6 +282,13 @@ public class SettingsService
         _settings.IsMaximized = true;
         _settings.ScenePaneOpen = true;
         _settings.InspectorPaneOpen = true;
+        _settings.ToolbarVisible = true;
+        _settings.SceneSectionOpen = true;
+        _settings.SceneToolsOpen = true;
+        _settings.PlantTreeSectionOpen = true;
+        _settings.PlantLibrarySectionOpen = true;
+        _settings.MenuBarCollapsed = false;
+        _settings.ActiveSidebarTab = 0;
         Save();
     }
 
@@ -291,4 +323,12 @@ public class AppSettings
     public bool IsMaximized { get; set; } = true;
     public bool ScenePaneOpen { get; set; } = true;
     public bool InspectorPaneOpen { get; set; } = true;
+    // Workspace layout preferences (added later; missing properties in older settings.json keep these defaults).
+    public bool ToolbarVisible { get; set; } = true;
+    public bool SceneSectionOpen { get; set; } = true;
+    public bool SceneToolsOpen { get; set; } = true;
+    public bool PlantTreeSectionOpen { get; set; } = true;
+    public bool PlantLibrarySectionOpen { get; set; } = true;
+    public bool MenuBarCollapsed { get; set; }
+    public int ActiveSidebarTab { get; set; }
 }

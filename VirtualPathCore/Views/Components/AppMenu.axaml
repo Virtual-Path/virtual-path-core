@@ -1,116 +1,141 @@
 <UserControl xmlns="https://github.com/avaloniaui"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:vm="using:VirtualPathCore.ViewModels"
+             xmlns:helpers="clr-namespace:VirtualPathCore.Helpers"
              x:Class="VirtualPathCore.Views.Components.AppMenu"
              x:DataType="vm:MainViewModel">
 
-    <Menu Foreground="{DynamicResource TextPrimaryBrush}" Background="Transparent" BorderThickness="0"
-          FontSize="13" Height="28" VerticalAlignment="Center">
-        <MenuItem Header="{DynamicResource MenuFile}">
-            <MenuItem Header="{DynamicResource MenuNewProject}" InputGesture="Ctrl+N" Command="{Binding NewProjectCommand}"/>
-            <MenuItem Header="{DynamicResource MenuOpenProject}" InputGesture="Ctrl+O" Command="{Binding OpenProjectCommand}"/>
-            <Separator/>
-            <MenuItem Header="{DynamicResource MenuSaveProject}" InputGesture="Ctrl+S" Command="{Binding SaveProjectCommand}"/>
-            <MenuItem Header="{DynamicResource MenuSaveAs}" InputGesture="Ctrl+Shift+S" Command="{Binding SaveProjectAsCommand}"/>
-            <Separator/>
-            <MenuItem Header="{DynamicResource MenuImportModel}" Command="{Binding ImportModelCommand}"/>
-            <MenuItem Header="{DynamicResource MenuImportScenario}" Command="{Binding ImportScenarioCommand}"/>
-            <MenuItem Header="{DynamicResource MenuImportCad}" Command="{Binding ImportCadCommand}"/>
-            <MenuItem Header="{DynamicResource MenuAlignCad}" Command="{Binding AlignCadPlaceholdersCommand}"/>
-            <MenuItem Header="{DynamicResource MenuToggleCadReference}" Command="{Binding ToggleCadReferenceCommand}"/>
-            <MenuItem Header="{DynamicResource MenuGenerateScenarioScene}" Command="{Binding GenerateScenarioSceneFromFileCommand}"/>
-            <MenuItem Header="{DynamicResource MenuExport}">
-                <MenuItem Header="{DynamicResource MenuExportModel}" Command="{Binding ExportModelCommand}"/>
-                <MenuItem Header="{DynamicResource MenuExportStl}" Command="{Binding ExportStlCommand}"/>
-                <MenuItem Header="{DynamicResource MenuExportObj}" Command="{Binding ExportObjCommand}"/>
-                <MenuItem Header="{DynamicResource MenuExportBom}" Command="{Binding ExportBomCommand}"/>
+    <!-- Single source of truth: TopMenu is the only menu definition. The collapsed hamburger flyout is cloned
+         from TopMenu at open time (see AppMenu.axaml.cs), so both modes always show the same items, commands,
+         enabled states, separators and input gestures. -->
+    <StackPanel Orientation="Horizontal" VerticalAlignment="Center" Spacing="2">
+        <Menu x:Name="TopMenu" Foreground="{DynamicResource TextPrimaryBrush}" Background="Transparent" BorderThickness="0"
+              FontSize="13" Height="28" VerticalAlignment="Center">
+            <MenuItem Header="{DynamicResource MenuFile}">
+                <MenuItem Header="{DynamicResource MenuNewProject}" InputGesture="Ctrl+N" Command="{Binding NewProjectCommand}"/>
+                <MenuItem Header="{DynamicResource MenuOpenProject}" InputGesture="Ctrl+O" Command="{Binding OpenProjectCommand}"/>
                 <Separator/>
-                <MenuItem Header="{DynamicResource MenuExportScenario}" Command="{Binding ExportScenarioCommand}"/>
-                <MenuItem Header="{DynamicResource MenuExportGeometry}" Command="{Binding ExportGeometryCommand}"/>
+                <MenuItem Header="{DynamicResource MenuSaveProject}" InputGesture="Ctrl+S" Command="{Binding SaveProjectCommand}"/>
+                <MenuItem Header="{DynamicResource MenuSaveAs}" InputGesture="Ctrl+Shift+S" Command="{Binding SaveProjectAsCommand}"/>
                 <Separator/>
-                <MenuItem Header="{DynamicResource MenuExportDepth}" Command="{Binding ExportDepthMapCommand}"/>
-                <MenuItem Header="{DynamicResource MenuExportIntrinsics}" Command="{Binding ExportCameraIntrinsicsCommand}"/>
+                <MenuItem Header="{DynamicResource MenuImportModel}" Command="{Binding ImportModelCommand}" IsEnabled="{Binding IsEditingEnabled}"/>
+                <MenuItem Header="{DynamicResource MenuImportScenario}" Command="{Binding ImportScenarioCommand}" IsEnabled="{Binding IsEditingEnabled}"/>
+                <MenuItem Header="{DynamicResource MenuImportCad}" Command="{Binding ImportCadCommand}" IsEnabled="{Binding IsEditingEnabled}"/>
+                <MenuItem Header="{DynamicResource MenuAlignCad}" Command="{Binding AlignCadPlaceholdersCommand}" IsEnabled="{Binding IsEditingEnabled}"/>
+                <MenuItem Header="{DynamicResource MenuToggleCadReference}" Command="{Binding ToggleCadReferenceCommand}" IsEnabled="{Binding IsEditingEnabled}"/>
+                <MenuItem Header="{DynamicResource MenuGenerateScenarioScene}" Command="{Binding GenerateScenarioSceneFromFileCommand}" IsEnabled="{Binding IsEditingEnabled}"/>
+                <MenuItem Header="{DynamicResource MenuExport}">
+                    <MenuItem Header="{DynamicResource MenuExportModel}" Command="{Binding ExportModelCommand}"/>
+                    <MenuItem Header="{DynamicResource MenuExportStl}" Command="{Binding ExportStlCommand}"/>
+                    <MenuItem Header="{DynamicResource MenuExportObj}" Command="{Binding ExportObjCommand}"/>
+                    <MenuItem Header="{DynamicResource MenuExportBom}" Command="{Binding ExportBomCommand}"/>
+                    <Separator/>
+                    <MenuItem Header="{DynamicResource MenuExportScenario}" Command="{Binding ExportScenarioCommand}"/>
+                    <MenuItem Header="{DynamicResource MenuExportGeometry}" Command="{Binding ExportGeometryCommand}"/>
+                    <Separator/>
+                    <MenuItem Header="{DynamicResource MenuExportDepth}" Command="{Binding ExportDepthMapCommand}"/>
+                    <MenuItem Header="{DynamicResource MenuExportIntrinsics}" Command="{Binding ExportCameraIntrinsicsCommand}"/>
+                    <MenuItem Header="{DynamicResource MenuExportVision}" Command="{Binding ExportVisionPackageCommand}"/>
+                </MenuItem>
+                <Separator/>
+                <MenuItem Header="{DynamicResource MenuExit}" Command="{Binding ExitCommand}"/>
+            </MenuItem>
+            <MenuItem Header="{DynamicResource MenuEdit}">
+                <MenuItem Header="{DynamicResource MenuUndo}" InputGesture="Ctrl+Z" Command="{Binding UndoCommand}" IsEnabled="{Binding CanUndoEditing}"/>
+                <MenuItem Header="{DynamicResource MenuRedo}" InputGesture="Ctrl+Y" Command="{Binding RedoCommand}" IsEnabled="{Binding CanRedoEditing}"/>
+                <Separator/>
+                <MenuItem Header="{DynamicResource BtnDuplicate}" Command="{Binding DuplicateSelectedCommand}" IsEnabled="{Binding CanDuplicateSelection}"/>
+                <MenuItem Header="{DynamicResource MenuDeleteSelected}" InputGesture="Delete" Command="{Binding DeleteSelectionCommand}"/>
+                <Separator/>
+                <MenuItem Header="{DynamicResource MenuSettings}" InputGesture="Ctrl+," Click="OpenSettings"/>
+            </MenuItem>
+            <MenuItem Header="{DynamicResource MenuScene}">
+                <MenuItem Header="{DynamicResource ToolAdd}" IsEnabled="{Binding IsEditingEnabled}">
+                    <MenuItem Header="{DynamicResource MenuAddPrimitives}">
+                        <MenuItem Header="{DynamicResource MenuAddCube}" Command="{Binding AddCubeCommand}"/>
+                        <MenuItem Header="{DynamicResource MenuAddSphere}" Command="{Binding AddSphereCommand}"/>
+                        <MenuItem Header="{DynamicResource MenuAddCylinder}" Command="{Binding AddCylinderCommand}"/>
+                        <MenuItem Header="{DynamicResource MenuAddCone}" Command="{Binding AddConeCommand}"/>
+                        <MenuItem Header="{DynamicResource MenuAddTorus}" Command="{Binding AddTorusCommand}"/>
+                    </MenuItem>
+                    <MenuItem Header="{DynamicResource MenuAddParametric}">
+                        <MenuItem Header="{DynamicResource MenuAddParamBox}" Command="{Binding AddParametricBoxCommand}"/>
+                        <MenuItem Header="{DynamicResource MenuAddParamCylinder}" Command="{Binding AddParametricCylinderCommand}"/>
+                        <MenuItem Header="{DynamicResource MenuAddParamTube}" Command="{Binding AddParametricTubeCommand}"/>
+                        <MenuItem Header="{DynamicResource MenuAddParamPrism}" Command="{Binding AddParametricPrismCommand}"/>
+                    </MenuItem>
+                    <MenuItem Header="{DynamicResource MenuAddLights}">
+                        <MenuItem Header="{DynamicResource MenuAddDirectionalLight}" Command="{Binding AddDirectionalLightCommand}"/>
+                        <MenuItem Header="{DynamicResource MenuAddPointLight}" Command="{Binding AddPointLightCommand}"/>
+                    </MenuItem>
+                    <Separator/>
+                    <MenuItem Header="{DynamicResource MenuPartsLibrary}">
+                        <MenuItem Header="{DynamicResource PartPallet}" Command="{Binding AddPartCommand}" CommandParameter="pallet"/>
+                        <MenuItem Header="{DynamicResource PartCarton}" Command="{Binding AddPartCommand}" CommandParameter="carton"/>
+                        <MenuItem Header="{DynamicResource PartBolt}" Command="{Binding AddPartCommand}" CommandParameter="bolt"/>
+                        <MenuItem Header="{DynamicResource PartFlange}" Command="{Binding AddPartCommand}" CommandParameter="flange"/>
+                        <MenuItem Header="{DynamicResource PartBracket}" Command="{Binding AddPartCommand}" CommandParameter="bracket"/>
+                        <MenuItem Header="{DynamicResource PartSensorPost}" Command="{Binding AddPartCommand}" CommandParameter="sensor-post"/>
+                        <MenuItem Header="{DynamicResource PartGear}" Command="{Binding AddPartCommand}" CommandParameter="gear"/>
+                        <MenuItem Header="{DynamicResource PartRoller}" Command="{Binding AddPartCommand}" CommandParameter="roller"/>
+                    </MenuItem>
+                </MenuItem>
+                <MenuItem Header="{DynamicResource MenuInspect}" IsEnabled="{Binding IsEditingEnabled}">
+                    <MenuItem Header="{DynamicResource ToolMeasure}" Command="{Binding ToggleMeasureModeCommand}"/>
+                    <MenuItem Header="{DynamicResource ToolDimensions}" Command="{Binding ToggleDimensionsCommand}"/>
+                    <MenuItem Header="{DynamicResource SectionEnable}" Command="{Binding ToggleSectionPlaneCommand}"/>
+                    <MenuItem Header="{DynamicResource BtnCheckInterference}" Command="{Binding RunInterferenceCheckCommand}"/>
+                </MenuItem>
+                <Separator/>
+                <MenuItem Header="{DynamicResource MenuGenerateIndustrial}" Click="OpenIndustrialScene" IsEnabled="{Binding IsEditingEnabled}"/>
+                <MenuItem Header="{DynamicResource MenuClearScene}" Command="{Binding ClearSceneCommand}" IsEnabled="{Binding IsEditingEnabled}"/>
+            </MenuItem>
+            <MenuItem Header="{DynamicResource MenuView}">
+                <MenuItem Header="{DynamicResource StShowGrid}" Command="{Binding ToggleShowGridCommand}"/>
+                <MenuItem Header="{DynamicResource StShowStats}" Command="{Binding ToggleRenderStatsCommand}"/>
+                <MenuItem Header="{DynamicResource MenuFitPlant}" Command="{Binding FitPlantCommand}"/>
+                <Separator/>
+                <MenuItem Header="{DynamicResource MenuToggleToolbar}" Click="ToggleToolbar"/>
+                <MenuItem x:Name="ViewMenuCollapseItem" Header="{DynamicResource MenuCollapseMenuBar}" Click="ToggleMenuCollapsed"/>
+            </MenuItem>
+            <MenuItem Header="{DynamicResource MenuTools}">
+                <MenuItem Header="{DynamicResource ToolNodeGraph}" Click="OpenNodeGraph"/>
+                <MenuItem Header="{DynamicResource ToolVirtualCamera}" Click="OpenVirtualCamera"/>
+                <MenuItem Header="{DynamicResource ToolIndustrialScene}" Click="OpenIndustrialScene"/>
+                <Separator/>
                 <MenuItem Header="{DynamicResource MenuExportVision}" Command="{Binding ExportVisionPackageCommand}"/>
             </MenuItem>
-            <Separator/>
-            <MenuItem Header="{DynamicResource MenuExit}" Command="{Binding ExitCommand}"/>
-        </MenuItem>
-        <MenuItem Header="{DynamicResource MenuEdit}">
-            <MenuItem Header="{DynamicResource MenuUndo}" InputGesture="Ctrl+Z" Command="{Binding UndoCommand}" IsEnabled="{Binding CanUndo}"/>
-            <MenuItem Header="{DynamicResource MenuRedo}" InputGesture="Ctrl+Y" Command="{Binding RedoCommand}" IsEnabled="{Binding CanRedo}"/>
-            <Separator/>
-            <MenuItem Header="{DynamicResource BtnDuplicate}" Command="{Binding DuplicateSelectedCommand}" IsEnabled="{Binding IsEditingEnabled}"/>
-            <MenuItem Header="{DynamicResource MenuDeleteSelected}" InputGesture="Delete" Command="{Binding DeleteSelectedCommand}" IsEnabled="{Binding IsEditingEnabled}"/>
-            <Separator/>
-            <MenuItem Header="{DynamicResource MenuSettings}" InputGesture="Ctrl+," Click="OpenSettings"/>
-        </MenuItem>
-        <MenuItem Header="{DynamicResource MenuScene}">
-            <MenuItem Header="{DynamicResource ToolAdd}" IsEnabled="{Binding IsEditingEnabled}">
-                <MenuItem Header="{DynamicResource MenuAddPrimitives}">
-                    <MenuItem Header="{DynamicResource MenuAddCube}" Command="{Binding AddCubeCommand}"/>
-                    <MenuItem Header="{DynamicResource MenuAddSphere}" Command="{Binding AddSphereCommand}"/>
-                    <MenuItem Header="{DynamicResource MenuAddCylinder}" Command="{Binding AddCylinderCommand}"/>
-                    <MenuItem Header="{DynamicResource MenuAddCone}" Command="{Binding AddConeCommand}"/>
-                    <MenuItem Header="{DynamicResource MenuAddTorus}" Command="{Binding AddTorusCommand}"/>
-                </MenuItem>
-                <MenuItem Header="{DynamicResource MenuAddParametric}">
-                    <MenuItem Header="{DynamicResource MenuAddParamBox}" Command="{Binding AddParametricBoxCommand}"/>
-                    <MenuItem Header="{DynamicResource MenuAddParamCylinder}" Command="{Binding AddParametricCylinderCommand}"/>
-                    <MenuItem Header="{DynamicResource MenuAddParamTube}" Command="{Binding AddParametricTubeCommand}"/>
-                    <MenuItem Header="{DynamicResource MenuAddParamPrism}" Command="{Binding AddParametricPrismCommand}"/>
-                </MenuItem>
-                <MenuItem Header="{DynamicResource MenuAddLights}">
-                    <MenuItem Header="{DynamicResource MenuAddDirectionalLight}" Command="{Binding AddDirectionalLightCommand}"/>
-                    <MenuItem Header="{DynamicResource MenuAddPointLight}" Command="{Binding AddPointLightCommand}"/>
-                </MenuItem>
+            <MenuItem Header="{DynamicResource MenuWindow}">
+                <MenuItem Header="{DynamicResource MenuToggleScenePanel}" Click="ToggleSidebar"/>
+                <MenuItem Header="{DynamicResource MenuToggleInspectorPanel}" Click="ToggleDock"/>
+                <MenuItem Header="{DynamicResource MenuToggleToolbar}" Click="ToggleToolbar"/>
+                <MenuItem x:Name="WindowMenuCollapseItem" Header="{DynamicResource MenuCollapseMenuBar}" Click="ToggleMenuCollapsed"/>
                 <Separator/>
-                <MenuItem Header="{DynamicResource MenuPartsLibrary}">
-                    <MenuItem Header="{DynamicResource PartPallet}" Command="{Binding AddPartCommand}" CommandParameter="pallet"/>
-                    <MenuItem Header="{DynamicResource PartCarton}" Command="{Binding AddPartCommand}" CommandParameter="carton"/>
-                    <MenuItem Header="{DynamicResource PartBolt}" Command="{Binding AddPartCommand}" CommandParameter="bolt"/>
-                    <MenuItem Header="{DynamicResource PartFlange}" Command="{Binding AddPartCommand}" CommandParameter="flange"/>
-                    <MenuItem Header="{DynamicResource PartBracket}" Command="{Binding AddPartCommand}" CommandParameter="bracket"/>
-                    <MenuItem Header="{DynamicResource PartSensorPost}" Command="{Binding AddPartCommand}" CommandParameter="sensor-post"/>
-                    <MenuItem Header="{DynamicResource PartGear}" Command="{Binding AddPartCommand}" CommandParameter="gear"/>
-                    <MenuItem Header="{DynamicResource PartRoller}" Command="{Binding AddPartCommand}" CommandParameter="roller"/>
-                </MenuItem>
+                <MenuItem Header="{DynamicResource MenuPlayback}" Command="{Binding TogglePlaybackModeCommand}"/>
+                <MenuItem Header="{DynamicResource MenuPlantPanel}" Click="OpenPlantPanel"/>
+                <Separator/>
+                <MenuItem Header="{DynamicResource MenuResetLayout}" Click="ResetLayout"/>
             </MenuItem>
-            <MenuItem Header="{DynamicResource MenuInspect}">
-                <MenuItem Header="{DynamicResource ToolMeasure}" Command="{Binding ToggleMeasureModeCommand}"/>
-                <MenuItem Header="{DynamicResource ToolDimensions}" Command="{Binding ToggleDimensionsCommand}"/>
-                <MenuItem Header="{DynamicResource SectionEnable}" Command="{Binding ToggleSectionPlaneCommand}"/>
-                <MenuItem Header="{DynamicResource BtnCheckInterference}" Command="{Binding RunInterferenceCheckCommand}"/>
+            <MenuItem Header="{DynamicResource MenuHelp}">
+                <MenuItem Header="{DynamicResource MenuAbout}" Click="OpenAbout"/>
             </MenuItem>
-            <Separator/>
-            <MenuItem Header="{DynamicResource MenuGenerateIndustrial}" Click="OpenIndustrialScene"/>
-            <MenuItem Header="{DynamicResource MenuClearScene}" Command="{Binding ClearSceneCommand}"/>
-        </MenuItem>
-        <MenuItem Header="{DynamicResource MenuView}">
-            <MenuItem Header="{DynamicResource StShowGrid}" Command="{Binding ToggleShowGridCommand}"/>
-            <MenuItem Header="{DynamicResource StShowStats}" Command="{Binding ToggleRenderStatsCommand}"/>
-            <MenuItem Header="{DynamicResource MenuFitPlant}" Command="{Binding FitPlantCommand}"/>
-            <Separator/>
-            <MenuItem Header="{DynamicResource MenuToggleToolbar}" Click="ToggleToolbar"/>
-        </MenuItem>
-        <MenuItem Header="{DynamicResource MenuTools}">
-            <MenuItem Header="{DynamicResource ToolNodeGraph}" Click="OpenNodeGraph"/>
-            <MenuItem Header="{DynamicResource ToolVirtualCamera}" Click="OpenVirtualCamera"/>
-            <MenuItem Header="{DynamicResource ToolIndustrialScene}" Click="OpenIndustrialScene"/>
-            <Separator/>
-            <MenuItem Header="{DynamicResource MenuExportVision}" Command="{Binding ExportVisionPackageCommand}"/>
-        </MenuItem>
-        <MenuItem Header="{DynamicResource MenuWindow}">
-            <MenuItem Header="{DynamicResource MenuToggleScenePanel}" Click="ToggleSidebar"/>
-            <MenuItem Header="{DynamicResource MenuToggleInspectorPanel}" Click="ToggleDock"/>
-            <MenuItem Header="{DynamicResource MenuToggleToolbar}" Click="ToggleToolbar"/>
-            <Separator/>
-            <MenuItem Header="{DynamicResource MenuPlayback}" Command="{Binding TogglePlaybackModeCommand}"/>
-            <MenuItem Header="{DynamicResource MenuPlantPanel}" Click="OpenPlantPanel"/>
-            <Separator/>
-            <MenuItem Header="{DynamicResource MenuResetLayout}" Click="ResetLayout"/>
-        </MenuItem>
-        <MenuItem Header="{DynamicResource MenuHelp}">
-            <MenuItem Header="{DynamicResource MenuAbout}" Click="OpenAbout"/>
-        </MenuItem>
-    </Menu>
+        </Menu>
+
+        <!-- Collapse the full text menu into a compact hamburger button -->
+        <Button x:Name="MenuCollapseButton" Classes="tool" Padding="6,0" VerticalAlignment="Center"
+                Click="CollapseMenuClick" ToolTip.Tip="{DynamicResource TipMenuCollapse}"
+                AutomationProperties.Name="{DynamicResource TipMenuCollapse}">
+            <helpers:LineIcon Data="{StaticResource IconChevronUp}" Width="12" Height="12"/>
+        </Button>
+        <Button x:Name="MenuHamburgerButton" Classes="tool" Padding="7,0" VerticalAlignment="Center" IsVisible="False"
+                Click="OpenHamburgerMenu" ToolTip.Tip="{DynamicResource TipMenuOpen}"
+                AutomationProperties.Name="{DynamicResource TipMenuOpen}">
+            <helpers:LineIcon Data="{StaticResource IconMenu}" Width="14" Height="14"/>
+        </Button>
+        <Button x:Name="MenuExpandButton" Classes="tool" Padding="6,0" VerticalAlignment="Center" IsVisible="False"
+                Click="ExpandMenuClick" ToolTip.Tip="{DynamicResource TipMenuExpand}"
+                AutomationProperties.Name="{DynamicResource TipMenuExpand}">
+            <helpers:LineIcon Data="{StaticResource IconChevronDown}" Width="12" Height="12"/>
+        </Button>
+    </StackPanel>
 </UserControl>

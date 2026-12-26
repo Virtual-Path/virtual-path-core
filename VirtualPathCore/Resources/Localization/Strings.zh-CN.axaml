@@ -717,6 +717,17 @@
     <x:String x:Key="SidebarToolsHeader">快捷工具</x:String>
     <x:String x:Key="TipSceneSection">折叠 / 展开场景层级</x:String>
     <x:String x:Key="TipToolsSection">折叠 / 展开快捷工具</x:String>
+    <x:String x:Key="TipPlantSection">折叠 / 展开厂区树</x:String>
+    <x:String x:Key="TipPlantLibrarySection">折叠 / 展开设备库</x:String>
+    <x:String x:Key="TipSidebarCollapse">折叠侧边栏</x:String>
+    <x:String x:Key="TipSidebarExpand">展开侧边栏</x:String>
+    <x:String x:Key="TipMenuCollapse">折叠菜单栏</x:String>
+    <x:String x:Key="TipMenuExpand">展开菜单栏</x:String>
+    <x:String x:Key="TipMenuOpen">打开菜单</x:String>
+    <x:String x:Key="MenuCollapseMenuBar">折叠菜单栏</x:String>
+    <x:String x:Key="MenuExpandMenuBar">展开菜单栏</x:String>
+    <x:String x:Key="DlgDropFile">拖放文件</x:String>
+    <x:String x:Key="VmDropUnsupported">不支持的文件类型：{0}。请拖放工程文件（.vpproj）、模型（.glb/.gltf/.stl/.obj）、场景 JSON（.json）或 CAD 文件（.dxf/.dwg/.step/.stp/.ifc）。</x:String>
 
     <!-- 整厂布局与设备库（M1a UI） -->
     <x:String x:Key="TabScene">场景</x:String>
