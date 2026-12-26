@@ -1,5 +1,7 @@
 using System;
 using System.Collections.Generic;
+using System.Text.Json.Serialization;
+using VirtualPathCore.Models.Plant;
 
 namespace VirtualPathCore.Models;
 
@@ -23,6 +25,10 @@ public class ProjectData
 
     /// <summary>Scene-wide lighting rig (optional; generated scenes store their key/fill lights here).</summary>
     public ProjectLightingData? Lighting { get; set; }
+
+    /// <summary>Optional plant hierarchy (zones, lines, stations, equipment) stored in newer projects; omitted when absent.</summary>
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public PlantLayout? PlantLayout { get; set; }
 }
 
 public class ProjectLightingData

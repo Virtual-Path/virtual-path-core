@@ -1,0 +1,125 @@
+{
+  "schemaVersion": "1.0",
+  "scenarioId": "scn_machining_cell",
+  "name": "机加线方案",
+  "description": "车削 → 立式加工中心 → 清洗 → 激光打标 的机加线示例，覆盖多产品、多班次、故障与报废。",
+  "units": { "length": "mm", "time": "s", "upAxis": "Y" },
+  "zones": [
+    {
+      "id": "zone_1",
+      "name": "机加车间",
+      "lines": [
+        {
+          "id": "line_1",
+          "name": "CNC 线 A",
+          "stations": [
+            {
+              "id": "st_10",
+              "name": "车削中心",
+              "modelId": "eq.cnc.lathe@2.1.0",
+              "transform": { "pos": [2200, 0, 3000], "rotY": 0 },
+              "footprint": { "size": [2600, 2000], "clearance": 1000 },
+              "process": {
+                "cycleTime": { "dist": "lognormal", "mu": 4.1, "sigma": 0.15 },
+                "setup": 420,
+                "mtbf": 28800,
+                "mttr": 1200,
+                "scrapRate": 0.01
+              },
+              "buffer": { "in": { "capacity": 8 }, "out": { "capacity": 4 } }
+            },
+            {
+              "id": "st_20",
+              "name": "立式加工中心",
+              "modelId": "eq.cnc.vmc850@1.2.0",
+              "transform": { "pos": [6200, 0, 3000], "rotY": 0 },
+              "footprint": { "size": [2400, 2200], "clearance": 1000 },
+              "process": {
+                "cycleTime": { "dist": "triangular", "min": 55, "mode": 65, "max": 80 },
+                "setup": 600,
+                "mtbf": 24000,
+                "mttr": 1500,
+                "scrapRate": 0.015
+              },
+              "buffer": { "in": { "capacity": 6 }, "out": { "capacity": 4 } }
+            },
+            {
+              "id": "st_30",
+              "name": "清洗机",
+              "modelId": "eq.washer.ultrasonic@1.0.0",
+              "transform": { "pos": [9500, 0, 3000], "rotY": 0 },
+              "footprint": { "size": [1800, 1500], "clearance": 800 },
+              "process": {
+                "cycleTime": { "dist": "normal", "mean": 25, "stdDev": 3, "min": 18, "max": 35 }
+              },
+              "buffer": { "in": { "capacity": 6 } }
+            },
+            {
+              "id": "st_40",
+              "name": "激光打标",
+              "modelId": "eq.marker.laser@1.0.0",
+              "transform": { "pos": [12400, 0, 3000], "rotY": 0 },
+              "footprint": { "size": [1600, 1400], "clearance": 1000 },
+              "process": { "cycleTime": { "dist": "constant", "value": 5 } }
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "products": [
+    {
+      "id": "p_SHAFT",
+      "name": "传动轴",
+      "route": ["st_10", "st_20", "st_30", "st_40"],
+      "bom": ["mat_bar_45steel"]
+    },
+    {
+      "id": "p_FLANGE",
+      "name": "法兰盘",
+      "route": ["st_10", "st_20", "st_30", "st_40"],
+      "bom": ["mat_forging"]
+    }
+  ],
+  "orders": [
+    { "id": "wo_201", "productId": "p_SHAFT", "qty": 150, "releaseAt": 0, "dueAt": 27000, "priority": 3 },
+    { "id": "wo_202", "productId": "p_FLANGE", "qty": 100, "releaseAt": 7200, "dueAt": 28800, "priority": 2 },
+    { "id": "wo_203", "productId": "p_SHAFT", "qty": 50, "releaseAt": 18000, "dueAt": 28800, "priority": 1 }
+  ],
+  "shifts": [
+    {
+      "id": "shift_a",
+      "name": "早班",
+      "start": 0,
+      "end": 14400,
+      "breaks": [{ "start": 7200, "end": 7500 }]
+    },
+    {
+      "id": "shift_b",
+      "name": "中班",
+      "start": 15000,
+      "end": 28800,
+      "breaks": [{ "start": 22200, "end": 22500 }]
+    }
+  ],
+  "aisles": [
+    { "id": "aisle_1", "name": "物流主通道", "width": 2000, "minWidth": 1800 },
+    { "id": "aisle_2", "name": "安全通道", "width": 1400, "minWidth": 1400 }
+  ],
+  "connections": [
+    { "from": "st_10", "to": "st_20", "type": "conveyor", "travelTime": 6 },
+    { "from": "st_20", "to": "st_30", "type": "conveyor", "travelTime": 4 },
+    { "from": "st_30", "to": "st_40", "type": "manual", "travelTime": 3 }
+  ],
+  "simulation": {
+    "horizon": 28800,
+    "warmup": 3600,
+    "seeds": [101, 102, 103],
+    "detail": "standard"
+  },
+  "metadata": {
+    "author": "Virtual Path",
+    "createdAt": "2026-12-25T00:00:00Z",
+    "notes": "Multi-product, multi-shift machining line covering setup, MTBF/MTTR and scrap."
+  }
+}

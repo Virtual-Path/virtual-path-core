@@ -160,6 +160,10 @@ internal sealed class MjpegServer : IDisposable
             if (requestLine == null)
                 return;
 
+            // 读完请求头（到空行 CRLFCRLF）。若不读完就关连接，Windows 会因接收缓冲仍有未读数据而发 RST，
+            // 客户端（HttpClient / 浏览器 / curl）会丢掉已经写出的响应并报 "connection forcibly closed"。
+            await DrainRequestHeadersAsync(stream, ct).ConfigureAwait(false);
+
             string[] parts = requestLine.Split(' ');
             string path = parts.Length >= 2 ? parts[1] : "/";
 
@@ -281,6 +285,48 @@ internal sealed class MjpegServer : IDisposable
         }
 
         return null;
+    }
+
+    /// <summary>
+    /// 读完请求头剩余部分（直到空行 CRLFCRLF 或超时 / 上限），避免关连接时触发 TCP RST。
+    /// </summary>
+    private static async Task DrainRequestHeadersAsync(NetworkStream stream, CancellationToken ct)
+    {
+        const int maxHeaderBytes = 16384;
+        var buf = new byte[1024];
+        int total = 0;
+        int state = 0; // 0..4 表示匹配 "\r\n\r\n" 的进度
+
+        using var timeout = CancellationTokenSource.CreateLinkedTokenSource(ct);
+        timeout.CancelAfter(500);
+        try
+        {
+            while (total < maxHeaderBytes && state < 4)
+            {
+                int n = await stream.ReadAsync(buf.AsMemory(0, buf.Length), timeout.Token).ConfigureAwait(false);
+                if (n <= 0)
+                    break;
+                for (int i = 0; i < n && state < 4; i++)
+                {
+                    byte b = buf[i];
+                    if ((state == 0 || state == 2) && b == (byte)'\r')
+                        state++;
+                    else if ((state == 1 || state == 3) && b == (byte)'\n')
+                        state++;
+                    else
+                        state = b == (byte)'\r' ? 1 : 0;
+                }
+                total += n;
+            }
+        }
+        catch (OperationCanceledException)
+        {
+            // 请求头不完整或超时：继续按已有请求行处理
+        }
+        catch (IOException)
+        {
+            // 对端提前关闭
+        }
     }
 
     public void Dispose()

@@ -1,0 +1,13 @@
+{"t":0,"type":"shift.change","entityId":"shift_day","entityType":"shift","data":{"state":"on"}}
+{"t":0,"type":"job.arrive","entityId":"job_1","entityType":"job","orderId":"wo_001","productId":"p_A","stationId":"st_10"}
+{"t":0,"type":"machine.state","entityId":"st_10","entityType":"machine","state":"processing","orderId":"wo_001"}
+{"t":8,"type":"job.finish","entityId":"job_1","entityType":"job","orderId":"wo_001","productId":"p_A","stationId":"st_10"}
+{"t":8,"type":"machine.state","entityId":"st_10","entityType":"machine","state":"idle"}
+{"t":8,"type":"buffer.push","entityId":"st_10.out","entityType":"buffer","orderId":"wo_001","stationId":"st_10"}
+{"t":10,"type":"buffer.pop","entityId":"st_10.out","entityType":"buffer","orderId":"wo_001","stationId":"st_10"}
+{"t":10,"type":"job.start","entityId":"job_1","entityType":"job","orderId":"wo_001","productId":"p_A","stationId":"st_20"}
+{"t":10,"type":"machine.state","entityId":"st_20","entityType":"machine","state":"processing","orderId":"wo_001"}
+{"t":16,"type":"machine.state","entityId":"st_20","entityType":"machine","state":"down","data":{"reason":"vision lamp fault"}}
+{"t":46,"type":"machine.state","entityId":"st_20","entityType":"machine","state":"processing","orderId":"wo_001"}
+{"t":60,"type":"job.finish","entityId":"job_1","entityType":"job","orderId":"wo_001","productId":"p_A","stationId":"st_20"}
+{"t":60,"type":"order.done","entityId":"wo_001","entityType":"order","orderId":"wo_001","productId":"p_A","data":{"produced":1,"scrap":0}}

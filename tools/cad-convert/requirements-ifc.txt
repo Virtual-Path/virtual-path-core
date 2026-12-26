@@ -1,0 +1,4 @@
+# Optional IFC converter dependency: IfcOpenShell (spatial hierarchy + geometry engine).
+# Installs in addition to requirements.txt. Tested with ifcopenshell 0.9.0.post1.
+-r requirements.txt
+ifcopenshell>=0.8

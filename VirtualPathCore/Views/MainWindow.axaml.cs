@@ -36,6 +36,7 @@ namespace VirtualPathCore.Views
         private bool _sceneToolsOpen = true;
         private bool _compactLayout;
         private bool _syncingSelection;
+        private bool _syncingPlantSelection;
         private MainViewModel? _subscribedVm;
         private NodeGraphWindow? _nodeGraphWindow;
 
@@ -55,6 +56,7 @@ namespace VirtualPathCore.Views
             KeyDown += OnKeyDown;
             SizeChanged += MainWindow_SizeChanged;
             SceneObjectTree.AddHandler(PointerPressedEvent, SceneObjectTree_PointerPressed, RoutingStrategies.Bubble, handledEventsToo: true);
+            PlantTree.AddHandler(PointerPressedEvent, PlantTree_PointerPressed, RoutingStrategies.Bubble, handledEventsToo: true);
             PositionChanged += (_, _) =>
             {
                 if (WindowState == WindowState.Normal)
@@ -81,11 +83,19 @@ namespace VirtualPathCore.Views
         private void OnDataContextChanged(object? sender, EventArgs e)
         {
             if (_subscribedVm != null)
+            {
                 _subscribedVm.PropertyChanged -= OnViewModelPropertyChanged;
+                _subscribedVm.Plant.SelectionChanged -= SyncPlantTreeSelectionFromViewModel;
+            }
             _subscribedVm = DataContext as MainViewModel;
             if (_subscribedVm != null)
+            {
                 _subscribedVm.PropertyChanged += OnViewModelPropertyChanged;
+                _subscribedVm.Plant.SelectionChanged += SyncPlantTreeSelectionFromViewModel;
+            }
             SyncInspectorTabs();
+            SyncSidebarTabs();
+            SyncPlantTreeSelectionFromViewModel();
         }
 
         private void OnViewModelPropertyChanged(object? sender, PropertyChangedEventArgs e)
@@ -94,6 +104,22 @@ namespace VirtualPathCore.Views
                 SyncTreeSelectionFromViewModel();
             if (e.PropertyName == nameof(MainViewModel.InspectorTab))
                 SyncInspectorTabs();
+            if (e.PropertyName == nameof(MainViewModel.IsPlantSidebarTab))
+                SyncSidebarTabs();
+        }
+
+        private void OnSidebarTabClick(object? sender, RoutedEventArgs e)
+        {
+            if (DataContext is MainViewModel vm && sender is Control { Tag: string tag } && int.TryParse(tag, out int tab))
+                vm.SetSidebarTab(tab);
+            SyncSidebarTabs();
+        }
+
+        private void SyncSidebarTabs()
+        {
+            if (DataContext is not MainViewModel vm) return;
+            if (SidebarSceneTab != null) SidebarSceneTab.IsChecked = !vm.IsPlantSidebarTab;
+            if (SidebarPlantTab != null) SidebarPlantTab.IsChecked = vm.IsPlantSidebarTab;
         }
 
         private void OnInspectorTabClick(object? sender, RoutedEventArgs e)
@@ -160,7 +186,10 @@ namespace VirtualPathCore.Views
             LocalizationService.Instance.LanguageChanged -= UpdateMaximizeButton;
             LocalizationService.Instance.LanguageChanged -= UpdateToolbarToggle;
             if (_subscribedVm != null)
+            {
                 _subscribedVm.PropertyChanged -= OnViewModelPropertyChanged;
+                _subscribedVm.Plant.SelectionChanged -= SyncPlantTreeSelectionFromViewModel;
+            }
 
             if (WindowState == WindowState.Normal)
             {
@@ -651,6 +680,46 @@ namespace VirtualPathCore.Views
             if (e.Source is TextBox && e.KeyModifiers == KeyModifiers.None)
                 return;
 
+            if (vm.IsPlaybackMode)
+            {
+                // Simulation playback mode: editing shortcuts are paused; Space plays / pauses, Esc clears the
+                // station selection, camera keys keep working and Ctrl+S still saves the project.
+                if (e.KeyModifiers == KeyModifiers.Control)
+                {
+                    if (e.Key == Key.S) { vm.SaveProjectCommand.Execute(null); e.Handled = true; }
+                    return;
+                }
+                if (e.KeyModifiers == KeyModifiers.None)
+                {
+                    var playbackDrawing = MainViewControl.DrawingService;
+                    switch (e.Key)
+                    {
+                        case Key.Space: vm.Playback.TogglePlayCommand.Execute(null); e.Handled = true; return;
+                        case Key.Escape: vm.Playback.SelectStation(null); e.Handled = true; return;
+                        case Key.F: vm.FrameSelectedCommand.Execute(null); e.Handled = true; return;
+                        case Key.W: playbackDrawing?.Orbit(0, -2); e.Handled = true; return;
+                        case Key.S: playbackDrawing?.Orbit(0, 2); e.Handled = true; return;
+                        case Key.A: playbackDrawing?.Orbit(-2, 0); e.Handled = true; return;
+                        case Key.D: playbackDrawing?.Orbit(2, 0); e.Handled = true; return;
+                        case Key.Q: playbackDrawing?.Pan(-2, 0); e.Handled = true; return;
+                        case Key.E: playbackDrawing?.Pan(2, 0); e.Handled = true; return;
+                        case Key.Add:
+                        case Key.OemPlus: playbackDrawing?.Zoom(10); e.Handled = true; return;
+                        case Key.Subtract:
+                        case Key.OemMinus: playbackDrawing?.Zoom(-10); e.Handled = true; return;
+                        case Key.Delete:
+                        case Key.D1:
+                        case Key.D2:
+                        case Key.D3:
+                        case Key.X:
+                        case Key.M:
+                            e.Handled = true;
+                            return;
+                    }
+                }
+                return;
+            }
+
             if (e.KeyModifiers == KeyModifiers.Control)
             {
                 switch (e.Key)
@@ -669,7 +738,13 @@ namespace VirtualPathCore.Views
                 switch (e.Key)
                 {
                     case Key.F: vm.FrameSelectedCommand.Execute(null); e.Handled = true; break;
-                    case Key.Delete: vm.DeleteSelectedCommand.Execute(null); e.Handled = true; break;
+                    case Key.Delete:
+                        if (IsWithinPlantTree(e.Source))
+                            vm.Plant.DeleteSelectedNodeCommand.Execute(null);
+                        else
+                            vm.DeleteSelectedCommand.Execute(null);
+                        e.Handled = true;
+                        break;
                     case Key.D1: vm.SetGizmoTranslateCommand.Execute(null); e.Handled = true; break;
                     case Key.D2: vm.SetGizmoRotateCommand.Execute(null); e.Handled = true; break;
                     case Key.D3: vm.SetGizmoScaleCommand.Execute(null); e.Handled = true; break;
@@ -678,6 +753,8 @@ namespace VirtualPathCore.Views
                     case Key.Escape:
                         if (vm.IsMeasureMode)
                             vm.CancelMeasureCommand.Execute(null);
+                        else if (vm.HasSelectedStation)
+                            vm.Plant.ClearSelection();
                         else
                             vm.SetSelectedObject(null);
                         e.Handled = true;
@@ -749,6 +826,168 @@ namespace VirtualPathCore.Views
         }
 
         private void ResetWindowLayoutMenu(object? sender, RoutedEventArgs e) => ResetWindowLayout();
+
+        private void OpenPlantPanel(object? sender, RoutedEventArgs e)
+        {
+            _scenePaneOpen = true;
+            ApplyPaneLayout();
+            if (DataContext is MainViewModel vm)
+                vm.ShowPlantTab();
+            SyncSidebarTabs();
+        }
+
+        // ======================= Plant explorer tree =======================
+
+        private bool IsWithinPlantTree(object? source)
+        {
+            if (source is not Control control) return false;
+            if (ReferenceEquals(control, PlantTree)) return true;
+            return PlantTree.GetVisualDescendants().Contains(control);
+        }
+
+        private void PlantTree_SelectionChanged(object? sender, SelectionChangedEventArgs e)
+        {
+            if (_syncingPlantSelection) return;
+            if (DataContext is MainViewModel vm)
+                vm.Plant.SelectedNode = PlantTree.SelectedItem as PlantTreeNode;
+        }
+
+        private void SyncPlantTreeSelectionFromViewModel()
+        {
+            if (PlantTree == null || DataContext is not MainViewModel vm) return;
+            _syncingPlantSelection = true;
+            try
+            {
+                var selected = vm.Plant.SelectedNode;
+                if (!ReferenceEquals(PlantTree.SelectedItem, selected))
+                    PlantTree.SelectedItem = selected;
+            }
+            finally
+            {
+                _syncingPlantSelection = false;
+            }
+        }
+
+        private static PlantTreeNode? FindPlantRowViewModel(object? source)
+        {
+            var current = source as Control;
+            while (current != null)
+            {
+                if (current is TreeViewItem)
+                    return current.DataContext as PlantTreeNode;
+                if (current.DataContext is PlantTreeNode node)
+                    return node;
+                current = current.Parent as Control;
+            }
+            return null;
+        }
+
+        private void PlantTree_PointerPressed(object? sender, PointerPressedEventArgs e)
+        {
+            if (DataContext is not MainViewModel vm) return;
+            var point = e.GetCurrentPoint(PlantTree);
+            var rowClicked = FindPlantRowViewModel(e.Source);
+
+            if (rowClicked != null && point.Properties.IsRightButtonPressed)
+            {
+                if (!ReferenceEquals(vm.Plant.SelectedNode, rowClicked))
+                    vm.Plant.SelectedNode = rowClicked;
+                OpenPlantContextMenu(rowClicked);
+                e.Handled = true;
+                return;
+            }
+
+            // Clicking the inline name editor of an unselected row selects that node first, so typing a new
+            // name never edits a different node than the highlighted one.
+            if (rowClicked != null && point.Properties.IsLeftButtonPressed && !ReferenceEquals(vm.Plant.SelectedNode, rowClicked))
+            {
+                vm.Plant.SelectedNode = rowClicked;
+                _syncingPlantSelection = true;
+                try
+                {
+                    PlantTree.SelectedItem = rowClicked;
+                }
+                finally
+                {
+                    _syncingPlantSelection = false;
+                }
+            }
+        }
+
+        private void OpenPlantContextMenu(PlantTreeNode target)
+        {
+            if (DataContext is not MainViewModel vm) return;
+            var L = LocalizationService.Instance;
+            var plant = vm.Plant;
+            var menu = new ContextMenu { Placement = PlacementMode.Pointer };
+            menu.Items.Add(new MenuItem { Header = L["PlantAddZone"], Command = plant.AddZoneCommand });
+            menu.Items.Add(new MenuItem { Header = L["PlantAddLine"], Command = plant.AddLineCommand, IsEnabled = plant.CanAddLine });
+            menu.Items.Add(new MenuItem { Header = L["PlantAddStation"], Command = plant.AddStationCommand, IsEnabled = plant.CanAddStation });
+            menu.Items.Add(new MenuItem { Header = L["PlantAddEquipment"], Command = plant.AddEquipmentCommand, IsEnabled = plant.CanAddEquipment });
+            menu.Items.Add(new Separator());
+            menu.Items.Add(new MenuItem
+            {
+                Header = L["CtxRename"],
+                Command = new CommunityToolkit.Mvvm.Input.RelayCommand(() => StartPlantRenameRow(target)),
+                IsEnabled = true
+            });
+            menu.Items.Add(new MenuItem { Header = L["BtnDelete"], Command = plant.DeleteSelectedNodeCommand, IsEnabled = plant.CanDeleteSelected });
+            menu.Open(PlantTree);
+        }
+
+        private void OnPlantRenameClick(object? sender, RoutedEventArgs e)
+        {
+            if (DataContext is MainViewModel vm && vm.Plant.SelectedNode is { } node)
+                StartPlantRenameRow(node);
+        }
+
+        private void StartPlantRenameRow(PlantTreeNode target)
+        {
+            var container = PlantTree.GetVisualDescendants().OfType<TreeViewItem>()
+                .FirstOrDefault(t => ReferenceEquals(t.DataContext, target));
+            var box = container?.GetVisualDescendants().OfType<TextBox>().FirstOrDefault();
+            if (box != null)
+            {
+                box.Focus();
+                box.SelectAll();
+            }
+        }
+
+        private void OnPlantNodeNameKeyDown(object? sender, KeyEventArgs e)
+        {
+            if (sender is not TextBox box || box.DataContext is not PlantTreeNode node) return;
+            if (e.Key == Key.Enter && DataContext is MainViewModel vm)
+            {
+                vm.Plant.RenameNode(node, box.Text ?? "");
+                box.Text = node.Name;
+                e.Handled = true;
+            }
+            else if (e.Key == Key.Escape)
+            {
+                box.Text = node.Name;
+                e.Handled = true;
+            }
+        }
+
+        private void OnPlantNodeNameLostFocus(object? sender, RoutedEventArgs e)
+        {
+            if (sender is TextBox box && box.DataContext is PlantTreeNode node && DataContext is MainViewModel vm)
+            {
+                vm.Plant.RenameNode(node, box.Text ?? "");
+                box.Text = node.Name;
+            }
+        }
+
+        private void OnStationNameKeyDown(object? sender, KeyEventArgs e)
+        {
+            if (e.Key != Key.Enter || sender is not TextBox box) return;
+            if (box.DataContext is StationInspectorViewModel inspector)
+            {
+                inspector.Name = box.Text ?? "";
+                box.Text = inspector.Name;
+                e.Handled = true;
+            }
+        }
 
         private void ToggleSidebar(object? sender, RoutedEventArgs e)
         {

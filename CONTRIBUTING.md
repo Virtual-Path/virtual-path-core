@@ -23,7 +23,7 @@ cd virtual-path-core
 
 dotnet restore VirtualPathCore.sln
 dotnet build VirtualPathCore.sln
-dotnet test  VirtualPathCore.sln            # 284 tests
+dotnet test  VirtualPathCore.sln            # 646 tests
 
 # Desktop editor
 dotnet run --project VirtualPathCore.Desktop
@@ -40,6 +40,8 @@ The solution contains four projects:
 | `VirtualPathCore.Desktop` | Desktop editor host |
 | `VirtualPathCore.CameraBridge` | Headless virtual camera (MJPEG / depth / RGB / intrinsics) and batch Vision export |
 | `VirtualPathCore.Tests` | xUnit regression tests |
+
+The optional CAD sidecar (DXF / STEP / IFC → glTF + metadata) lives in `tools/cad-convert` and has its own pytest suite; install its venv and run it as described in [docs/cad-import.md](docs/cad-import.md). The Core tests do not require Python.
 
 ## Coding guidelines
 

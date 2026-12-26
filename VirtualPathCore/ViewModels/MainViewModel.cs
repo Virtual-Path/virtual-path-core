@@ -53,6 +53,9 @@ public partial class MainViewModel : ViewModelBase
     /// <summary>Raised after an industrial scene has been generated so the viewport can frame it.</summary>
     public event Action<SceneCameraPreset>? IndustrialSceneGenerated;
 
+    /// <summary>Raised when a command wants the viewport camera to move to a pose (e.g. "Fit Plant in View").</summary>
+    public event Action<SceneCameraPreset>? CameraPoseRequested;
+
     private IndustrialSceneType _currentSceneType = IndustrialSceneType.InspectionLine;
     private int _currentSceneSeed = 42;
     private int _currentWorkpieceCount = 8;
@@ -62,6 +65,7 @@ public partial class MainViewModel : ViewModelBase
     public void GenerateIndustrialScene(IndustrialSceneOptions options)
     {
         if (options == null) throw new ArgumentNullException(nameof(options));
+        if (IsPlaybackMode) IsPlaybackMode = false;
         var before = _sceneService.SceneObjects.ToList();
         var beforeLighting = ReplaceSceneCommand.CloneLighting(_sceneService.Scene.Lighting);
         bool wasRecording = UndoRedoManager.Instance.RecordingEnabled;
@@ -95,6 +99,7 @@ public partial class MainViewModel : ViewModelBase
         {
             UndoRedoManager.Instance.Record(new ReplaceSceneCommand(_sceneService, "Generate industrial scene", before, after, OnSceneReplaced, beforeLighting, afterLighting));
         }
+        RefreshPlantVisualization();
         IndustrialSceneGenerated?.Invoke(IndustrialSceneGenerator.GetCameraPreset(options.SceneType));
         IsModified = true;
         CameraInfo = string.Format(L["VmGeneratedScene"], options.SceneType, _sceneService.SceneObjects.Count, options.Seed);
@@ -102,6 +107,7 @@ public partial class MainViewModel : ViewModelBase
 
     private void OnSceneReplaced()
     {
+        if (IsPlaybackMode) IsPlaybackMode = false;
         StopScriptPlayback();
         ClearMeasurementState();
         ClearInterferenceResults();
@@ -109,6 +115,7 @@ public partial class MainViewModel : ViewModelBase
         RefreshKeyframes();
         if (!string.IsNullOrWhiteSpace(SearchFilter))
             ApplySearchFilter();
+        RefreshPlantVisualization();
         _sceneService.Invalidate();
     }
 
@@ -294,6 +301,8 @@ public partial class MainViewModel : ViewModelBase
         OnUndoStateChanged();
         RefreshRecentProjects();
         RefreshKeyframes();
+        InitializePlant();
+        InitializePlayback();
         _playbackTimer = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(33) };
         _playbackTimer.Tick += (_, _) =>
         {
@@ -325,16 +334,18 @@ public partial class MainViewModel : ViewModelBase
 
     private void PerformAutoSave()
     {
-        if (!IsModified || _sceneService.SceneObjects.Count == 0) return;
+        if (!IsModified) return;
+        var roots = SceneRootsForSave();
+        if (roots.Count == 0 && Plant?.Plant == null) return;
         try
         {
             bool wasRecording = UndoRedoManager.Instance.RecordingEnabled;
             UndoRedoManager.Instance.RecordingEnabled = false;
             try
             {
-                ProjectService.Save(AutoSavePath, _sceneService.SceneObjects.ToList(), _sceneService.Animation,
+                ProjectService.Save(AutoSavePath, roots, _sceneService.Animation,
                     Path.GetFileNameWithoutExtension(AutoSavePath), MeasurementDataSnapshot(), SceneGraph, LogicGraph,
-                    _sceneService.Scene.Lighting);
+                    _sceneService.Scene.Lighting, Plant?.Plant);
             }
             finally
             {
@@ -358,6 +369,7 @@ public partial class MainViewModel : ViewModelBase
         UpdateMeasureHint();
         RefreshKeyframes();
         RefreshInterferenceResults();
+        Playback.RefreshLocalizedText();
     }
 
     private void OnUnitChanged()
@@ -413,7 +425,9 @@ public partial class MainViewModel : ViewModelBase
     {
         OnPropertyChanged(nameof(HasSelectedObject));
         OnPropertyChanged(nameof(HasNoSelectedObject));
-        OnPropertyChanged(nameof(ShowEmptyState));
+        if (value != null)
+            ClearPlantStationSelectionIfNeeded();
+        NotifyPlantDerivedState();
         UpdateLightProperties();
         _sceneService.SelectedObject = value;
         RefreshKeyframes();
@@ -784,6 +798,9 @@ public partial class MainViewModel : ViewModelBase
             if (!ReferenceEquals(SelectedObject, primary))
                 SelectedObject = primary;
             _sceneService.SelectedObject = primary;
+            // Clicking the already-selected scene object again should still bring the object inspector back.
+            if (primary != null)
+                ClearPlantStationSelectionIfNeeded();
         }
         OnPropertyChanged(nameof(SelectionCount));
         OnPropertyChanged(nameof(SelectedObjects));
@@ -850,6 +867,7 @@ public partial class MainViewModel : ViewModelBase
     [RelayCommand]
     private void DeleteSelected()
     {
+        if (IsPlaybackMode) return;
         var targets = _selectedObjects.Count > 0
             ? _selectedObjects.ToList()
             : (SelectedObject != null ? new List<SceneObjectViewModel> { SelectedObject } : new List<SceneObjectViewModel>());
@@ -863,6 +881,7 @@ public partial class MainViewModel : ViewModelBase
     [RelayCommand]
     private void DuplicateSelected()
     {
+        if (IsPlaybackMode) return;
         var targets = _selectedObjects.Count > 0
             ? _selectedObjects.ToList()
             : (SelectedObject != null ? new List<SceneObjectViewModel> { SelectedObject } : new List<SceneObjectViewModel>());
@@ -1150,7 +1169,7 @@ public partial class MainViewModel : ViewModelBase
     public bool HasMeasurements => Measurements.Count > 0;
     public bool HasPendingMeasurement => _sceneService.Measurements.HasPending;
     public bool ShowMeasureCard => IsMeasureMode || HasMeasurements;
-    public bool ShowEmptyState => HasNoSelectedObject && !ShowMeasureCard && !IsInspectorArrangeTab;
+    public bool ShowEmptyState => HasNoSelectedObject && !HasSelectedStation && !ShowMeasureCard && !IsInspectorArrangeTab;
 
     [ObservableProperty]
     private bool _isMeasureMode;
@@ -1383,7 +1402,7 @@ public partial class MainViewModel : ViewModelBase
     [RelayCommand]
     private void AddKeyframe()
     {
-        if (SelectedObject == null) return;
+        if (IsPlaybackMode || SelectedObject == null) return;
         _sceneService.Animation ??= new AnimationService();
         _sceneService.Animation.AddKeyframe(
             SelectedObject.SceneObject,
@@ -1399,7 +1418,7 @@ public partial class MainViewModel : ViewModelBase
 
     private void AddChannelKey(AnimationChannel channel)
     {
-        if (SelectedObject == null) return;
+        if (IsPlaybackMode || SelectedObject == null) return;
         _sceneService.Animation ??= new AnimationService();
         var t = SelectedObject.SceneObject.Transform;
         _sceneService.Animation.AddChannelKeyframe(
@@ -1422,6 +1441,7 @@ public partial class MainViewModel : ViewModelBase
     [RelayCommand]
     private void PlayAnimation()
     {
+        if (IsPlaybackMode) return;
         _sceneService.Animation ??= new AnimationService();
         _sceneService.Animation.Seek(AnimationTime);
         _sceneService.Animation.Play();
@@ -1828,6 +1848,7 @@ public partial class MainViewModel : ViewModelBase
     [RelayCommand]
     private void Undo()
     {
+        if (IsPlaybackMode) return;
         var selected = SelectedObject;
         UndoRedoManager.Instance.Undo();
         RestoreSelection(selected);
@@ -1838,6 +1859,7 @@ public partial class MainViewModel : ViewModelBase
     [RelayCommand]
     private void Redo()
     {
+        if (IsPlaybackMode) return;
         var selected = SelectedObject;
         UndoRedoManager.Instance.Redo();
         RestoreSelection(selected);
@@ -2109,6 +2131,8 @@ public partial class MainViewModel : ViewModelBase
             return;
 
         _suppressDirty = true;
+        if (IsPlaybackMode) IsPlaybackMode = false;
+        Playback.Reset();
         bool wasRecording = UndoRedoManager.Instance.RecordingEnabled;
         UndoRedoManager.Instance.RecordingEnabled = false;
         try
@@ -2120,6 +2144,7 @@ public partial class MainViewModel : ViewModelBase
             SceneGraph = NodeRegistry.CreateDefaultSceneGraph();
             LogicGraph = NodeRegistry.CreateDefaultLogicGraph();
             GraphChanged?.Invoke();
+            Plant.LoadPlant(null);
             UndoRedoManager.Instance.Clear();
             SetSelectedObject(null);
             RefreshKeyframes();
@@ -2188,6 +2213,7 @@ public partial class MainViewModel : ViewModelBase
     [RelayCommand]
     private async Task ClearScene()
     {
+        if (IsPlaybackMode) return;
         if (!await ConfirmDiscardChangesAsync())
             return;
 
@@ -2198,6 +2224,7 @@ public partial class MainViewModel : ViewModelBase
             SetSelection(Array.Empty<SceneObjectViewModel>());
             ClearInterferenceResults();
             RefreshKeyframes();
+            RefreshPlantVisualization();
             _sceneService.Invalidate();
         }, beforeLighting, null));
         IsModified = true;
@@ -2246,8 +2273,11 @@ public partial class MainViewModel : ViewModelBase
             var loaded = ProjectService.LoadWithMeasurements(path);
             var roots = loaded.Roots;
             var savedLighting = ProjectService.LoadSceneLighting(path);
+            var savedPlant = ProjectService.LoadPlantLayout(path);
 
             _suppressDirty = true;
+            if (IsPlaybackMode) IsPlaybackMode = false;
+            Playback.Reset();
             bool wasRecording = UndoRedoManager.Instance.RecordingEnabled;
             UndoRedoManager.Instance.RecordingEnabled = false;
             try
@@ -2265,6 +2295,7 @@ public partial class MainViewModel : ViewModelBase
                 SceneGraph = loaded.SceneGraph?.Clone() ?? NodeRegistry.CreateEmptySceneGraph();
                 LogicGraph = loaded.LogicGraph?.Clone() ?? NodeRegistry.CreateDefaultLogicGraph();
                 GraphChanged?.Invoke();
+                Plant.LoadPlant(savedPlant);
 
                 if (!string.IsNullOrWhiteSpace(SearchFilter))
                     ApplySearchFilter();
@@ -2309,7 +2340,7 @@ public partial class MainViewModel : ViewModelBase
     {
         try
         {
-            ProjectService.Save(path, _sceneService.SceneObjects.ToList(), _sceneService.Animation, null, MeasurementDataSnapshot(), SceneGraph, LogicGraph, _sceneService.Scene.Lighting);
+            ProjectService.Save(path, SceneRootsForSave(), _sceneService.Animation, null, MeasurementDataSnapshot(), SceneGraph, LogicGraph, _sceneService.Scene.Lighting, Plant.Plant);
             _projectFilePath = path;
             IsModified = false;
             App.SettingsService.AddRecentProject(path);

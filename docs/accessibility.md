@@ -7,6 +7,7 @@ Virtual Path Core aims to be usable with a keyboard and a screen reader in both 
 - **Full keyboard shortcuts** — see the [Controls table](../README.md#controls): `Ctrl+Z` / `Ctrl+Y` / `Ctrl+Shift+Z` undo/redo, `Ctrl+N/O/S`, `Ctrl+Shift+S`, `Ctrl+,`, `1` `2` `3` gizmo modes, `X` World/Local gizmo space, `F` frame, `Delete`, `Esc` (clear selection or scene-tree search), `W A S D`, `Q E`, `+ -`.
 - **Visible focus rings** — `:focus-visible` styles in `VirtualPathCore/App.axaml` draw a 2 px `FocusRingBrush` outline around keyboard-focused buttons, toggle buttons, combo boxes, check boxes, sliders, tree items and list items (dead `FocusRing` colour per theme: `#74B9FF` in Dark, `#005FCC` in Light). Text fields already highlight their border with the accent colour on focus.
 - **Scene tree** — multi-select with `Ctrl+click`, right-click context menu, double-click rename (Enter commits), and `Esc` clears the search box without clearing the viewport selection.
+- **Plant explorer** — sidebar `Plant` tab: inline rename in the tree (Enter commits, Esc reverts), `Delete` removes the selected plant node while focus is inside the plant tree, `Esc` clears the station selection, and the equipment library search, filters and `Add as station` are keyboard reachable with localized accessible names.
 - **Dialogs** — custom sheets keep keyboard focus, the primary action is the default button and `Esc` / the close button cancels.
 
 ## Screen-reader names

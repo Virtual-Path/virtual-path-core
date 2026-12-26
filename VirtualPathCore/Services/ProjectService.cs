@@ -8,6 +8,7 @@ using VirtualPathCore.Graphics;
 using VirtualPathCore.Graphics.Core;
 using VirtualPathCore.Helpers;
 using VirtualPathCore.Models;
+using VirtualPathCore.Models.Plant;
 using VirtualPathCore.ViewModels;
 
 namespace VirtualPathCore.Services;
@@ -28,7 +29,7 @@ public static class ProjectService
         AnimationService? animation = null, string? name = null,
         IReadOnlyList<ProjectMeasurementData>? measurements = null,
         GraphDocument? sceneGraph = null, GraphDocument? logicGraph = null,
-        LightingData? lighting = null)
+        LightingData? lighting = null, PlantLayout? plantLayout = null)
     {
         var directory = Path.GetDirectoryName(path);
         if (!string.IsNullOrEmpty(directory))
@@ -81,8 +82,26 @@ public static class ProjectService
         data.SceneGraph = sceneGraph?.Clone();
         data.LogicGraph = logicGraph?.Clone();
         data.Lighting = lighting == null ? null : ToData(lighting);
+        data.PlantLayout = plantLayout?.Clone();
 
         File.WriteAllText(path, JsonSerializer.Serialize(data, JsonOptions));
+    }
+
+    /// <summary>Load the optional plant hierarchy saved in a project file (.vpproj).</summary>
+    public static PlantLayout? LoadPlantLayout(string path)
+    {
+        if (!File.Exists(path)) return null;
+        try
+        {
+            var data = JsonSerializer.Deserialize<ProjectData>(File.ReadAllText(path));
+            var layout = data?.PlantLayout;
+            layout?.Normalize();
+            return layout;
+        }
+        catch
+        {
+            return null;
+        }
     }
 
     /// <summary>Load the optional scene lighting rig saved in a project file.</summary>

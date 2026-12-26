@@ -1,0 +1,227 @@
+{
+  "schemaVersion": "1.0",
+  "name": "Virtual Path Core Starter Equipment Library",
+  "description": "Starter equipment manifest for the M1a plant floor. Sources use documented builtin: procedural references (PartsLibrary parts / IndustrialSceneGenerator scenes) or builtin:placeholder/... entries where Core has no dedicated single-equipment generator yet. Content hashes are deterministic metadata hashes for all entries; relative glTF sources hash the file bytes (see docs/plant-and-equipment.md).",
+  "models": [
+    {
+      "id": "eq.conveyor.belt@1.0.0",
+      "name": "Belt Conveyor",
+      "category": "conveyor",
+      "source": "builtin:scene/inspection-line",
+      "footprint": {
+        "width": 3000,
+        "depth": 900,
+        "height": 850
+      },
+      "clearance": 600,
+      "tags": [
+        "conveyor",
+        "belt",
+        "transport"
+      ],
+      "version": "1.0.0",
+      "contentHash": "fe1cf97778625cf962cd54b2d9b8600291d96ab952b3269cfe97c9bd40251c99",
+      "description": "Belt conveyor. Procedural stand-in: builtin inspection-line scene (Conveyor_Frame / Conveyor_Belt / Conveyor_Drive); a dedicated single-equipment mesh is planned."
+    },
+    {
+      "id": "eq.conveyor.roller@1.0.0",
+      "name": "Roller Conveyor",
+      "category": "conveyor",
+      "source": "builtin:part/roller",
+      "footprint": {
+        "width": 3000,
+        "depth": 1000,
+        "height": 800
+      },
+      "clearance": 600,
+      "tags": [
+        "conveyor",
+        "roller",
+        "transport"
+      ],
+      "version": "1.0.0",
+      "contentHash": "ba0dc0f4282cc5e7533663963ca225d127562e5de4b87a0dba482c6ce20bfbbe",
+      "description": "Roller conveyor. Procedural stand-in: PartsLibrary 'roller' part; a dedicated multi-roller conveyor mesh is planned."
+    },
+    {
+      "id": "eq.vision.station@1.0.0",
+      "name": "Vision Inspection Station",
+      "category": "inspection",
+      "source": "builtin:scene/inspection-line",
+      "footprint": {
+        "width": 1200,
+        "depth": 1200,
+        "height": 2100
+      },
+      "clearance": 800,
+      "tags": [
+        "vision",
+        "inspection",
+        "quality-gate"
+      ],
+      "version": "1.0.0",
+      "contentHash": "af491fcf1c7e358b3da441cf40c6d0c7bf2870e94e292fa087f3bdd17142cc0f",
+      "description": "Vision inspection station. Procedural stand-in: builtin inspection-line scene (Gantry_Frame + Inspection_Camera); a dedicated single-equipment mesh is planned."
+    },
+    {
+      "id": "eq.sorter.delta@1.0.0",
+      "name": "Delta Sorter",
+      "category": "sorting",
+      "source": "builtin:placeholder/sorter-delta",
+      "footprint": {
+        "width": 1600,
+        "depth": 1600,
+        "height": 1600
+      },
+      "clearance": 600,
+      "tags": [
+        "sorter",
+        "delta",
+        "sorting"
+      ],
+      "version": "1.0.0",
+      "contentHash": "8e418595682c90d917028a2402ff730412fcff53e19463a566de3b7d69673aaf",
+      "description": "Documented placeholder: no dedicated delta-sorter generator exists in Core yet; footprint and clearance are reserved from the Scenario v1 examples."
+    },
+    {
+      "id": "eq.packer.carton@1.0.0",
+      "name": "Carton Case Packer",
+      "category": "packaging",
+      "source": "builtin:placeholder/packer-carton",
+      "footprint": {
+        "width": 2400,
+        "depth": 1800,
+        "height": 1800
+      },
+      "clearance": 900,
+      "tags": [
+        "packer",
+        "carton",
+        "packaging"
+      ],
+      "version": "1.0.0",
+      "contentHash": "e500836f398539c6d7d1899a3e8339a68532ecab1b38e23108d096a395e1f72c",
+      "description": "Documented placeholder: no dedicated case-packer generator exists in Core yet; footprint and clearance are reserved from the Scenario v1 examples."
+    },
+    {
+      "id": "eq.robot.palletizer@1.2.0",
+      "name": "Robotic Palletizer",
+      "category": "robotics",
+      "source": "builtin:scene/palletizing",
+      "footprint": {
+        "width": 2600,
+        "depth": 2600,
+        "height": 2400
+      },
+      "clearance": 1200,
+      "tags": [
+        "robot",
+        "palletizer",
+        "palletizing"
+      ],
+      "version": "1.2.0",
+      "contentHash": "efa1a695f4939b052aea39a3b7a2801ff5d9b0fc3279b11a9ad3871f56bd1de7",
+      "description": "Robotic palletizer cell. Procedural stand-in: builtin palletizing scene (Robot_Arm, pallet and infeed roller conveyor); a dedicated single-equipment mesh is planned."
+    },
+    {
+      "id": "eq.wrapper.stretch@1.0.0",
+      "name": "Stretch Wrapper",
+      "category": "packaging",
+      "source": "builtin:placeholder/wrapper-stretch",
+      "footprint": {
+        "width": 2000,
+        "depth": 2000,
+        "height": 2200
+      },
+      "clearance": 1000,
+      "tags": [
+        "wrapper",
+        "stretch",
+        "packaging"
+      ],
+      "version": "1.0.0",
+      "contentHash": "3100a941f112537933bb2a60ed5a05fa618f9bb472c89b0f9ecd194122025144",
+      "description": "Documented placeholder: no dedicated stretch-wrapper generator exists in Core yet; footprint and clearance are reserved from the Scenario v1 examples."
+    },
+    {
+      "id": "eq.cnc.lathe@2.1.0",
+      "name": "CNC Lathe",
+      "category": "machining",
+      "source": "builtin:placeholder/cnc-lathe",
+      "footprint": {
+        "width": 2600,
+        "depth": 2000,
+        "height": 1800
+      },
+      "clearance": 1000,
+      "tags": [
+        "cnc",
+        "lathe",
+        "machining"
+      ],
+      "version": "2.1.0",
+      "contentHash": "d2506ad002ce3ebb366e8c8c659fc09094be56c8d051e6bf0538474817ad7904",
+      "description": "Documented placeholder: no dedicated CNC lathe generator exists in Core yet; footprint and clearance are reserved from the Scenario v1 examples."
+    },
+    {
+      "id": "eq.cnc.vmc850@1.2.0",
+      "name": "CNC Vertical Machining Center VMC850",
+      "category": "machining",
+      "source": "builtin:placeholder/cnc-vmc850",
+      "footprint": {
+        "width": 2400,
+        "depth": 2200,
+        "height": 2400
+      },
+      "clearance": 1000,
+      "tags": [
+        "cnc",
+        "milling",
+        "machining"
+      ],
+      "version": "1.2.0",
+      "contentHash": "864f7ec0a1cdf002a91c2b0c96dd908fc41c545aadf897c607ce6c572a545651",
+      "description": "Documented placeholder: no dedicated vertical machining centre generator exists in Core yet; footprint and clearance are reserved from the Scenario v1 examples."
+    },
+    {
+      "id": "eq.washer.ultrasonic@1.0.0",
+      "name": "Ultrasonic Washer",
+      "category": "cleaning",
+      "source": "builtin:placeholder/washer-ultrasonic",
+      "footprint": {
+        "width": 1800,
+        "depth": 1500,
+        "height": 1500
+      },
+      "clearance": 800,
+      "tags": [
+        "washer",
+        "ultrasonic",
+        "cleaning"
+      ],
+      "version": "1.0.0",
+      "contentHash": "efa9b43370847c69333b8231ae491a74d2f1929d3ae31255aeddac4cda50e66c",
+      "description": "Documented placeholder: no dedicated ultrasonic washer generator exists in Core yet; footprint and clearance are reserved from the Scenario v1 examples."
+    },
+    {
+      "id": "eq.marker.laser@1.0.0",
+      "name": "Laser Marking Station",
+      "category": "marking",
+      "source": "builtin:placeholder/marker-laser",
+      "footprint": {
+        "width": 1600,
+        "depth": 1400,
+        "height": 1800
+      },
+      "clearance": 1000,
+      "tags": [
+        "laser",
+        "marking",
+        "traceability"
+      ],
+      "version": "1.0.0",
+      "contentHash": "d2e9b2160cf3e75dc055f8b4082994da28aef0211dd099a7e173927560e6800a",
+      "description": "Documented placeholder: no dedicated laser marking station generator exists in Core yet; footprint and clearance are reserved from the Scenario v1 examples."
+    }
+  ]
+}

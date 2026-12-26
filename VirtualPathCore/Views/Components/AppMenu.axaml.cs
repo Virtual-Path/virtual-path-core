@@ -15,6 +15,7 @@ namespace VirtualPathCore.Views.Components
         public event EventHandler<RoutedEventArgs>? SettingsClicked;
         public event EventHandler<RoutedEventArgs>? AboutClicked;
         public event EventHandler<RoutedEventArgs>? ResetLayoutClicked;
+        public event EventHandler<RoutedEventArgs>? PlantPanelClicked;
 
         public AppMenu()
         {
@@ -38,5 +39,7 @@ namespace VirtualPathCore.Views.Components
         private void OpenAbout(object? sender, RoutedEventArgs e) => AboutClicked?.Invoke(this, e);
 
         private void ResetLayout(object? sender, RoutedEventArgs e) => ResetLayoutClicked?.Invoke(this, e);
+
+        private void OpenPlantPanel(object? sender, RoutedEventArgs e) => PlantPanelClicked?.Invoke(this, e);
     }
 }

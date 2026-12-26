@@ -120,6 +120,7 @@ public partial class MainView : UserControl
             _viewModel.FrameRequested -= OnFrameRequested;
             _viewModel.ResetCameraRequested -= OnResetCameraRequested;
             _viewModel.IndustrialSceneGenerated -= OnIndustrialSceneGenerated;
+            _viewModel.CameraPoseRequested -= OnCameraPoseRequested;
             _viewModel.PropertyChanged -= OnViewModelPropertyChanged;
             _viewModel.CaptureFrameProvider = null;
         }
@@ -131,6 +132,7 @@ public partial class MainView : UserControl
         _viewModel.FrameRequested += OnFrameRequested;
         _viewModel.ResetCameraRequested += OnResetCameraRequested;
         _viewModel.IndustrialSceneGenerated += OnIndustrialSceneGenerated;
+        _viewModel.CameraPoseRequested += OnCameraPoseRequested;
         _viewModel.PropertyChanged += OnViewModelPropertyChanged;
         _viewModel.CaptureFrameProvider = CaptureFrame;
 
@@ -345,7 +347,11 @@ public partial class MainView : UserControl
     private void OnResetCameraRequested()
         => DrawingService?.ResetView();
 
-    private void OnIndustrialSceneGenerated(SceneCameraPreset preset)
+    private void OnIndustrialSceneGenerated(SceneCameraPreset preset) => ApplyCameraPreset(preset);
+
+    private void OnCameraPoseRequested(SceneCameraPreset preset) => ApplyCameraPreset(preset);
+
+    private void ApplyCameraPreset(SceneCameraPreset preset)
     {
         var service = DrawingService;
         if (service == null) return;
@@ -372,6 +378,10 @@ public partial class MainView : UserControl
         _pressPoint = pos;
         _pressClickCount = e.ClickCount;
 
+        // Playback mode pauses editing: no gizmo drags or measurements, a plain click picks a station (see release).
+        if (_viewModel.IsPlaybackMode)
+            return;
+
         if (!_viewModel.IsMeasureMode && TryBeginGizmoDrag(pos))
         {
             // Gizmo drag takes priority over orbiting; orbit is suspended until release.
@@ -382,6 +392,8 @@ public partial class MainView : UserControl
     private void OnViewportPointerMoved(object? sender, PointerEventArgs e)
     {
         if (_viewModel == null || _sceneService == null || DrawingService == null)
+            return;
+        if (_viewModel.IsPlaybackMode)
             return;
         var pos = e.GetPosition(glRenderer1);
 
@@ -408,7 +420,8 @@ public partial class MainView : UserControl
         if (now - _lastHoverTick < 70) return;
         _lastHoverTick = now;
         var hit = PickingService.Pick(_sceneService, DrawingService.Camera, ViewWidth, ViewHeight, (float)pos.X, (float)pos.Y);
-        var hovered = hit?.Object;
+        // Nested equipment-model parts resolve to their station body so hover highlights / selects the station.
+        var hovered = _viewModel.MapHitToSelectionTarget(hit?.Object);
         if (!ReferenceEquals(_sceneService.HoveredObject, hovered))
             _sceneService.HoveredObject = hovered;
     }
@@ -437,6 +450,15 @@ public partial class MainView : UserControl
         if (Math.Abs(pos.X - _pressPoint.X) > 4 || Math.Abs(pos.Y - _pressPoint.Y) > 4)
             return;
 
+        if (_viewModel.IsPlaybackMode)
+        {
+            // Playback: a click selects the station under the cursor for the KPI panel (views are not edited).
+            var stationHit = PickingService.Pick(_sceneService, DrawingService.Camera, ViewWidth, ViewHeight, (float)pos.X, (float)pos.Y);
+            _viewModel.SelectPlaybackStationFromObject(stationHit?.Object);
+            glRenderer1.RequestRender();
+            return;
+        }
+
         if (_viewModel.IsMeasureMode)
         {
             var snap = SnapPicking.Pick(_sceneService, DrawingService.Camera, ViewWidth, ViewHeight, (float)pos.X, (float)pos.Y);
@@ -451,20 +473,20 @@ public partial class MainView : UserControl
         }
 
         var hit = PickingService.Pick(_sceneService, DrawingService.Camera, ViewWidth, ViewHeight, (float)pos.X, (float)pos.Y);
-        if (hit != null)
+        if (hit != null && _viewModel.MapHitToSelectionTarget(hit.Value.Object) is { } target)
         {
             if ((e.KeyModifiers & KeyModifiers.Control) != 0)
             {
                 var selection = _viewModel.SelectedObjects.ToList();
-                if (!selection.Contains(hit.Value.Object))
-                    selection.Add(hit.Value.Object);
+                if (!selection.Contains(target))
+                    selection.Add(target);
                 else
-                    selection.Remove(hit.Value.Object);
+                    selection.Remove(target);
                 _viewModel.SetSelection(selection);
             }
             else
             {
-                _viewModel.SetSelectedObject(hit.Value.Object);
+                _viewModel.SetSelectedObject(target);
                 if (_pressClickCount >= 2)
                     _viewModel.FrameSelectedCommand.Execute(null);
             }
@@ -478,7 +500,9 @@ public partial class MainView : UserControl
 
     private bool TryBeginGizmoDrag(Point pos)
     {
-        if (_viewModel?.SelectedObject is not { } vm || !vm.IsVisible || _sceneService == null)
+        if (_viewModel == null || _viewModel.IsPlaybackMode)
+            return false;
+        if (_viewModel.SelectedObject is not { } vm || !vm.IsVisible || _sceneService == null)
             return false;
         var service = DrawingService;
         if (service == null) return false;
