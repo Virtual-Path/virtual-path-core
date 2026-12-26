@@ -52,6 +52,7 @@ public partial class MainViewModel
         OnPropertyChanged(nameof(IsKeyframeDockMode));
         OnPropertyChanged(nameof(IsEditingEnabled));
         OnPropertyChanged(nameof(IsEditingPaused));
+        NotifyEditingCommandState();
         if (value) EnterPlaybackMode();
         else ExitPlaybackMode();
     }
@@ -177,6 +178,15 @@ public partial class MainViewModel
         if (!IsPlaybackMode) return false;
         string? stationId = PlaybackScenePresenter.GetStationId(vm) ?? PlaybackScenePresenter.GetMarkerStationId(vm);
         Playback.SelectStation(stationId);
+        // Keep the plant explorer highlight in sync with viewport station picking (and clear it when the
+        // click hit a non-station object). Selecting the node raises SelectionChanged, which mirrors the
+        // same station id back into the KPI panel without looping.
+        if (Plant != null)
+        {
+            var node = string.IsNullOrEmpty(stationId) ? null : Plant.FindNode(stationId);
+            if (!ReferenceEquals(Plant.SelectedNode, node))
+                Plant.SelectedNode = node;
+        }
         return stationId != null;
     }
 

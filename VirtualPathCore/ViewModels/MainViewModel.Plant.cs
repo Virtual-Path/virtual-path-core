@@ -47,7 +47,11 @@ public partial class MainViewModel
 
     public bool IsSceneSidebarTab => !IsPlantSidebarTab;
 
-    partial void OnIsPlantSidebarTabChanged(bool value) => OnPropertyChanged(nameof(IsSceneSidebarTab));
+    partial void OnIsPlantSidebarTabChanged(bool value)
+    {
+        OnPropertyChanged(nameof(IsSceneSidebarTab));
+        NotifyEditingCommandState();
+    }
 
     public void SetSidebarTab(int tab) => IsPlantSidebarTab = tab == 1;
 
@@ -76,6 +80,7 @@ public partial class MainViewModel
     private void OnPlantSelectionChanged()
     {
         NotifyPlantDerivedState();
+        NotifyEditingCommandState();
         OnPlaybackPlantSelectionChanged();
     }
 

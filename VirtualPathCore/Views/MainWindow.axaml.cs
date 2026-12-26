@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.ComponentModel;
 using System.Linq;
+using System.Threading.Tasks;
 using Avalonia;
 using Avalonia.Automation;
 using Avalonia.Controls;
@@ -10,7 +11,9 @@ using Avalonia.Input;
 using Avalonia.Interactivity;
 using Avalonia.Media;
 using Avalonia.Platform.Storage;
+using Avalonia.Threading;
 using Avalonia.VisualTree;
+using VirtualPathCore.Helpers;
 using VirtualPathCore.Services;
 using VirtualPathCore.ViewModels;
 
@@ -29,12 +32,12 @@ namespace VirtualPathCore.Views
         private PointerPressedEventArgs? _dragPressArgs;
         private Point _dragStart;
         private bool _dragging;
-        private bool _scenePaneOpen = true;
-        private bool _inspectorPaneOpen = true;
-        private bool _toolbarVisible = true;
-        private bool _sceneSectionOpen = true;
-        private bool _sceneToolsOpen = true;
-        private bool _compactLayout;
+        private readonly WorkspaceLayoutState _layout = new();
+        private bool _sidebarTabRestored;
+        private bool _closeApproved;
+        private bool _confirmCloseInProgress;
+        private TextBox? _objectNameEditBox;
+        private string? _objectNameEditOriginal;
         private bool _syncingSelection;
         private bool _syncingPlantSelection;
         private MainViewModel? _subscribedVm;
@@ -49,8 +52,12 @@ namespace VirtualPathCore.Views
         {
             InitializeComponent();
             RestoreWindowLayout();
+            AppMenuControl.SetMenuCollapsed(_layout.MenuBarCollapsed);
+            AppMenuControl.MenuCollapsedChanged += OnMenuCollapsedChanged;
             UpdateMaximizeButton();
-            UpdateToolbarToggle();
+            ApplyToolbarVisibility();
+            ApplySidebarSections();
+            ApplyPaneLayout();
             UpdateTitleBarInsets();
 
             KeyDown += OnKeyDown;
@@ -71,14 +78,23 @@ namespace VirtualPathCore.Views
                 UpdateTitleBarInsets();
             };
             DataContextChanged += OnDataContextChanged;
-            LocalizationService.Instance.LanguageChanged += UpdateMaximizeButton;
-            LocalizationService.Instance.LanguageChanged += UpdateToolbarToggle;
+            LocalizationService.Instance.LanguageChanged += OnLanguageChanged;
             Closed += OnWindowClosed;
 
             MainViewControl.RendererReady += NotifyRendererReady;
             if (MainViewControl.IsRendererReady)
                 NotifyRendererReady();
         }
+
+        private void OnLanguageChanged()
+        {
+            UpdateMaximizeButton();
+            UpdateToolbarToggle();
+            UpdatePaneChrome();
+        }
+
+        private void OnMenuCollapsedChanged(object? sender, EventArgs e)
+            => _layout.SetMenuBarCollapsed(AppMenuControl.IsMenuCollapsed);
 
         private void OnDataContextChanged(object? sender, EventArgs e)
         {
@@ -92,6 +108,11 @@ namespace VirtualPathCore.Views
             {
                 _subscribedVm.PropertyChanged += OnViewModelPropertyChanged;
                 _subscribedVm.Plant.SelectionChanged += SyncPlantTreeSelectionFromViewModel;
+                if (!_sidebarTabRestored)
+                {
+                    _sidebarTabRestored = true;
+                    _subscribedVm.SetSidebarTab(App.SettingsService?.Current.ActiveSidebarTab ?? 0);
+                }
             }
             SyncInspectorTabs();
             SyncSidebarTabs();
@@ -137,10 +158,39 @@ namespace VirtualPathCore.Views
             if (InspectorArrangeTab != null) InspectorArrangeTab.IsChecked = vm.InspectorTab == 2;
         }
 
+        /// <summary>
+        /// ToggleButtons whose IsChecked is a one-way binding to the view model flip their local value before
+        /// Click fires. When the command keeps the same state (clicking the already-active gizmo mode, dock tab
+        /// or play toggle) the source value does not change, so the button would stay visually unchecked.
+        /// Click is raised before the bound Command executes, so resync from the view model right after it.
+        /// </summary>
+        private void OnSyncToggleClick(object? sender, RoutedEventArgs e)
+        {
+            if (sender is not ToggleButton toggle || DataContext is not MainViewModel vm) return;
+            Dispatcher.UIThread.Post(() =>
+            {
+                if (ReferenceEquals(toggle, GizmoMoveToggle)) toggle.IsChecked = vm.IsMoveMode;
+                else if (ReferenceEquals(toggle, GizmoRotateToggle)) toggle.IsChecked = vm.IsRotateMode;
+                else if (ReferenceEquals(toggle, GizmoScaleToggle)) toggle.IsChecked = vm.IsScaleMode;
+                else if (ReferenceEquals(toggle, AnimationPlayToggle)) toggle.IsChecked = vm.IsAnimating;
+                else if (ReferenceEquals(toggle, PlaybackModeToggle)) toggle.IsChecked = vm.IsPlaybackMode;
+                else if (ReferenceEquals(toggle, DockTimelineTab)) toggle.IsChecked = vm.IsKeyframeDockMode;
+                else if (ReferenceEquals(toggle, DockPlaybackTab)) toggle.IsChecked = vm.IsPlaybackMode;
+            }, DispatcherPriority.Input);
+        }
+
         private void RestoreWindowLayout()
         {
             var settings = App.SettingsService;
-            if (settings == null || !settings.Current.HasWindowLayout)
+            if (settings == null)
+            {
+                WindowState = WindowState.Maximized;
+                return;
+            }
+
+            // Workspace preferences are restored independently of the saved window bounds.
+            _layout.Load(settings.Current);
+            if (!settings.Current.HasWindowLayout)
             {
                 WindowState = WindowState.Maximized;
                 return;
@@ -156,35 +206,35 @@ namespace VirtualPathCore.Views
                 _lastNormalX = s.WindowX.Value;
                 _lastNormalY = s.WindowY.Value;
             }
-            _scenePaneOpen = s.ScenePaneOpen;
-            _inspectorPaneOpen = s.InspectorPaneOpen;
             WindowState = s.IsMaximized ? WindowState.Maximized : WindowState.Normal;
         }
 
-        /// <summary>Resets the saved layout and re-maximizes with both side panes open.</summary>
+        /// <summary>Resets the saved layout and re-maximizes with every secondary surface expanded.</summary>
         public void ResetWindowLayout()
         {
             App.SettingsService?.ResetWindowLayout();
-            _scenePaneOpen = true;
-            _inspectorPaneOpen = true;
+            _layout.Reset();
+            AppMenuControl.SetMenuCollapsed(false);
+            if (DataContext is MainViewModel vm)
+            {
+                vm.SetSidebarTab(0);
+                SyncSidebarTabs();
+            }
             WindowState = WindowState.Normal;
             Width = 1280;
             Height = 800;
             WindowStartupLocation = WindowStartupLocation.CenterScreen;
             WindowState = WindowState.Maximized;
-            _toolbarVisible = true;
-            _sceneSectionOpen = true;
-            _sceneToolsOpen = true;
             ApplyToolbarVisibility();
             ApplySidebarSections();
-            ApplyPaneLayout();
+            ApplyResponsiveLayout();
             UpdateTitleBarInsets();
         }
 
         private void OnWindowClosed(object? sender, EventArgs e)
         {
-            LocalizationService.Instance.LanguageChanged -= UpdateMaximizeButton;
-            LocalizationService.Instance.LanguageChanged -= UpdateToolbarToggle;
+            LocalizationService.Instance.LanguageChanged -= OnLanguageChanged;
+            AppMenuControl.MenuCollapsedChanged -= OnMenuCollapsedChanged;
             if (_subscribedVm != null)
             {
                 _subscribedVm.PropertyChanged -= OnViewModelPropertyChanged;
@@ -198,10 +248,42 @@ namespace VirtualPathCore.Views
                 _lastNormalX = Position.X;
                 _lastNormalY = Position.Y;
             }
-            if (!double.IsNaN(_lastNormalX) && !double.IsNaN(_lastNormalY) && _lastNormalWidth > 320 && _lastNormalHeight > 240)
+            double x = double.IsNaN(_lastNormalX) ? Position.X : _lastNormalX;
+            double y = double.IsNaN(_lastNormalY) ? Position.Y : _lastNormalY;
+            if (_lastNormalWidth > 320 && _lastNormalHeight > 240)
             {
-                App.SettingsService?.SaveWindowLayout(_lastNormalX, _lastNormalY, _lastNormalWidth, _lastNormalHeight,
-                    WindowState == WindowState.Maximized, _scenePaneOpen, _inspectorPaneOpen);
+                App.SettingsService?.SaveWindowLayout(x, y, _lastNormalWidth, _lastNormalHeight,
+                    WindowState == WindowState.Maximized, _layout.ScenePaneOpen, _layout.InspectorPaneOpen);
+            }
+            int activeSidebarTab = DataContext is MainViewModel vm && vm.IsPlantSidebarTab ? 1 : 0;
+            App.SettingsService?.SaveWorkspaceLayout(_layout, activeSidebarTab);
+        }
+
+        protected override void OnClosing(WindowClosingEventArgs e)
+        {
+            base.OnClosing(e);
+            if (e.Cancel || _closeApproved) return;
+            if (DataContext is not MainViewModel vm || !vm.IsModified || vm.IsCloseConfirmed) return;
+            // Closing via the title-bar button, Alt+F4 or the OS must not silently discard unsaved work.
+            e.Cancel = true;
+            _ = ConfirmCloseAndCloseAsync(vm);
+        }
+
+        private async Task ConfirmCloseAndCloseAsync(MainViewModel vm)
+        {
+            if (_confirmCloseInProgress) return;
+            _confirmCloseInProgress = true;
+            try
+            {
+                if (await vm.ConfirmCloseAsync())
+                {
+                    _closeApproved = true;
+                    Close();
+                }
+            }
+            finally
+            {
+                _confirmCloseInProgress = false;
             }
         }
 
@@ -289,42 +371,56 @@ namespace VirtualPathCore.Views
         private void ApplyResponsiveLayout()
         {
             double width = Bounds.Width > 0 ? Bounds.Width : 1280;
-            bool compact = width < 1080;
-            if (compact != _compactLayout)
-            {
-                _compactLayout = compact;
-                if (compact)
-                {
-                    _scenePaneOpen = false;
-                    _inspectorPaneOpen = false;
-                }
-                else
-                {
-                    _scenePaneOpen = true;
-                    _inspectorPaneOpen = true;
-                }
-            }
+            // Compact is transient: it never overwrites the user's pane preferences.
+            _layout.SetCompact(WorkspaceLayoutState.IsCompactWidth(width));
             ApplyPaneLayout();
         }
 
         private void ApplyPaneLayout()
         {
             double width = Bounds.Width > 0 ? Bounds.Width : 1280;
-            bool compact = width < 1080;
-            _compactLayout = compact;
-            if (compact && _scenePaneOpen && _inspectorPaneOpen)
-                _inspectorPaneOpen = false;
+            bool compact = WorkspaceLayoutState.IsCompactWidth(width);
+            _layout.SetCompact(compact);
+            bool sceneVisible = _layout.IsScenePaneVisible;
+            bool inspectorVisible = _layout.IsInspectorPaneVisible;
 
-            if (RootGrid != null)
+            if (RootGrid != null && RootGrid.ColumnDefinitions.Count >= 4)
             {
-                RootGrid.ColumnDefinitions[0].Width = new GridLength(_scenePaneOpen ? (compact ? 232 : 264) : 0);
-                RootGrid.ColumnDefinitions[2].Width = new GridLength(_inspectorPaneOpen ? (compact ? 300 : 328) : 0);
+                RootGrid.ColumnDefinitions[0].Width = new GridLength(sceneVisible ? _layout.SidebarWidth : 0);
+                RootGrid.ColumnDefinitions[1].Width = new GridLength(_layout.SidebarRailColumnWidth);
+                RootGrid.ColumnDefinitions[3].Width = new GridLength(inspectorVisible ? _layout.InspectorWidth : 0);
             }
-            if (SidebarBorder != null) SidebarBorder.IsVisible = _scenePaneOpen;
-            if (PropertiesBorder != null) PropertiesBorder.IsVisible = _inspectorPaneOpen;
-            if (ScenePaneToggle != null) ScenePaneToggle.IsChecked = _scenePaneOpen;
-            if (InspectorPaneToggle != null) InspectorPaneToggle.IsChecked = _inspectorPaneOpen;
+            if (SidebarBorder != null) SidebarBorder.IsVisible = sceneVisible;
+            if (SidebarRail != null) SidebarRail.IsVisible = !sceneVisible;
+            if (PropertiesBorder != null) PropertiesBorder.IsVisible = inspectorVisible;
+            if (ScenePaneToggle != null) ScenePaneToggle.IsChecked = sceneVisible;
+            if (InspectorPaneToggle != null) InspectorPaneToggle.IsChecked = inspectorVisible;
             if (TitleBarTagline != null) TitleBarTagline.IsVisible = !compact;
+            UpdatePaneChrome();
+        }
+
+        private void UpdatePaneChrome()
+        {
+            var L = LocalizationService.Instance;
+            if (ScenePaneToggle != null)
+            {
+                ToolTip.SetTip(ScenePaneToggle, L["TipScenePane"]);
+                AutomationProperties.SetName(ScenePaneToggle, L["ToolScene"]);
+            }
+            if (InspectorPaneToggle != null)
+            {
+                ToolTip.SetTip(InspectorPaneToggle, L["TipInspectorPane"]);
+                AutomationProperties.SetName(InspectorPaneToggle, L["ToolInspector"]);
+            }
+            SetAccessibleLabel(SidebarCollapseButton, L["TipSidebarCollapse"]);
+            SetAccessibleLabel(SidebarExpandButton, L["TipSidebarExpand"]);
+        }
+
+        private static void SetAccessibleLabel(Control? control, string text)
+        {
+            if (control == null) return;
+            ToolTip.SetTip(control, text);
+            AutomationProperties.SetName(control, text);
         }
 
         public void SetRendererReadyCallback(Action callback)
@@ -601,20 +697,45 @@ namespace VirtualPathCore.Views
             e.Handled = true;
         }
 
-        private async System.Threading.Tasks.Task HandleDroppedFilesAsync(DragEventArgs e)
+        private async Task HandleDroppedFilesAsync(DragEventArgs e)
         {
             if (DataContext is not MainViewModel vm) return;
             var files = e.DataTransfer.TryGetFiles();
-            var path = files?.FirstOrDefault()?.TryGetLocalPath();
-            if (!string.IsNullOrEmpty(path))
-                await vm.HandleDroppedFileAsync(path);
+            if (files == null) return;
+            var paths = files.Select(f => f.TryGetLocalPath())
+                .Where(p => !string.IsNullOrWhiteSpace(p))
+                .Select(p => p!)
+                .ToList();
+            if (paths.Count > 0)
+                await vm.HandleDroppedFilesAsync(paths);
+        }
+
+        private void OnObjectNameGotFocus(object? sender, FocusChangedEventArgs e)
+        {
+            if (sender is TextBox tb && tb.DataContext is SceneObjectViewModel vm)
+            {
+                _objectNameEditBox = tb;
+                _objectNameEditOriginal = vm.Name;
+            }
         }
 
         private void OnObjectNameKeyDown(object? sender, KeyEventArgs e)
         {
-            if (e.Key == Key.Enter && sender is TextBox tb && tb.DataContext is SceneObjectViewModel vm)
+            if (sender is not TextBox tb || tb.DataContext is not SceneObjectViewModel vm) return;
+            if (e.Key == Key.Enter)
             {
-                vm.Name = tb.Text ?? string.Empty;
+                CommitObjectName(tb, vm);
+                e.Handled = true;
+            }
+            else if (e.Key == Key.Escape)
+            {
+                // Esc reverts the inline rename to the name the object had when editing started.
+                string original = ReferenceEquals(_objectNameEditBox, tb) && _objectNameEditOriginal != null
+                    ? _objectNameEditOriginal
+                    : vm.Name;
+                vm.Name = original;
+                tb.Text = original;
+                _objectNameEditOriginal = null;
                 e.Handled = true;
             }
         }
@@ -623,8 +744,25 @@ namespace VirtualPathCore.Views
         {
             if (sender is TextBox tb && tb.DataContext is SceneObjectViewModel vm)
             {
-                vm.Name = tb.Text ?? string.Empty;
+                CommitObjectName(tb, vm);
+                if (ReferenceEquals(_objectNameEditBox, tb))
+                {
+                    _objectNameEditBox = null;
+                    _objectNameEditOriginal = null;
+                }
             }
+        }
+
+        private void CommitObjectName(TextBox tb, SceneObjectViewModel vm)
+        {
+            string name = tb.Text ?? string.Empty;
+            if (!string.Equals(vm.Name, name, StringComparison.Ordinal))
+            {
+                vm.Name = name;
+                if (DataContext is MainViewModel main)
+                    main.IsModified = true;
+            }
+            _objectNameEditOriginal = null;
         }
 
         private void OnClearSearch(object? sender, RoutedEventArgs e)
@@ -677,7 +815,12 @@ namespace VirtualPathCore.Views
         private void OnKeyDown(object? sender, KeyEventArgs e)
         {
             if (DataContext is not MainViewModel vm) return;
-            if (e.Source is TextBox && e.KeyModifiers == KeyModifiers.None)
+            // Route by the actually focused element (covers inner text boxes of composite controls) and fall
+            // back to the event source. Typing and text-editing shortcuts inside editable controls are never
+            // hijacked; only safe save shortcuts pass through while a text box has focus.
+            var focused = TopLevel.GetTopLevel(this)?.FocusManager?.GetFocusedElement();
+            bool textEditing = KeyboardShortcutPolicy.IsTextEditingTarget(focused) || KeyboardShortcutPolicy.IsTextEditingTarget(e.Source);
+            if (!KeyboardShortcutPolicy.ShouldWindowHandle(e.Key, e.KeyModifiers, textEditing, vm.IsPlaybackMode))
                 return;
 
             if (vm.IsPlaybackMode)
@@ -739,10 +882,7 @@ namespace VirtualPathCore.Views
                 {
                     case Key.F: vm.FrameSelectedCommand.Execute(null); e.Handled = true; break;
                     case Key.Delete:
-                        if (IsWithinPlantTree(e.Source))
-                            vm.Plant.DeleteSelectedNodeCommand.Execute(null);
-                        else
-                            vm.DeleteSelectedCommand.Execute(null);
+                        HandleDeleteKey(vm, focused, e.Source);
                         e.Handled = true;
                         break;
                     case Key.D1: vm.SetGizmoTranslateCommand.Execute(null); e.Handled = true; break;
@@ -789,6 +929,29 @@ namespace VirtualPathCore.Views
             }
         }
 
+        /// <summary>
+        /// Delete key routing: a selected plant node wins while focus is inside the plant tree or the Plant tab
+        /// is active; otherwise the scene selection is deleted. Uses the same rule as Edit → Delete.
+        /// </summary>
+        private void HandleDeleteKey(MainViewModel vm, IInputElement? focused, object? source)
+        {
+            bool plantTreeFocused = IsWithinPlantTree(focused) || IsWithinPlantTree(source);
+            var target = KeyboardShortcutPolicy.ResolveDeleteTarget(
+                vm.IsPlaybackMode,
+                plantTreeFocused || vm.IsPlantSidebarTab,
+                vm.Plant.CanDeleteSelected,
+                vm.SelectedObject != null || vm.SelectedObjects.Count > 0);
+            switch (target)
+            {
+                case DeleteTarget.PlantNode:
+                    vm.Plant.DeleteSelectedNodeCommand.Execute(null);
+                    break;
+                case DeleteTarget.SceneSelection:
+                    vm.DeleteSelectedCommand.Execute(null);
+                    break;
+            }
+        }
+
         private void OpenVirtualCamera(object? sender, RoutedEventArgs e)
         {
             var window = new VirtualCameraWindow { DataContext = DataContext };
@@ -829,7 +992,7 @@ namespace VirtualPathCore.Views
 
         private void OpenPlantPanel(object? sender, RoutedEventArgs e)
         {
-            _scenePaneOpen = true;
+            _layout.SetScenePaneOpen(true);
             ApplyPaneLayout();
             if (DataContext is MainViewModel vm)
                 vm.ShowPlantTab();
@@ -840,7 +1003,7 @@ namespace VirtualPathCore.Views
 
         private bool IsWithinPlantTree(object? source)
         {
-            if (source is not Control control) return false;
+            if (source is not Control control || PlantTree == null) return false;
             if (ReferenceEquals(control, PlantTree)) return true;
             return PlantTree.GetVisualDescendants().Contains(control);
         }
@@ -980,10 +1143,17 @@ namespace VirtualPathCore.Views
 
         private void OnStationNameKeyDown(object? sender, KeyEventArgs e)
         {
-            if (e.Key != Key.Enter || sender is not TextBox box) return;
-            if (box.DataContext is StationInspectorViewModel inspector)
+            if (sender is not TextBox box) return;
+            if (box.DataContext is not StationInspectorViewModel inspector) return;
+            if (e.Key == Key.Enter)
             {
                 inspector.Name = box.Text ?? "";
+                box.Text = inspector.Name;
+                e.Handled = true;
+            }
+            else if (e.Key == Key.Escape)
+            {
+                // Esc reverts the uncommitted text (the binding commits on LostFocus).
                 box.Text = inspector.Name;
                 e.Handled = true;
             }
@@ -992,8 +1162,25 @@ namespace VirtualPathCore.Views
         /// <summary>Enter commits the optional process / buffer text fields (LostFocus commits them otherwise).</summary>
         private void OnStationFieldKeyDown(object? sender, KeyEventArgs e)
         {
-            if (e.Key != Key.Enter || sender is not TextBox box) return;
+            if (sender is not TextBox box) return;
             if (box.DataContext is not StationInspectorViewModel inspector) return;
+            if (e.Key == Key.Escape)
+            {
+                // Esc reverts the uncommitted text to the inspector's current value.
+                box.Text = box.Name switch
+                {
+                    "StationCycleSamplesBox" => inspector.CycleSamples,
+                    "StationSetupBox" => inspector.SetupText,
+                    "StationMtbfBox" => inspector.MtbfText,
+                    "StationMttrBox" => inspector.MttrText,
+                    "StationBufferInBox" => inspector.BufferInText,
+                    "StationBufferOutBox" => inspector.BufferOutText,
+                    _ => box.Text
+                };
+                e.Handled = true;
+                return;
+            }
+            if (e.Key != Key.Enter) return;
             string text = box.Text ?? "";
             switch (box.Name)
             {
@@ -1027,34 +1214,47 @@ namespace VirtualPathCore.Views
             e.Handled = true;
         }
 
+        // ======================= Workspace layout: panes, toolbar, sidebar sections =======================
+
         private void ToggleSidebar(object? sender, RoutedEventArgs e)
         {
-            _scenePaneOpen = !_scenePaneOpen;
-            if (_scenePaneOpen && _compactLayout) _inspectorPaneOpen = false;
+            _layout.ToggleScenePane();
             ApplyPaneLayout();
         }
 
         private void ToggleDock(object? sender, RoutedEventArgs e)
         {
-            _inspectorPaneOpen = !_inspectorPaneOpen;
-            if (_inspectorPaneOpen && _compactLayout) _scenePaneOpen = false;
+            _layout.ToggleInspectorPane();
+            ApplyPaneLayout();
+        }
+
+        private void CollapseSidebar(object? sender, RoutedEventArgs e)
+        {
+            _layout.SetScenePaneOpen(false);
+            ApplyPaneLayout();
+        }
+
+        private void ExpandSidebarFromRail(object? sender, RoutedEventArgs e)
+        {
+            _layout.SetScenePaneOpen(true);
             ApplyPaneLayout();
         }
 
         private void ToggleToolbar(object? sender, RoutedEventArgs e)
         {
-            _toolbarVisible = !_toolbarVisible;
+            _layout.ToggleToolbar();
             ApplyToolbarVisibility();
         }
 
         private void ApplyToolbarVisibility()
         {
+            bool visible = _layout.ToolbarVisible;
             if (ToolbarContent != null)
-                ToolbarContent.IsVisible = _toolbarVisible;
+                ToolbarContent.IsVisible = visible;
             if (ToolbarChevronUp != null)
-                ToolbarChevronUp.IsVisible = _toolbarVisible;
+                ToolbarChevronUp.IsVisible = visible;
             if (ToolbarChevronDown != null)
-                ToolbarChevronDown.IsVisible = !_toolbarVisible;
+                ToolbarChevronDown.IsVisible = !visible;
             UpdateToolbarToggle();
         }
 
@@ -1062,41 +1262,85 @@ namespace VirtualPathCore.Views
         {
             if (ToolbarCollapseButton == null) return;
             var L = LocalizationService.Instance;
-            string key = _toolbarVisible ? "TipToolbarCollapse" : "TipToolbarExpand";
+            string key = _layout.ToolbarVisible ? "TipToolbarCollapse" : "TipToolbarExpand";
             ToolTip.SetTip(ToolbarCollapseButton, L[key]);
             AutomationProperties.SetName(ToolbarCollapseButton, L[key]);
         }
 
         private void ToggleSceneSection(object? sender, RoutedEventArgs e)
         {
-            _sceneSectionOpen = !_sceneSectionOpen;
+            _layout.ToggleSceneSection();
             ApplySidebarSections();
         }
 
         private void ToggleSceneToolsSection(object? sender, RoutedEventArgs e)
         {
-            _sceneToolsOpen = !_sceneToolsOpen;
+            _layout.ToggleSceneTools();
+            ApplySidebarSections();
+        }
+
+        private void TogglePlantSection(object? sender, RoutedEventArgs e)
+        {
+            _layout.TogglePlantTreeSection();
+            ApplySidebarSections();
+        }
+
+        private void TogglePlantLibrarySection(object? sender, RoutedEventArgs e)
+        {
+            _layout.TogglePlantLibrarySection();
             ApplySidebarSections();
         }
 
         private void ApplySidebarSections()
         {
+            bool sceneOpen = _layout.SceneSectionOpen;
             if (SceneTreeSection != null)
-                SceneTreeSection.IsVisible = _sceneSectionOpen;
+                SceneTreeSection.IsVisible = sceneOpen;
             if (SceneSectionToggle != null)
-                SceneSectionToggle.IsChecked = _sceneSectionOpen;
+                SceneSectionToggle.IsChecked = sceneOpen;
             if (SceneChevronDown != null)
-                SceneChevronDown.IsVisible = _sceneSectionOpen;
+                SceneChevronDown.IsVisible = sceneOpen;
             if (SceneChevronRight != null)
-                SceneChevronRight.IsVisible = !_sceneSectionOpen;
+                SceneChevronRight.IsVisible = !sceneOpen;
+
+            bool toolsOpen = _layout.SceneToolsOpen;
             if (SceneToolsSection != null)
-                SceneToolsSection.IsVisible = _sceneToolsOpen;
+                SceneToolsSection.IsVisible = toolsOpen;
             if (ToolsSectionToggle != null)
-                ToolsSectionToggle.IsChecked = _sceneToolsOpen;
+                ToolsSectionToggle.IsChecked = toolsOpen;
             if (ToolsChevronDown != null)
-                ToolsChevronDown.IsVisible = _sceneToolsOpen;
+                ToolsChevronDown.IsVisible = toolsOpen;
             if (ToolsChevronRight != null)
-                ToolsChevronRight.IsVisible = !_sceneToolsOpen;
+                ToolsChevronRight.IsVisible = !toolsOpen;
+
+            bool plantOpen = _layout.PlantTreeSectionOpen;
+            bool libraryOpen = _layout.PlantLibrarySectionOpen;
+            if (PlantTreeSection != null)
+                PlantTreeSection.IsVisible = plantOpen;
+            if (PlantLibrarySection != null)
+                PlantLibrarySection.IsVisible = libraryOpen;
+            if (PlantTabGrid != null && PlantTabGrid.RowDefinitions.Count >= 4)
+            {
+                // Both sections share the remaining height (3:2 so the hierarchy keeps the larger share); a
+                // collapsed section releases its row so the other one takes all the space, and a very short
+                // sidebar shrinks the library list instead of letting the hierarchy overlay it.
+                PlantTabGrid.RowDefinitions[1].Height = !plantOpen ? new GridLength(0)
+                    : libraryOpen ? new GridLength(3, GridUnitType.Star) : new GridLength(1, GridUnitType.Star);
+                PlantTabGrid.RowDefinitions[3].Height = !libraryOpen ? new GridLength(0)
+                    : plantOpen ? new GridLength(2, GridUnitType.Star) : new GridLength(1, GridUnitType.Star);
+            }
+            if (PlantSectionToggle != null)
+                PlantSectionToggle.IsChecked = plantOpen;
+            if (PlantChevronDown != null)
+                PlantChevronDown.IsVisible = plantOpen;
+            if (PlantChevronRight != null)
+                PlantChevronRight.IsVisible = !plantOpen;
+            if (PlantLibrarySectionToggle != null)
+                PlantLibrarySectionToggle.IsChecked = libraryOpen;
+            if (PlantLibraryChevronDown != null)
+                PlantLibraryChevronDown.IsVisible = libraryOpen;
+            if (PlantLibraryChevronRight != null)
+                PlantLibraryChevronRight.IsVisible = !libraryOpen;
         }
     }
 }

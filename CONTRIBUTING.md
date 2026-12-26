@@ -23,7 +23,7 @@ cd virtual-path-core
 
 dotnet restore VirtualPathCore.sln
 dotnet build VirtualPathCore.sln
-dotnet test  VirtualPathCore.sln            # 658 tests
+dotnet test  VirtualPathCore.sln            # 745 tests
 
 # Desktop editor
 dotnet run --project VirtualPathCore.Desktop

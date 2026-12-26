@@ -419,6 +419,8 @@ public partial class MainViewModel : ViewModelBase
     {
         CanUndo = UndoRedoManager.Instance.CanUndo;
         CanRedo = UndoRedoManager.Instance.CanRedo;
+        OnPropertyChanged(nameof(CanUndoEditing));
+        OnPropertyChanged(nameof(CanRedoEditing));
     }
 
     partial void OnSelectedObjectChanged(SceneObjectViewModel? value)
@@ -428,6 +430,7 @@ public partial class MainViewModel : ViewModelBase
         if (value != null)
             ClearPlantStationSelectionIfNeeded();
         NotifyPlantDerivedState();
+        NotifyEditingCommandState();
         UpdateLightProperties();
         _sceneService.SelectedObject = value;
         RefreshKeyframes();
@@ -730,13 +733,41 @@ public partial class MainViewModel : ViewModelBase
         await LoadProjectAsync(path);
     }
 
+    /// <summary>Handle one or more files dropped onto the window: project, model, Scenario JSON or CAD files.</summary>
+    public async Task HandleDroppedFilesAsync(IEnumerable<string> paths)
+    {
+        var files = paths.Where(p => !string.IsNullOrWhiteSpace(p)).ToList();
+        if (files.Count == 0) return;
+        // A project file replaces the whole workspace, so only the first dropped project is opened.
+        var project = files.FirstOrDefault(p => string.Equals(Path.GetExtension(p), ".vpproj", StringComparison.OrdinalIgnoreCase));
+        if (project != null)
+        {
+            await OpenProjectFromPathAsync(project);
+            return;
+        }
+        foreach (var path in files)
+            await HandleDroppedFileAsync(path);
+    }
+
     public async Task HandleDroppedFileAsync(string path)
     {
+        if (string.IsNullOrWhiteSpace(path)) return;
         string ext = Path.GetExtension(path).ToLowerInvariant();
         if (ext == ".vpproj")
+        {
             await OpenProjectFromPathAsync(path);
-        else if (ext is ".gltf" or ".glb" or ".stl" or ".obj")
+            return;
+        }
+        // Editing drops are ignored while simulation playback pauses editing.
+        if (IsPlaybackMode) return;
+        if (ext is ".gltf" or ".glb" or ".stl" or ".obj")
             await ImportModelPathAsync(path);
+        else if (ext == ".json")
+            await GenerateScenarioSceneFromPathAsync(path);
+        else if (ext is ".dxf" or ".dwg" or ".step" or ".stp" or ".ifc")
+            await ShowCadImportAsync(path);
+        else
+            await ShowMessageAsync(L["DlgDropFile"], string.Format(L["VmDropUnsupported"], Path.GetFileName(path)), AppDialogKind.Warning);
     }
 
     private bool ApplyFilterToItem(SceneObjectViewModel vm, bool ancestorMatches)
@@ -808,6 +839,7 @@ public partial class MainViewModel : ViewModelBase
         OnPropertyChanged(nameof(CanAlign));
         OnPropertyChanged(nameof(CanDistribute));
         OnPropertyChanged(nameof(ShowEmptyState));
+        NotifyEditingCommandState();
     }
 
     private SceneObjectViewModel AddWithUndo(SceneObjectViewModel vm)
@@ -862,6 +894,58 @@ public partial class MainViewModel : ViewModelBase
         obj.Transform.Position = light.Position;
         obj.SetCustomProperty("Light", light);
         AddWithUndo(new SceneObjectViewModel(obj));
+    }
+
+    // ---------- Edit menu enablement & routing ----------
+
+    /// <summary>Undo is available in the Edit menu only while editing is enabled and the undo stack has entries.</summary>
+    public bool CanUndoEditing => CanUndo && IsEditingEnabled;
+
+    /// <summary>Redo is available in the Edit menu only while editing is enabled and the redo stack has entries.</summary>
+    public bool CanRedoEditing => CanRedo && IsEditingEnabled;
+
+    /// <summary>Duplicate is available while editing is enabled and something is selected.</summary>
+    public bool CanDuplicateSelection => IsEditingEnabled && (SelectedObject != null || _selectedObjects.Count > 0);
+
+    /// <summary>
+    /// Delete (Edit menu) is available while editing is enabled and either a plant node is selected on the
+    /// Plant tab or a scene object is selected.
+    /// </summary>
+    public bool CanDeleteSelection => ResolveDeleteTarget() != DeleteTarget.None;
+
+    private DeleteTarget ResolveDeleteTarget()
+    {
+        bool plantContext = IsPlantSidebarTab && Plant?.SelectedNode != null;
+        return KeyboardShortcutPolicy.ResolveDeleteTarget(
+            IsPlaybackMode,
+            plantContext,
+            Plant?.CanDeleteSelected == true,
+            SelectedObject != null || _selectedObjects.Count > 0);
+    }
+
+    private void NotifyEditingCommandState()
+    {
+        OnPropertyChanged(nameof(CanUndoEditing));
+        OnPropertyChanged(nameof(CanRedoEditing));
+        OnPropertyChanged(nameof(CanDuplicateSelection));
+        OnPropertyChanged(nameof(CanDeleteSelection));
+        DeleteSelectionCommand.NotifyCanExecuteChanged();
+    }
+
+    /// <summary>
+    /// Edit → Delete: removes the selected plant node while the Plant tab is active, otherwise the selected
+    /// scene objects. The Delete key uses the same routing rule (see <see cref="KeyboardShortcutPolicy"/>).
+    /// </summary>
+    [RelayCommand(CanExecute = nameof(CanDeleteSelection))]
+    private void DeleteSelection()
+    {
+        if (IsPlaybackMode) return;
+        if (ResolveDeleteTarget() == DeleteTarget.PlantNode)
+        {
+            Plant.DeleteSelectedNodeCommand.Execute(null);
+            return;
+        }
+        DeleteSelected();
     }
 
     [RelayCommand]
@@ -1908,6 +1992,7 @@ public partial class MainViewModel : ViewModelBase
 
     public async Task ImportModelPathAsync(string path)
     {
+        if (IsPlaybackMode) return;
         try
         {
             var importer = new ModelImporterService();
@@ -2236,11 +2321,18 @@ public partial class MainViewModel : ViewModelBase
         if (!await ConfirmDiscardChangesAsync())
             return;
 
+        IsCloseConfirmed = true;
         if (Application.Current?.ApplicationLifetime is IClassicDesktopStyleApplicationLifetime desktop)
         {
             desktop.Shutdown();
         }
     }
+
+    /// <summary>True once the user confirmed closing the app (Exit command), so the window does not prompt twice.</summary>
+    public bool IsCloseConfirmed { get; private set; }
+
+    /// <summary>Ask how to handle unsaved changes before the main window closes. Returns true when closing may proceed.</summary>
+    public Task<bool> ConfirmCloseAsync() => ConfirmDiscardChangesAsync();
 
     private async Task<bool> ConfirmDiscardChangesAsync()
     {

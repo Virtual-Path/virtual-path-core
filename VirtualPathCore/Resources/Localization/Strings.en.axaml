@@ -717,6 +717,17 @@
     <x:String x:Key="SidebarToolsHeader">QUICK TOOLS</x:String>
     <x:String x:Key="TipSceneSection">Collapse / expand scene hierarchy</x:String>
     <x:String x:Key="TipToolsSection">Collapse / expand quick tools</x:String>
+    <x:String x:Key="TipPlantSection">Collapse / expand plant hierarchy</x:String>
+    <x:String x:Key="TipPlantLibrarySection">Collapse / expand equipment library</x:String>
+    <x:String x:Key="TipSidebarCollapse">Collapse sidebar</x:String>
+    <x:String x:Key="TipSidebarExpand">Expand sidebar</x:String>
+    <x:String x:Key="TipMenuCollapse">Collapse menu bar</x:String>
+    <x:String x:Key="TipMenuExpand">Expand menu bar</x:String>
+    <x:String x:Key="TipMenuOpen">Open menu</x:String>
+    <x:String x:Key="MenuCollapseMenuBar">Collapse Menu Bar</x:String>
+    <x:String x:Key="MenuExpandMenuBar">Expand Menu Bar</x:String>
+    <x:String x:Key="DlgDropFile">Drop File</x:String>
+    <x:String x:Key="VmDropUnsupported">Unsupported file type: {0}. Drop a project (.vpproj), model (.glb/.gltf/.stl/.obj), Scenario JSON (.json) or CAD file (.dxf/.dwg/.step/.stp/.ifc).</x:String>
 
     <!-- Plant layout & equipment library (M1a UI) -->
     <x:String x:Key="TabScene">Scene</x:String>
