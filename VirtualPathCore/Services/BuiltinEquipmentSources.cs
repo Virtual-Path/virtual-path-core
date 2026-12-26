@@ -14,6 +14,9 @@ public enum BuiltinEquipmentSourceKind
     /// <summary>A procedural scene of <see cref="IndustrialSceneGenerator"/> (<c>builtin:scene/&lt;sceneId&gt;</c>).</summary>
     IndustrialScene,
 
+    /// <summary>A dedicated single-equipment procedural mesh (<c>builtin:equip/&lt;kind&gt;</c>) built by <see cref="EquipmentMeshFactory"/>.</summary>
+    Equipment,
+
     /// <summary>A documented placeholder for a model that has no procedural generator yet (<c>builtin:placeholder/&lt;name&gt;</c>).</summary>
     Placeholder
 }
@@ -31,16 +34,30 @@ public sealed record BuiltinEquipmentSource(
 
 /// <summary>
 /// Registry of the <c>builtin:</c> sources that actually exist in Virtual Path Core. Real entries are derived
-/// from <see cref="PartsLibrary.All"/> and the <see cref="IndustrialSceneType"/> values, so a manifest can never
-/// point at an invented builtin id. Missing single-equipment models are represented by documented
-/// <c>builtin:placeholder/&lt;name&gt;</c> entries until dedicated procedural generators land.
+/// from <see cref="PartsLibrary.All"/>, the <see cref="IndustrialSceneType"/> values and the dedicated
+/// single-equipment generators of <see cref="EquipmentMeshFactory"/> (<c>builtin:equip/&lt;kind&gt;</c>), so a
+/// manifest can never point at an invented builtin id. <c>builtin:placeholder/&lt;name&gt;</c> entries stay
+/// registered as the explicit fallback for manifests that still reference an older placeholder source.
 /// </summary>
 public static class BuiltinEquipmentSources
 {
     public const string Prefix = "builtin:";
     public const string PartPrefix = Prefix + "part/";
     public const string ScenePrefix = Prefix + "scene/";
+    public const string EquipPrefix = Prefix + "equip/";
     public const string PlaceholderPrefix = Prefix + "placeholder/";
+
+    /// <summary>Dedicated single-equipment procedural generators: kind id (the <c>builtin:equip/&lt;kind&gt;</c> suffix) + description.</summary>
+    private static readonly (string Kind, string Description)[] EquipmentGenerators =
+    {
+        ("sorter-delta", "Procedural delta sorter mesh: central base cabinet, four angled chute arms, collection bins and an indicator post."),
+        ("packer-carton", "Procedural carton case packer mesh: conveyor bed, gantry frame with sealing head, carton magazine and control box."),
+        ("wrapper-stretch", "Procedural stretch wrapper mesh: round turntable and base, film mast with carriage, wrapped pallet load and safety ring/posts."),
+        ("cnc-lathe", "Procedural CNC lathe mesh: enclosed base with sliding-door window, spindle/chuck cylinder, control panel on an arm and chip tray."),
+        ("cnc-vmc850", "Procedural vertical machining centre mesh: enclosure with front door/window, spindle head column, worktable, control panel with screen and coolant tank."),
+        ("washer-ultrasonic", "Procedural ultrasonic washer mesh: tank, hinged lid, control box and basket handle."),
+        ("marker-laser", "Procedural laser marker mesh: cabinet base, column, laser head with lens, work table and safety window.")
+    };
 
     public static IReadOnlyList<BuiltinEquipmentSource> All { get; } = BuildAll();
 
@@ -73,6 +90,13 @@ public static class BuiltinEquipmentSources
     public static string GetPartSource(string partId) => PartPrefix + partId;
 
     public static string GetSceneSource(IndustrialSceneType type) => ScenePrefix + GetSceneId(type);
+
+    /// <summary>Source id of a dedicated procedural equipment generator (<c>builtin:equip/&lt;kind&gt;</c>).</summary>
+    public static string GetEquipSource(string kind) => EquipPrefix + kind;
+
+    /// <summary>True for the kinds registered in <see cref="EquipmentGenerators"/>.</summary>
+    public static bool IsKnownEquipmentKind(string? kind)
+        => !string.IsNullOrEmpty(kind) && EquipmentGenerators.Any(e => string.Equals(e.Kind, kind, StringComparison.Ordinal));
 
     /// <summary>Kebab-case scene id for an <see cref="IndustrialSceneType"/> (e.g. <c>InspectionLine</c> → <c>inspection-line</c>).</summary>
     public static string GetSceneId(IndustrialSceneType type) => ToKebabCase(type.ToString());
@@ -111,21 +135,32 @@ public static class BuiltinEquipmentSources
                 $"IndustrialSceneGenerator scene '{sceneId}' (IndustrialSceneType.{type})."));
         }
 
-        // Documented placeholders for equipment without a dedicated procedural generator yet.
+        // Dedicated single-equipment procedural meshes.
+        foreach (var (kind, description) in EquipmentGenerators)
+        {
+            list.Add(new BuiltinEquipmentSource(
+                GetEquipSource(kind),
+                BuiltinEquipmentSourceKind.Equipment,
+                kind,
+                description));
+        }
+
+        // Legacy placeholder sources: kept registered so old manifests still validate and render the placeholder shell;
+        // the starter manifest points these models at builtin:equip/<kind> instead.
         AddPlaceholder(list, "sorter-delta",
-            "No delta-robot sorter generator exists in Core yet; footprint/clearance are reserved from the Scenario v1 examples.");
+            "Legacy placeholder source for delta sorters (old manifests only; renders the placeholder shell — use builtin:equip/sorter-delta).");
         AddPlaceholder(list, "packer-carton",
-            "No case-packer generator exists in Core yet; the closest procedural parts are 'carton' and the palletizing scene.");
+            "Legacy placeholder source for carton case packers (old manifests only; use builtin:equip/packer-carton).");
         AddPlaceholder(list, "wrapper-stretch",
-            "No stretch-wrapper generator exists in Core yet; footprint/clearance are reserved from the Scenario v1 examples.");
+            "Legacy placeholder source for stretch wrappers (old manifests only; use builtin:equip/wrapper-stretch).");
         AddPlaceholder(list, "cnc-lathe",
-            "No CNC lathe generator exists in Core yet; footprint/clearance are reserved from the Scenario v1 examples.");
+            "Legacy placeholder source for CNC lathes (old manifests only; use builtin:equip/cnc-lathe).");
         AddPlaceholder(list, "cnc-vmc850",
-            "No vertical machining centre generator exists in Core yet; footprint/clearance are reserved from the Scenario v1 examples.");
+            "Legacy placeholder source for vertical machining centres (old manifests only; use builtin:equip/cnc-vmc850).");
         AddPlaceholder(list, "washer-ultrasonic",
-            "No ultrasonic washer generator exists in Core yet; footprint/clearance are reserved from the Scenario v1 examples.");
+            "Legacy placeholder source for ultrasonic washers (old manifests only; use builtin:equip/washer-ultrasonic).");
         AddPlaceholder(list, "marker-laser",
-            "No laser marking station generator exists in Core yet; footprint/clearance are reserved from the Scenario v1 examples.");
+            "Legacy placeholder source for laser marking stations (old manifests only; use builtin:equip/marker-laser).");
 
         return list;
     }

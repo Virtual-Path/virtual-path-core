@@ -781,6 +781,46 @@
     <x:String x:Key="PlantErrNumberInvalid">Value must be a finite number.</x:String>
     <x:String x:Key="PlantErrFootprintPositive">Footprint width and depth must be greater than 0 mm.</x:String>
     <x:String x:Key="PlantErrClearanceNonNegative">Clearance must be 0 mm or more.</x:String>
+    <x:String x:Key="PlantFieldProcess">PROCESS</x:String>
+    <x:String x:Key="PlantFieldCycleDist">Cycle time distribution</x:String>
+    <x:String x:Key="PlantFieldCycleValue">Cycle time</x:String>
+    <x:String x:Key="PlantFieldCycleMin">Minimum</x:String>
+    <x:String x:Key="PlantFieldCycleMax">Maximum</x:String>
+    <x:String x:Key="PlantFieldCycleMode">Mode</x:String>
+    <x:String x:Key="PlantFieldCycleMean">Mean</x:String>
+    <x:String x:Key="PlantFieldCycleStdDev">Std. deviation</x:String>
+    <x:String x:Key="PlantFieldCycleMu">Mu (log mean)</x:String>
+    <x:String x:Key="PlantFieldCycleSigma">Sigma (log std. dev.)</x:String>
+    <x:String x:Key="PlantFieldCycleSamples">Samples</x:String>
+    <x:String x:Key="PlantFieldSetup">Setup (s, optional)</x:String>
+    <x:String x:Key="PlantFieldMtbf">MTBF (s, optional)</x:String>
+    <x:String x:Key="PlantFieldMttr">MTTR (s, optional)</x:String>
+    <x:String x:Key="PlantFieldScrapRate">Scrap rate (0–1)</x:String>
+    <x:String x:Key="PlantFieldBuffer">BUFFERS</x:String>
+    <x:String x:Key="PlantFieldBufferUnit">slots</x:String>
+    <x:String x:Key="PlantFieldBufferIn">Inbound capacity</x:String>
+    <x:String x:Key="PlantFieldBufferOut">Outbound capacity</x:String>
+    <x:String x:Key="PlantOptionalWatermark">not set</x:String>
+    <x:String x:Key="PlantCycleSamplesWatermark">e.g. 4.5, 5, 6.2</x:String>
+    <x:String x:Key="PlantProcessHint">Optional fields can be left empty to omit them from the scenario. Scrap rate is a fraction from 0 to 1.</x:String>
+    <x:String x:Key="PlantBufferHint">Whole slot counts (0 or more); leave empty for no buffer.</x:String>
+    <x:String x:Key="TipPlantCycleDist">Cycle-time distribution written to the Scenario v1 process block</x:String>
+    <x:String x:Key="TipPlantCycleSamples">Comma-separated sample values in seconds (&gt;= 0), e.g. 4.5, 5, 6.2</x:String>
+    <x:String x:Key="TipPlantBufferIn">Maximum inbound buffer slot count (whole number &gt;= 0)</x:String>
+    <x:String x:Key="TipPlantBufferOut">Maximum outbound buffer slot count (whole number &gt;= 0)</x:String>
+    <x:String x:Key="PlantErrCycleDistInvalid">Choose a valid cycle-time distribution.</x:String>
+    <x:String x:Key="PlantErrCycleFieldNotApplicable">This cycle-time parameter is not used by the selected distribution.</x:String>
+    <x:String x:Key="PlantErrCycleNonNegative">Value must be 0 or more.</x:String>
+    <x:String x:Key="PlantErrCyclePositive">Value must be greater than 0.</x:String>
+    <x:String x:Key="PlantErrCycleRange">Minimum must not exceed maximum.</x:String>
+    <x:String x:Key="PlantErrCycleTriangular">Minimum must be ≤ mode ≤ maximum.</x:String>
+    <x:String x:Key="PlantErrCycleSamples">Enter one or more sample values ≥ 0, separated by commas.</x:String>
+    <x:String x:Key="PlantErrCycleInvalid">Enter valid cycle-time parameters for the selected distribution.</x:String>
+    <x:String x:Key="PlantErrSetupNonNegative">Setup time must be 0 s or more, or empty to omit it.</x:String>
+    <x:String x:Key="PlantErrMtbfPositive">MTBF must be greater than 0 s, or empty to omit it.</x:String>
+    <x:String x:Key="PlantErrMttrNonNegative">MTTR must be 0 s or more, or empty to omit it.</x:String>
+    <x:String x:Key="PlantErrScrapRateRange">Scrap rate must be between 0 and 1.</x:String>
+    <x:String x:Key="PlantErrBufferCapacity">Buffer capacity must be a whole number ≥ 0, or empty to omit it.</x:String>
     <x:String x:Key="PlantVisualRootName">{0} · Layout</x:String>
     <x:String x:Key="PlantSceneClearanceName">Clearance {0}</x:String>
     <x:String x:Key="DlgImportScenario">Import Scenario JSON</x:String>

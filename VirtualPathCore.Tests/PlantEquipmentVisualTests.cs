@@ -63,9 +63,14 @@ public class PlantEquipmentVisualTests
         roller.Transform = StationTransform.At(5000f, 0f, 0f);
         var cnc = plant.AddStation(line.Id, "eq.cnc.lathe@2.1.0", "Lathe", "st_cnc");
         cnc.Transform = StationTransform.At(10000f, 0f, 0f);
+        var legacy = plant.AddStation(line.Id, "eq.legacy.lathe@1.0.0", "Legacy", "st_legacy");
+        legacy.Transform = StationTransform.At(15000f, 0f, 0f);
         var mystery = plant.AddStation(line.Id, "eq.custom.mystery@1.0.0", "Mystery", "st_x");
-        mystery.Transform = StationTransform.At(15000f, 0f, 0f);
+        mystery.Transform = StationTransform.At(20000f, 0f, 0f);
         var library = EquipmentLibrary.LoadDefault();
+        // Legacy manifest entry: builtin:placeholder/... stays an explicit fallback for old manifests.
+        library.Models.Add(EquipmentModelDefinition.Create("eq.legacy.lathe", "1.0.0", "Legacy Lathe", "machining",
+            "builtin:placeholder/cnc-lathe", 2600, 2000, 1800));
         var resolver = new PlantModelMeshResolver();
         var options = new PlantVisualOptions { Resolver = resolver, DetailOverride = EquipmentDetailLevel.Detailed };
 
@@ -110,16 +115,31 @@ public class PlantEquipmentVisualTests
         Assert.Equal(new[] { "Rollers", "RollerShafts" }, rollerParts.Select(p => p.Name).ToArray());
         Assert.Equal(2, rollerParts.Count);
 
-        // --- Placeholder: legacy box hidden, improved shell with 4 parts (plinth / amber cabinet / category band / cap).
+        // --- CNC lathe: dedicated procedural mesh (enclosure, window, spindle/chuck, control panel, chip tray), envelope box hidden.
         var cncBody = Body(root, "Lathe");
         Assert.False(cncBody.SceneObject.Active);
-        Assert.Equal(PlantSceneBuilder.PlaceholderColor, cncBody.SceneObject.Material!.Albedo); // legacy material untouched
+        Assert.Equal(PlantSceneBuilder.ResolvedColor, cncBody.SceneObject.Material!.Albedo); // legacy material untouched
         var cncParts = PlantEquipmentVisuals.FindParts(cncBody);
-        Assert.Equal(new[] { "Plinth", "Cabinet", "CategoryBand", "Cap" }, cncParts.Select(p => p.Name).ToArray());
-        Assert.Equal(PlantSceneBuilder.PlaceholderColor, cncParts[1].SceneObject.Material!.Albedo);
-        Assert.Equal(EquipmentPalette.PlaceholderTint("machining"), cncParts[2].SceneObject.Material!.Albedo);
-        Assert.Equal(SurfaceDetail.PaintedMetal, cncParts[1].SceneObject.Material!.Detail);
-        Assert.NotEqual(cncParts[0].SceneObject.Material!.Albedo, cncParts[2].SceneObject.Material!.Albedo);
+        Assert.Equal(11, cncParts.Count);
+        Assert.Equal(new[] { "Base", "Enclosure", "DoorFrame", "ChipTray", "Spindle", "ChuckJaws", "Window", "ControlArm", "ControlPanel", "Screen", "PanelButtons" },
+            cncParts.Select(p => p.Name).ToArray());
+        Assert.Contains(cncParts, p => p.SceneObject.Material!.Detail == SurfaceDetail.WindowGlass);
+        Assert.Contains(cncParts, p => p.SceneObject.Material!.Detail == SurfaceDetail.Screen && p.SceneObject.Material.EmissiveIntensity > 0f);
+        Assert.DoesNotContain(cncParts, p => p.Name is "Plinth" or "CategoryBand" or "Cap");
+        var cncDescriptor = resolver.Resolve(library.Find("eq.cnc.lathe@2.1.0")!);
+        for (int i = 0; i < cncDescriptor.Parts.Count; i++)
+            Assert.Same(cncDescriptor.Parts[i].Mesh, cncParts[i].SceneObject.MeshBlueprint);
+
+        // --- Legacy placeholder model: legacy box hidden, improved shell with 4 parts (plinth / amber cabinet / category band / cap).
+        var legacyBody = Body(root, "Legacy");
+        Assert.False(legacyBody.SceneObject.Active);
+        Assert.Equal(PlantSceneBuilder.PlaceholderColor, legacyBody.SceneObject.Material!.Albedo); // legacy material untouched
+        var legacyParts = PlantEquipmentVisuals.FindParts(legacyBody);
+        Assert.Equal(new[] { "Plinth", "Cabinet", "CategoryBand", "Cap" }, legacyParts.Select(p => p.Name).ToArray());
+        Assert.Equal(PlantSceneBuilder.PlaceholderColor, legacyParts[1].SceneObject.Material!.Albedo);
+        Assert.Equal(EquipmentPalette.PlaceholderTint("machining"), legacyParts[2].SceneObject.Material!.Albedo);
+        Assert.Equal(SurfaceDetail.PaintedMetal, legacyParts[1].SceneObject.Material!.Detail);
+        Assert.NotEqual(legacyParts[0].SceneObject.Material!.Albedo, legacyParts[2].SceneObject.Material!.Albedo);
         Assert.NotEqual(EquipmentPalette.PlaceholderTint("machining"), EquipmentPalette.PlaceholderTint("packaging"));
 
         // --- Unknown model: no nested container, plain red legacy box stays visible.
@@ -129,8 +149,8 @@ public class PlantEquipmentVisualTests
         Assert.Equal(PlantSceneBuilder.UnknownColor, mysteryBody.SceneObject.Material!.Albedo);
         Assert.Empty(PlantEquipmentVisuals.FindParts(mysteryBody));
 
-        // Descriptor cache: one build per distinct model.
-        Assert.Equal(4, resolver.BuildCount);
+        // Descriptor cache: one build per distinct model (belt, roller, lathe, legacy placeholder, unknown).
+        Assert.Equal(5, resolver.BuildCount);
     }
 
     [Fact]
@@ -285,7 +305,7 @@ public class PlantEquipmentVisualTests
     }
 
     [Fact]
-    public void Sync_InspectionLineScenario_ResolvedAndPlaceholderStations_AllHaveNestedVisuals()
+    public void Sync_InspectionLineScenario_AllStations_HaveResolvedNestedVisuals()
     {
         var library = EquipmentLibrary.LoadDefault();
         var scenario = LoadExample("scenario-inspection-line.json");
@@ -299,6 +319,7 @@ public class PlantEquipmentVisualTests
             var parts = PlantEquipmentVisuals.FindParts(body);
             Assert.NotEmpty(parts);
             Assert.False(body.SceneObject.Active);
+            Assert.Equal(PlantSceneBuilder.ResolvedColor, body.SceneObject.Material!.Albedo);
             Assert.All(parts, part => Assert.NotNull(part.SceneObject.MeshBlueprint));
         }
         var allParts = new[]
@@ -307,10 +328,16 @@ public class PlantEquipmentVisualTests
             }
             .SelectMany(id => PlantEquipmentVisuals.FindParts(ScenarioSceneGenerator.FindStationBody(scene, id)!))
             .ToList();
-        Assert.Contains(allParts, p => p.Name == "Conveyor_Belt");
-        Assert.Contains(allParts, p => p.Name == "Gantry_Frame");
-        Assert.Contains(allParts, p => p.Name == "Cabinet"); // placeholder shell
+        Assert.Contains(allParts, p => p.Name == "Conveyor_Belt");  // belt conveyor stand-in
+        Assert.Contains(allParts, p => p.Name == "Gantry_Frame");   // vision station stand-in
+        Assert.Contains(allParts, p => p.Name == "Chutes");         // delta sorter (builtin:equip/sorter-delta)
+        Assert.Contains(allParts, p => p.Name == "Bins");
+        Assert.Contains(allParts, p => p.Name == "SealingHead");    // carton packer (builtin:equip/packer-carton)
+        Assert.Contains(allParts, p => p.Name == "Cartons");
+        Assert.DoesNotContain(allParts, p => p.Name == "CategoryBand"); // no placeholder shells in the starter fixture
+        Assert.DoesNotContain(allParts, p => p.Name == "Plinth");
         Assert.Equal(4, resolver.BuildCount); // 4 distinct models in the fixture
+        Assert.All(allParts, p => Assert.NotEqual("PlantPlaceholder", p.SceneObject.Material!.Name));
     }
 
     // ---------- Playback recolouring with nested parts ----------

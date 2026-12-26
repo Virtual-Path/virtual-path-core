@@ -85,7 +85,7 @@ public class EquipmentLibraryTests
     }
 
     [Fact]
-    public void StarterManifest_MapsRequiredIdsToRealBuiltinsOrDocumentedPlaceholders()
+    public void StarterManifest_MapsRequiredIdsToRealBuiltins_WithPlaceholdersKeptAsFallback()
     {
         var library = EquipmentLibrary.LoadDefault();
 
@@ -107,6 +107,31 @@ public class EquipmentLibraryTests
         Assert.True(BuiltinEquipmentSources.TryGetSceneType("palletizing", out var sceneType) && sceneType == IndustrialSceneType.Palletizing);
         Assert.True(BuiltinEquipmentSources.TryGetSceneType("inspection-line", out sceneType) && sceneType == IndustrialSceneType.InspectionLine);
 
+        // The seven former placeholders now map to dedicated procedural equipment generators.
+        var equipModels = new Dictionary<string, string>
+        {
+            ["eq.sorter.delta@1.0.0"] = "builtin:equip/sorter-delta",
+            ["eq.packer.carton@1.0.0"] = "builtin:equip/packer-carton",
+            ["eq.wrapper.stretch@1.0.0"] = "builtin:equip/wrapper-stretch",
+            ["eq.cnc.lathe@2.1.0"] = "builtin:equip/cnc-lathe",
+            ["eq.cnc.vmc850@1.2.0"] = "builtin:equip/cnc-vmc850",
+            ["eq.washer.ultrasonic@1.0.0"] = "builtin:equip/washer-ultrasonic",
+            ["eq.marker.laser@1.0.0"] = "builtin:equip/marker-laser"
+        };
+        foreach (var (id, source) in equipModels)
+        {
+            var model = library.Find(id)!;
+            Assert.Equal(source, model.Source);
+            var info = BuiltinEquipmentSources.Find(model.Source)!;
+            Assert.Equal(BuiltinEquipmentSourceKind.Equipment, info.Kind);
+            Assert.True(info.IsReal);
+            Assert.False(info.IsPlaceholder);
+            Assert.Equal("builtin:equip/" + info.Target, model.Source);
+            Assert.True(BuiltinEquipmentSources.IsKnownEquipmentKind(info.Target));
+            Assert.Equal(source, BuiltinEquipmentSources.GetEquipSource(info.Target));
+            Assert.DoesNotContain("placeholder", model.Description ?? "", StringComparison.OrdinalIgnoreCase);
+        }
+
         int real = 0, placeholders = 0;
         foreach (string id in RequiredIds)
         {
@@ -124,13 +149,14 @@ public class EquipmentLibraryTests
                 Assert.False(EquipmentSources.IsPathBased(model.Source));
             }
         }
-        Assert.Equal(4, real);
-        Assert.Equal(7, placeholders);
+        Assert.Equal(11, real);
+        Assert.Equal(0, placeholders);
 
-        // Every registry entry really exists in code (parts library or scene generator enum).
+        // Every registry entry really exists in code (parts library, scene generator enum or equipment generator).
         var sceneTypes = Enum.GetValues<IndustrialSceneType>();
         Assert.Equal(PartsLibrary.All.Count, BuiltinEquipmentSources.All.Count(s => s.Kind == BuiltinEquipmentSourceKind.Part));
         Assert.Equal(sceneTypes.Length, BuiltinEquipmentSources.All.Count(s => s.Kind == BuiltinEquipmentSourceKind.IndustrialScene));
+        Assert.Equal(7, BuiltinEquipmentSources.All.Count(s => s.Kind == BuiltinEquipmentSourceKind.Equipment));
         foreach (var source in BuiltinEquipmentSources.All)
         {
             Assert.True(BuiltinEquipmentSources.IsKnown(source.Source));
@@ -145,6 +171,12 @@ public class EquipmentLibraryTests
                     Assert.True(BuiltinEquipmentSources.TryGetSceneType(BuiltinEquipmentSources.GetSceneId(parsed), out var roundTripped));
                     Assert.Equal(parsed, roundTripped);
                     break;
+                case BuiltinEquipmentSourceKind.Equipment:
+                    Assert.StartsWith(BuiltinEquipmentSources.EquipPrefix, source.Source);
+                    Assert.Equal(BuiltinEquipmentSources.GetEquipSource(source.Target), source.Source);
+                    Assert.True(BuiltinEquipmentSources.IsKnownEquipmentKind(source.Target));
+                    Assert.False(string.IsNullOrWhiteSpace(source.Description));
+                    break;
                 case BuiltinEquipmentSourceKind.Placeholder:
                     Assert.StartsWith(BuiltinEquipmentSources.PlaceholderPrefix, source.Source);
                     Assert.False(string.IsNullOrWhiteSpace(source.Description));
@@ -152,7 +184,21 @@ public class EquipmentLibraryTests
             }
         }
         Assert.False(BuiltinEquipmentSources.IsPlaceholder("builtin:part/roller"));
+        Assert.False(BuiltinEquipmentSources.IsPlaceholder("builtin:equip/cnc-lathe"));
         Assert.False(BuiltinEquipmentSources.IsKnown("builtin:part/does-not-exist"));
+        Assert.False(BuiltinEquipmentSources.IsKnownEquipmentKind("no-such-machine"));
+
+        // Legacy placeholder sources stay registered and documented as the explicit fallback for old manifests.
+        foreach (string legacy in new[]
+        {
+            "builtin:placeholder/sorter-delta", "builtin:placeholder/packer-carton", "builtin:placeholder/wrapper-stretch",
+            "builtin:placeholder/cnc-lathe", "builtin:placeholder/cnc-vmc850", "builtin:placeholder/washer-ultrasonic",
+            "builtin:placeholder/marker-laser"
+        })
+        {
+            Assert.True(BuiltinEquipmentSources.IsPlaceholder(legacy), legacy);
+            Assert.True(PlantSceneBuilder.IsPlaceholderSource(legacy), legacy);
+        }
     }
 
     [Fact]

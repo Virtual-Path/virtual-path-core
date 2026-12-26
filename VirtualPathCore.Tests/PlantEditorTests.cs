@@ -383,12 +383,12 @@ public class PlantEditorTests
     {
         var editor = NewEditor(out _);
         var vmc = editor.LibraryModels.Single(m => m.Id == "eq.cnc.vmc850@1.2.0");
-        Assert.True(vmc.IsPlaceholder);
-        Assert.False(vmc.IsResolved);
-        Assert.False(string.IsNullOrWhiteSpace(vmc.BadgeText));
+        Assert.False(vmc.IsPlaceholder);
+        Assert.True(vmc.IsResolved);
         Assert.Contains("machining", vmc.Subtitle);
         Assert.Contains("2400", vmc.Subtitle);
         Assert.Contains("1000", vmc.Subtitle);
+        Assert.Equal("builtin:equip/cnc-vmc850", vmc.Model.Source);
 
         var belt = editor.LibraryModels.Single(m => m.Id == "eq.conveyor.belt@1.0.0");
         Assert.False(belt.IsPlaceholder);
@@ -396,13 +396,24 @@ public class PlantEditorTests
         Assert.Contains("conveyor", belt.Subtitle);
         Assert.Contains("3000", belt.Subtitle);
 
-        // Placeholder detection covers registered placeholders and any builtin:placeholder/... source.
+        // All 11 starter models are now resolved real geometry → no placeholder badges in the library browser.
+        Assert.DoesNotContain(editor.LibraryModels, m => m.IsPlaceholder);
+
+        // Placeholder detection covers registered placeholders and any builtin:placeholder/... source — kept as fallback for old manifests.
         Assert.True(LibraryModelItem.IsPlaceholderSource("builtin:placeholder/sorter-delta"));
         Assert.True(LibraryModelItem.IsPlaceholderSource("builtin:placeholder/custom-unregistered"));
         Assert.False(LibraryModelItem.IsPlaceholderSource("builtin:part/roller"));
         Assert.False(LibraryModelItem.IsPlaceholderSource("builtin:scene/palletizing"));
+        Assert.False(LibraryModelItem.IsPlaceholderSource("builtin:equip/cnc-lathe"));
         Assert.False(LibraryModelItem.IsPlaceholderSource("custom/machine.glb"));
         Assert.False(LibraryModelItem.IsPlaceholderSource(null));
+
+        // A legacy manifest model pointing at a placeholder source still shows the Placeholder badge.
+        var legacy = new LibraryModelItem(EquipmentModelDefinition.Create("eq.legacy.lathe", "1.0.0", "Legacy lathe", "machining",
+            "builtin:placeholder/cnc-lathe", 2600, 2000, 1800));
+        Assert.True(legacy.IsPlaceholder);
+        Assert.False(legacy.IsResolved);
+        Assert.False(string.IsNullOrWhiteSpace(legacy.BadgeText));
     }
 
     [Fact]

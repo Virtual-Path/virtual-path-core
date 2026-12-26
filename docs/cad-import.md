@@ -359,7 +359,7 @@ IFC spatial containers / STEP assemblies are not listed — only leaf `component
 # C# (no Python required: fake process factory + scripted fake Python script; wizard / matcher / geometry /
 # GLB reference loader tests are UI-free; real-sidecar + DXF→alignment / DXF→GLB→scene integration tests return
 # early when the venv or ezdxf is unavailable)
-dotnet test VirtualPathCore.sln          # 646 tests currently
+dotnet test VirtualPathCore.sln          # 658 tests currently
 
 # Python sidecar (skips STEP/IFC tests cleanly when cadquery-ocp / ifcopenshell are not installed)
 tools\cad-convert\.venv\Scripts\python.exe -m pytest tools\cad-convert\tests -q   # 24 passed

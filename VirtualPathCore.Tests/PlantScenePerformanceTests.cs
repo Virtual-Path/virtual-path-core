@@ -27,8 +27,8 @@ public class PlantScenePerformanceTests
         "eq.conveyor.roller@1.0.0",    // builtin:part/roller (resolved composite)
         "eq.vision.station@1.0.0",     // builtin:scene/inspection-line (resolved, different category)
         "eq.robot.palletizer@1.2.0",   // builtin:scene/palletizing (resolved)
-        "eq.cnc.vmc850@1.2.0",         // builtin:placeholder/cnc-vmc850 (placeholder shell)
-        "eq.cnc.lathe@2.1.0"           // builtin:placeholder/cnc-lathe (placeholder shell)
+        "eq.cnc.vmc850@1.2.0",         // builtin:equip/cnc-vmc850 (dedicated procedural mesh)
+        "eq.cnc.lathe@2.1.0"           // builtin:equip/cnc-lathe (dedicated procedural mesh)
     };
 
     private readonly ITestOutputHelper _output;
@@ -142,7 +142,7 @@ public class PlantScenePerformanceTests
         }
 
         // Simplified scene is batch friendly: 300 silhouette parts collapse into 4 colour batches (conveyor,
-        // inspection, robotics, placeholder-machining) plus 1 clearance-pad batch of 300 stations.
+        // inspection, robotics, machining) plus 1 clearance-pad batch of 300 stations.
         var sceneObjects = objects.Select(vm => vm.SceneObject).ToList();
         var plan = MeshBatcher.BuildPlan(sceneObjects);
         Assert.Equal(StationCount * 2, plan.BatchedObjects);

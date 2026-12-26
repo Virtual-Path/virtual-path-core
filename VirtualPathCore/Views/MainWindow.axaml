@@ -812,6 +812,135 @@
                                         <TextBlock Text="{DynamicResource PlantFootprintHint}" FontSize="10.5" Foreground="{DynamicResource TextTertiaryBrush}" TextWrapping="Wrap" LineHeight="15"/>
                                     </StackPanel>
                                 </Border>
+
+                                <!-- Process: cycle-time distribution, setup / reliability and scrap -->
+                                <Border Classes="inspector-card">
+                                    <StackPanel Spacing="8">
+                                        <Grid ColumnDefinitions="*,Auto">
+                                            <TextBlock Grid.Column="0" Text="{DynamicResource PlantFieldProcess}" Classes="micro-header" VerticalAlignment="Center"/>
+                                            <Border Grid.Column="1" Classes="pill" Padding="7,1">
+                                                <TextBlock Text="s" FontSize="10" Foreground="{DynamicResource TextSecondaryBrush}"/>
+                                            </Border>
+                                        </Grid>
+                                        <StackPanel Spacing="3">
+                                            <TextBlock Text="{DynamicResource PlantFieldCycleDist}" Foreground="{DynamicResource TextSecondaryBrush}" FontSize="11.5"/>
+                                            <ComboBox ItemsSource="{Binding CycleTimeDistOptions}" SelectedItem="{Binding CycleTimeDist, Mode=TwoWay}"
+                                                      HorizontalAlignment="Stretch" Height="30" MinHeight="30" FontSize="11" Padding="8,0"
+                                                      ToolTip.Tip="{DynamicResource TipPlantCycleDist}" AutomationProperties.Name="{DynamicResource PlantFieldCycleDist}"/>
+                                        </StackPanel>
+                                        <StackPanel Spacing="3" IsVisible="{Binding ShowCycleValue}">
+                                            <TextBlock Text="{DynamicResource PlantFieldCycleValue}" Foreground="{DynamicResource TextSecondaryBrush}" FontSize="11"/>
+                                            <controls:NumericBox Value="{Binding CycleValue, Mode=TwoWay}" Format="0.###" Suffix="s" Increment="1" Minimum="0" Maximum="1000000"
+                                                                 ToolTip.Tip="{DynamicResource PlantFieldCycleValue}" AutomationProperties.Name="{DynamicResource PlantFieldCycleValue}"/>
+                                        </StackPanel>
+                                        <Grid ColumnDefinitions="*,*" ColumnSpacing="6" IsVisible="{Binding ShowCycleMin}">
+                                            <StackPanel Grid.Column="0" Spacing="3">
+                                                <TextBlock Text="{DynamicResource PlantFieldCycleMin}" Foreground="{DynamicResource TextSecondaryBrush}" FontSize="11"/>
+                                                <controls:NumericBox Value="{Binding CycleMin, Mode=TwoWay}" Format="0.###" Suffix="s" Increment="1" Minimum="0" Maximum="1000000"
+                                                                     ToolTip.Tip="{DynamicResource PlantFieldCycleMin}" AutomationProperties.Name="{DynamicResource PlantFieldCycleMin}"/>
+                                            </StackPanel>
+                                            <StackPanel Grid.Column="1" Spacing="3">
+                                                <TextBlock Text="{DynamicResource PlantFieldCycleMax}" Foreground="{DynamicResource TextSecondaryBrush}" FontSize="11"/>
+                                                <controls:NumericBox Value="{Binding CycleMax, Mode=TwoWay}" Format="0.###" Suffix="s" Increment="1" Minimum="0" Maximum="1000000"
+                                                                     ToolTip.Tip="{DynamicResource PlantFieldCycleMax}" AutomationProperties.Name="{DynamicResource PlantFieldCycleMax}"/>
+                                            </StackPanel>
+                                        </Grid>
+                                        <StackPanel Spacing="3" IsVisible="{Binding ShowCycleMode}">
+                                            <TextBlock Text="{DynamicResource PlantFieldCycleMode}" Foreground="{DynamicResource TextSecondaryBrush}" FontSize="11"/>
+                                            <controls:NumericBox Value="{Binding CycleMode, Mode=TwoWay}" Format="0.###" Suffix="s" Increment="1" Minimum="0" Maximum="1000000"
+                                                                 ToolTip.Tip="{DynamicResource PlantFieldCycleMode}" AutomationProperties.Name="{DynamicResource PlantFieldCycleMode}"/>
+                                        </StackPanel>
+                                        <StackPanel Spacing="3" IsVisible="{Binding ShowCycleMean}">
+                                            <TextBlock Text="{DynamicResource PlantFieldCycleMean}" Foreground="{DynamicResource TextSecondaryBrush}" FontSize="11"/>
+                                            <controls:NumericBox Value="{Binding CycleMean, Mode=TwoWay}" Format="0.###" Suffix="s" Increment="1" Minimum="0" Maximum="1000000"
+                                                                 ToolTip.Tip="{DynamicResource PlantFieldCycleMean}" AutomationProperties.Name="{DynamicResource PlantFieldCycleMean}"/>
+                                        </StackPanel>
+                                        <StackPanel Spacing="3" IsVisible="{Binding ShowCycleStdDev}">
+                                            <TextBlock Text="{DynamicResource PlantFieldCycleStdDev}" Foreground="{DynamicResource TextSecondaryBrush}" FontSize="11"/>
+                                            <controls:NumericBox Value="{Binding CycleStdDev, Mode=TwoWay}" Format="0.###" Suffix="s" Increment="0.1" Minimum="0.001" Maximum="1000000"
+                                                                 ToolTip.Tip="{DynamicResource PlantFieldCycleStdDev}" AutomationProperties.Name="{DynamicResource PlantFieldCycleStdDev}"/>
+                                        </StackPanel>
+                                        <Grid ColumnDefinitions="*,*" ColumnSpacing="6" IsVisible="{Binding ShowCycleMu}">
+                                            <StackPanel Grid.Column="0" Spacing="3">
+                                                <TextBlock Text="{DynamicResource PlantFieldCycleMu}" Foreground="{DynamicResource TextSecondaryBrush}" FontSize="11"/>
+                                                <controls:NumericBox Value="{Binding CycleMu, Mode=TwoWay}" Format="0.###" Increment="0.05" Minimum="-1000" Maximum="1000"
+                                                                     ToolTip.Tip="{DynamicResource PlantFieldCycleMu}" AutomationProperties.Name="{DynamicResource PlantFieldCycleMu}"/>
+                                            </StackPanel>
+                                            <StackPanel Grid.Column="1" Spacing="3">
+                                                <TextBlock Text="{DynamicResource PlantFieldCycleSigma}" Foreground="{DynamicResource TextSecondaryBrush}" FontSize="11"/>
+                                                <controls:NumericBox Value="{Binding CycleSigma, Mode=TwoWay}" Format="0.###" Increment="0.05" Minimum="0.001" Maximum="1000"
+                                                                     ToolTip.Tip="{DynamicResource PlantFieldCycleSigma}" AutomationProperties.Name="{DynamicResource PlantFieldCycleSigma}"/>
+                                            </StackPanel>
+                                        </Grid>
+                                        <StackPanel Spacing="3" IsVisible="{Binding ShowCycleSamples}">
+                                            <TextBlock Text="{DynamicResource PlantFieldCycleSamples}" Foreground="{DynamicResource TextSecondaryBrush}" FontSize="11"/>
+                                            <TextBox x:Name="StationCycleSamplesBox" Text="{Binding CycleSamples, Mode=TwoWay, UpdateSourceTrigger=LostFocus}"
+                                                     KeyDown="OnStationFieldKeyDown"
+                                                     PlaceholderText="{DynamicResource PlantCycleSamplesWatermark}" FontSize="12" Height="30" MinHeight="30" Padding="8,4"
+                                                     ToolTip.Tip="{DynamicResource TipPlantCycleSamples}" AutomationProperties.Name="{DynamicResource PlantFieldCycleSamples}"/>
+                                        </StackPanel>
+                                        <Grid ColumnDefinitions="*,*" ColumnSpacing="6">
+                                            <StackPanel Grid.Column="0" Spacing="3">
+                                                <TextBlock Text="{DynamicResource PlantFieldSetup}" Foreground="{DynamicResource TextSecondaryBrush}" FontSize="11"/>
+                                                <TextBox x:Name="StationSetupBox" Text="{Binding SetupText, Mode=TwoWay, UpdateSourceTrigger=LostFocus}"
+                                                         KeyDown="OnStationFieldKeyDown" PlaceholderText="{DynamicResource PlantOptionalWatermark}"
+                                                         FontSize="12" Height="30" MinHeight="30" Padding="8,4"
+                                                         ToolTip.Tip="{DynamicResource PlantFieldSetup}" AutomationProperties.Name="{DynamicResource PlantFieldSetup}"/>
+                                            </StackPanel>
+                                            <StackPanel Grid.Column="1" Spacing="3">
+                                                <TextBlock Text="{DynamicResource PlantFieldScrapRate}" Foreground="{DynamicResource TextSecondaryBrush}" FontSize="11"/>
+                                                <controls:NumericBox Value="{Binding ScrapRate, Mode=TwoWay}" Format="0.###" Increment="0.01" Minimum="0" Maximum="1"
+                                                                     ToolTip.Tip="{DynamicResource PlantFieldScrapRate}" AutomationProperties.Name="{DynamicResource PlantFieldScrapRate}"/>
+                                            </StackPanel>
+                                        </Grid>
+                                        <Grid ColumnDefinitions="*,*" ColumnSpacing="6">
+                                            <StackPanel Grid.Column="0" Spacing="3">
+                                                <TextBlock Text="{DynamicResource PlantFieldMtbf}" Foreground="{DynamicResource TextSecondaryBrush}" FontSize="11"/>
+                                                <TextBox x:Name="StationMtbfBox" Text="{Binding MtbfText, Mode=TwoWay, UpdateSourceTrigger=LostFocus}"
+                                                         KeyDown="OnStationFieldKeyDown" PlaceholderText="{DynamicResource PlantOptionalWatermark}"
+                                                         FontSize="12" Height="30" MinHeight="30" Padding="8,4"
+                                                         ToolTip.Tip="{DynamicResource PlantFieldMtbf}" AutomationProperties.Name="{DynamicResource PlantFieldMtbf}"/>
+                                            </StackPanel>
+                                            <StackPanel Grid.Column="1" Spacing="3">
+                                                <TextBlock Text="{DynamicResource PlantFieldMttr}" Foreground="{DynamicResource TextSecondaryBrush}" FontSize="11"/>
+                                                <TextBox x:Name="StationMttrBox" Text="{Binding MttrText, Mode=TwoWay, UpdateSourceTrigger=LostFocus}"
+                                                         KeyDown="OnStationFieldKeyDown" PlaceholderText="{DynamicResource PlantOptionalWatermark}"
+                                                         FontSize="12" Height="30" MinHeight="30" Padding="8,4"
+                                                         ToolTip.Tip="{DynamicResource PlantFieldMttr}" AutomationProperties.Name="{DynamicResource PlantFieldMttr}"/>
+                                            </StackPanel>
+                                        </Grid>
+                                        <TextBlock Text="{DynamicResource PlantProcessHint}" FontSize="10.5" Foreground="{DynamicResource TextTertiaryBrush}" TextWrapping="Wrap" LineHeight="15"/>
+                                    </StackPanel>
+                                </Border>
+
+                                <!-- Buffers: inbound / outbound slot counts -->
+                                <Border Classes="inspector-card">
+                                    <StackPanel Spacing="8">
+                                        <Grid ColumnDefinitions="*,Auto">
+                                            <TextBlock Grid.Column="0" Text="{DynamicResource PlantFieldBuffer}" Classes="micro-header" VerticalAlignment="Center"/>
+                                            <Border Grid.Column="1" Classes="pill" Padding="7,1">
+                                                <TextBlock Text="{DynamicResource PlantFieldBufferUnit}" FontSize="10" Foreground="{DynamicResource TextSecondaryBrush}"/>
+                                            </Border>
+                                        </Grid>
+                                        <Grid ColumnDefinitions="*,*" ColumnSpacing="6">
+                                            <StackPanel Grid.Column="0" Spacing="3">
+                                                <TextBlock Text="{DynamicResource PlantFieldBufferIn}" Foreground="{DynamicResource TextSecondaryBrush}" FontSize="11.5"/>
+                                                <TextBox x:Name="StationBufferInBox" Text="{Binding BufferInText, Mode=TwoWay, UpdateSourceTrigger=LostFocus}"
+                                                         KeyDown="OnStationFieldKeyDown" PlaceholderText="{DynamicResource PlantOptionalWatermark}"
+                                                         FontSize="12" Height="30" MinHeight="30" Padding="8,4"
+                                                         ToolTip.Tip="{DynamicResource TipPlantBufferIn}" AutomationProperties.Name="{DynamicResource PlantFieldBufferIn}"/>
+                                            </StackPanel>
+                                            <StackPanel Grid.Column="1" Spacing="3">
+                                                <TextBlock Text="{DynamicResource PlantFieldBufferOut}" Foreground="{DynamicResource TextSecondaryBrush}" FontSize="11.5"/>
+                                                <TextBox x:Name="StationBufferOutBox" Text="{Binding BufferOutText, Mode=TwoWay, UpdateSourceTrigger=LostFocus}"
+                                                         KeyDown="OnStationFieldKeyDown" PlaceholderText="{DynamicResource PlantOptionalWatermark}"
+                                                         FontSize="12" Height="30" MinHeight="30" Padding="8,4"
+                                                         ToolTip.Tip="{DynamicResource TipPlantBufferOut}" AutomationProperties.Name="{DynamicResource PlantFieldBufferOut}"/>
+                                            </StackPanel>
+                                        </Grid>
+                                        <TextBlock Text="{DynamicResource PlantBufferHint}" FontSize="10.5" Foreground="{DynamicResource TextTertiaryBrush}" TextWrapping="Wrap" LineHeight="15"/>
+                                    </StackPanel>
+                                </Border>
                             </StackPanel>
                         </StackPanel>
 
