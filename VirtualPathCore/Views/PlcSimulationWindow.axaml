@@ -1,0 +1,170 @@
+<Window xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:helpers="clr-namespace:VirtualPathCore.Helpers"
+        xmlns:components="clr-namespace:VirtualPathCore.Views.Components"
+        xmlns:opengl="using:VirtualPathCore.Graphics.OpenGL"
+        x:Class="VirtualPathCore.Views.PlcSimulationWindow"
+        Title="{DynamicResource PlcTitle}"
+        Width="1280" Height="820"
+        MinWidth="1000" MinHeight="680"
+        Background="{DynamicResource WindowBgBrush}"
+        WindowStartupLocation="CenterOwner"
+        ExtendClientAreaToDecorationsHint="True" WindowDecorations="BorderOnly"
+        ExtendClientAreaTitleBarHeightHint="-1"
+        Opened="OnPlcWindowOpened">
+    <Grid RowDefinitions="Auto,*,Auto">
+        <components:DialogTitleBar Grid.Row="0" Title="{DynamicResource PlcTitle}"/>
+
+        <Grid Grid.Row="1" ColumnDefinitions="*,340">
+            <!-- 3D viewport -->
+            <Grid Grid.Column="0" ClipToBounds="True">
+                <opengl:Renderer x:Name="PlcRenderer"/>
+
+                <Border Background="{DynamicResource GlassBgBrush}" CornerRadius="7" Padding="10,4"
+                        BorderBrush="{DynamicResource HairlineBrush}" BorderThickness="1"
+                        VerticalAlignment="Top" HorizontalAlignment="Left" Margin="12,12" IsHitTestVisible="False">
+                    <TextBlock Text="{DynamicResource PlcViewportBadge}" Foreground="{DynamicResource TextPrimaryBrush}"
+                               FontSize="11" FontWeight="Medium"/>
+                </Border>
+
+                <Border Background="{DynamicResource GlassBgBrush}" CornerRadius="7" Padding="10,6"
+                        BorderBrush="{DynamicResource HairlineBrush}" BorderThickness="1"
+                        VerticalAlignment="Top" HorizontalAlignment="Left" Margin="12,44,0,0" IsHitTestVisible="False">
+                    <TextBlock x:Name="PlcHudText" Text="{DynamicResource PlcNoScenario}" FontFamily="Consolas" FontSize="11"
+                               Foreground="{DynamicResource TextSecondaryBrush}"/>
+                </Border>
+
+                <Border x:Name="PlcEmptyHintPanel" Background="{DynamicResource GlassBgBrush}" CornerRadius="9" Padding="18,14"
+                        BorderBrush="{DynamicResource HairlineBrush}" BorderThickness="1" MaxWidth="430"
+                        HorizontalAlignment="Center" VerticalAlignment="Center" IsHitTestVisible="False">
+                    <TextBlock Text="{DynamicResource PlcEmptyHint}" Foreground="{DynamicResource TextSecondaryBrush}"
+                               FontSize="12" TextWrapping="Wrap" LineHeight="19" TextAlignment="Center"/>
+                </Border>
+            </Grid>
+
+            <!-- Side panel: source, live state, KPIs -->
+            <Border Grid.Column="1" BorderThickness="1,0,0,0" BorderBrush="{DynamicResource HairlineBrush}"
+                    Background="{DynamicResource PanelBgBrush}">
+                <ScrollViewer HorizontalScrollBarVisibility="Disabled">
+                    <StackPanel Margin="14" Spacing="12">
+                        <TextBlock Text="{DynamicResource PlcSubtitle}" FontSize="11.5" Foreground="{DynamicResource TextTertiaryBrush}"
+                                   TextWrapping="Wrap" LineHeight="17"/>
+
+                        <Border Classes="card" Padding="14,12">
+                            <StackPanel Spacing="9">
+                                <TextBlock Text="{DynamicResource PlcSourceHeader}" Classes="micro-header"/>
+                                <Grid ColumnDefinitions="Auto,*" ColumnSpacing="8">
+                                    <TextBlock Text="{DynamicResource PlcServerUrl}" FontSize="12"
+                                               Foreground="{DynamicResource TextSecondaryBrush}" VerticalAlignment="Center"/>
+                                    <TextBox x:Name="PlcUrlBox" Grid.Column="1" Text="http://localhost:8090" FontFamily="Consolas"
+                                             FontSize="12" MinHeight="30"/>
+                                </Grid>
+                                <Grid ColumnDefinitions="Auto,*" ColumnSpacing="8">
+                                    <TextBlock Text="{DynamicResource PlcExample}" FontSize="12"
+                                               Foreground="{DynamicResource TextSecondaryBrush}" VerticalAlignment="Center"/>
+                                    <ComboBox x:Name="PlcExampleCombo" Grid.Column="1" HorizontalAlignment="Stretch"
+                                              MinHeight="30" FontSize="12"/>
+                                </Grid>
+                                <WrapPanel>
+                                    <Button Click="OnPlcRefreshExamples" Classes="secondary" Height="30" MinHeight="30"
+                                            FontSize="12" Padding="10,0" Margin="0,0,8,4"
+                                            AutomationProperties.Name="{DynamicResource PlcRefresh}">
+                                        <StackPanel Orientation="Horizontal" Spacing="5">
+                                            <helpers:LineIcon Data="{StaticResource IconRefresh}" Width="12" Height="12"/>
+                                            <TextBlock Text="{DynamicResource PlcRefresh}" VerticalAlignment="Center"/>
+                                        </StackPanel>
+                                    </Button>
+                                    <Button Click="OnPlcRun" Classes="primary" Height="30" MinHeight="30" FontSize="12"
+                                            Padding="12,0" Margin="0,0,0,4"
+                                            AutomationProperties.Name="{DynamicResource PlcRun}">
+                                        <StackPanel Orientation="Horizontal" Spacing="5">
+                                            <helpers:LineIcon Data="{StaticResource IconPlay}" Width="11" Height="11" Foreground="White"/>
+                                            <TextBlock Text="{DynamicResource PlcRun}" VerticalAlignment="Center"/>
+                                        </StackPanel>
+                                    </Button>
+                                </WrapPanel>
+                                <TextBlock x:Name="PlcStatusText" FontSize="11.5" Foreground="{DynamicResource TextSecondaryBrush}"
+                                           TextWrapping="Wrap" LineHeight="17" Text=""/>
+                            </StackPanel>
+                        </Border>
+
+                        <Border Classes="card" Padding="14,12">
+                            <StackPanel Spacing="7">
+                                <TextBlock Text="{DynamicResource PlcLiveHeader}" Classes="micro-header"/>
+                                <TextBlock Text="{DynamicResource PlcDevicesHeader}" FontSize="10.5"
+                                           Foreground="{DynamicResource TextTertiaryBrush}"/>
+                                <Border Classes="inset" Padding="10,8">
+                                    <TextBlock x:Name="PlcDevicesText" FontFamily="Consolas" FontSize="11"
+                                               Foreground="{DynamicResource TextPrimaryBrush}" TextWrapping="Wrap" LineHeight="17"
+                                               Text="{DynamicResource PlcNoScenario}"/>
+                                </Border>
+                                <TextBlock Text="{DynamicResource PlcOutputsHeader}" FontSize="10.5"
+                                           Foreground="{DynamicResource TextTertiaryBrush}"/>
+                                <Border Classes="inset" Padding="10,8">
+                                    <TextBlock x:Name="PlcOutputsText" FontFamily="Consolas" FontSize="11"
+                                               Foreground="{DynamicResource TextPrimaryBrush}" TextWrapping="Wrap" LineHeight="17"
+                                               Text="{DynamicResource PlcNoScenario}"/>
+                                </Border>
+                            </StackPanel>
+                        </Border>
+
+                        <Border Classes="card" Padding="14,12">
+                            <StackPanel Spacing="7">
+                                <TextBlock Text="{DynamicResource PlcKpiHeader}" Classes="micro-header"/>
+                                <Border Classes="inset" Padding="10,8">
+                                    <TextBlock x:Name="PlcKpiText" FontFamily="Consolas" FontSize="11"
+                                               Foreground="{DynamicResource TextPrimaryBrush}" TextWrapping="Wrap" LineHeight="17"
+                                               Text="{DynamicResource PlcKpiEmpty}"/>
+                                </Border>
+                            </StackPanel>
+                        </Border>
+
+                        <TextBlock Text="{DynamicResource PlcHintText}" FontSize="11" Foreground="{DynamicResource TextTertiaryBrush}"
+                                   TextWrapping="Wrap" LineHeight="17"/>
+                    </StackPanel>
+                </ScrollViewer>
+            </Border>
+        </Grid>
+
+        <!-- Playback bar -->
+        <Border Grid.Row="2" BorderThickness="0,1,0,0" BorderBrush="{DynamicResource HairlineBrush}"
+                Background="{DynamicResource ToolbarBgBrush}" Padding="14,10">
+            <Grid ColumnDefinitions="Auto,Auto,*,Auto,Auto,Auto" ColumnSpacing="10">
+                <Button Grid.Column="0" Click="OnPlcRestart" Classes="secondary" Height="30" MinHeight="30" FontSize="12"
+                        Padding="10,0" ToolTip.Tip="{DynamicResource PlcRestart}"
+                        AutomationProperties.Name="{DynamicResource PlcRestart}">
+                    <StackPanel Orientation="Horizontal" Spacing="5">
+                        <helpers:LineIcon Data="{StaticResource IconReset}" Width="12" Height="12"/>
+                        <TextBlock Text="{DynamicResource PlcRestart}" VerticalAlignment="Center"/>
+                    </StackPanel>
+                </Button>
+                <Button Grid.Column="1" Click="OnPlcPlayPause" Classes="secondary" Height="30" MinHeight="30" FontSize="12"
+                        Padding="10,0" MinWidth="88" AutomationProperties.Name="{DynamicResource PlcPlayPauseA11y}">
+                    <StackPanel Orientation="Horizontal" Spacing="5">
+                        <helpers:LineIcon x:Name="PlcPlayPauseIcon" Data="{StaticResource IconPlay}" Width="12" Height="12"/>
+                        <TextBlock x:Name="PlcPlayPauseText" Text="{DynamicResource PlcPlay}" VerticalAlignment="Center"/>
+                    </StackPanel>
+                </Button>
+                <Slider x:Name="PlcTimelineSlider" Grid.Column="2" Minimum="0" Maximum="1" Value="0"
+                        ValueChanged="OnPlcTimelineChanged" VerticalAlignment="Center" IsEnabled="False"/>
+                <TextBlock x:Name="PlcTimeText" Grid.Column="3" Text="0 / 0 ms" FontFamily="Consolas" FontSize="11.5"
+                           Foreground="{DynamicResource TextSecondaryBrush}" VerticalAlignment="Center" MinWidth="122"
+                           TextAlignment="Right"/>
+                <Button Grid.Column="4" Click="OnPlcStepScan" Classes="secondary" Height="30" MinHeight="30" FontSize="12"
+                        Padding="10,0" ToolTip.Tip="{DynamicResource PlcStepScan}"
+                        AutomationProperties.Name="{DynamicResource PlcStepScan}">
+                    <StackPanel Orientation="Horizontal" Spacing="5">
+                        <helpers:LineIcon Data="{StaticResource IconChevronRight}" Width="12" Height="12"/>
+                        <TextBlock Text="{DynamicResource PlcStepScan}" VerticalAlignment="Center"/>
+                    </StackPanel>
+                </Button>
+                <StackPanel Grid.Column="5" Orientation="Horizontal" Spacing="6" VerticalAlignment="Center">
+                    <TextBlock Text="{DynamicResource PlcSpeed}" FontSize="11.5"
+                               Foreground="{DynamicResource TextSecondaryBrush}" VerticalAlignment="Center"/>
+                    <ComboBox x:Name="PlcSpeedCombo" MinWidth="80" Height="30" MinHeight="30" FontSize="12"
+                              SelectionChanged="OnPlcSpeedChanged"/>
+                </StackPanel>
+            </Grid>
+        </Border>
+    </Grid>
+</Window>

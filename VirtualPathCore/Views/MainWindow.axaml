@@ -42,6 +42,7 @@
                                     ToggleToolbarClicked="ToggleToolbar"
                                     VirtualCameraClicked="OpenVirtualCamera"
                                     IndustrialSceneClicked="OpenIndustrialScene"
+                                    PlcSimulationClicked="OpenPlcSimulation"
                                     NodeGraphClicked="OpenNodeGraph"
                                     SettingsClicked="OpenSettings"
                                     AboutClicked="OpenAbout"

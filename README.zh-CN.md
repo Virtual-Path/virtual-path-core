@@ -101,6 +101,7 @@
 | **场景树** | 多选（Ctrl+点击）、右键菜单（重命名/聚焦/复制/显隐/移到根节点/删除）、拖拽调整层级、搜索清除与空结果提示、眼睛显隐开关 |
 | **时间轴与动画** | 可折叠底部时间轴：**按属性分轨**（位置 / 旋转 / 缩放）、**可拖动关键帧**（0.1 秒吸附，拖到另一关键帧上自动合并）、**播放头磁吸**、分通道添加关键帧按钮、关键帧**缓动**（线性 / 缓入 / 缓出 / 缓入缓出 / 阶梯）、当前对象关键帧列表（跳转 / 缓动 / 删除）及播放实时同步；通道与缓动随 `.vpproj` 持久化 |
 | **场景生成与仿真回放** | **Scenario → 场景生成**：每个 Scenario v1 工位生成一个装配根——净空垫 + 工位主体，主体下的嵌套设备模型由设备库来源解析（`PlantModelMeshResolver`：`builtin:scene/...` 提取输送线段、视觉龙门、机器人单元等；`builtin:part/roller` 变为带机架与辊轴的多辊输送床；7 个专属 `builtin:equip/<kind>` 程序化设备——分拣机、装箱机、缠绕机、CNC 车床、VMC850 加工中心、超声波清洗机与激光打标机；旧 `builtin:placeholder/...` 来源仍获得带倒角与类别色带的改进外壳；未知 ID 保持纯盒体），毫米 → 场景米、`rotY`。相同模型跨工位共享缓存 `MeshData`，部件按材质静态合批；超过 80 个工位时整厂切换为类别色简化轮廓（`PlantLodPolicy`）；均匀网格 `PlantSpatialIndex`（半径 / 盒体 / 点 / 射线查询与适配视图包围盒）支撑工位查询和 **视图 → 适配整厂视图**。逐工位根按工位 id 原地同步、随工厂浏览器编辑保持更新，并在 `.vpproj` 保存时被过滤。侧边栏「整厂」页签把整厂浏览器、设备库浏览器与工位检查器组合在一起，检查器可编辑名称、模型、变换、占地 / 净空、工艺（节拍分布、换型时间、MTBF、MTTR、报废率）与缓冲区容量——错误卡片校验、按字段合并撤销，并通过 Scenario v1 导出。**仿真回放停靠栏**（与关键帧时间轴并列）：通过 `GET /api/v1/sim-runs/{runId}` + NDJSON `/events?seed=N` 从 `virtual-path-sim` 加载运行、加载本地 `run.json` + 事件文件，或仅播放事件；播放 / 暂停、1×–60× 速度、时间拖动条、`mm:ss / mm:ss` 时钟、完成单位 / 订单 / 活动工件实时计数；工位主体及其嵌套模型部件按设备状态着色（空闲 / 换型 / 加工 / 阻塞 / 缺料 / 故障），第 1 名瓶颈工位带金色辉光，池化工件标记在工位间线性插值移动，点击工位显示其 KPI 面板（利用率、OEE、阻塞 %、缺料 %、完成单位）——回放期间编辑与关键帧时间轴暂停 |
+| **PLC 闭环 3D 场景模拟** | **工具 → PLC 场景模拟**：从 `virtual-path-sim` 拉取内置 PLC 场景（场景列表 / 文档 / 运行，`/api/v1/plc/*`）并在独立 OpenGL 视口中按 trace 回放——双击气缸（缸筒 + 活塞杆 + 推板 + 到位传感器，位置在状态迁移间线性插值并支持 `STALLED` 估算）、视觉工位（相机 / 镜头 / 检测光锥 / PASS·NG·IDLE 信标与工件着色）、输送带（运行指示灯、移动工件）、控制柜输出位指示灯（最多 8 个）与工作台；侧栏实时显示设备状态、输出位、场景摘要、逐设备统计与 KPI / 计数器；底部支持播放 / 暂停、0.25×–4× 倍速、时间轴拖动、步进一扫描、回到开头；服务地址可编辑，错误展示 `INVALID_PLC_SCENARIO` 的 message 与 details；需要 sim 的 PLC 场景端点（详见 [docs/plc-simulation.zh-CN.md](docs/plc-simulation.zh-CN.md)） |
 | **双语与主题** | 运行时 **English / 简体中文** 切换（默认英文）、**跟随系统 / 深色 / 浅色** 外观；设置持久化到 `%APPDATA%\VirtualPathCore\settings.json` |
 | **桌面体验** | 自绘标题栏与对话框、弹窗淡入动效、最近项目列表、拖入 `.vpproj` / `.gltf` / `.glb` / `.stl` / `.obj` / Scenario `.json` / CAD（`.dxf` `.dwg` `.step` `.stp` `.ifc`）文件打开或导入（支持多文件，不支持的类型会提示，工程文件优先）、记忆窗口与工作区布局、关闭窗口前确认未保存修改、`Ctrl+,` 打开设置、关于窗口；快捷键不会抢占文本输入与文本编辑键（文本框内的 `Ctrl+Z` / `Ctrl+Y` / `Ctrl+N` / `Ctrl+O` 等仍作用于文本，仅 `Ctrl+S` / `Ctrl+Shift+S` 穿透） |
 | **项目文件** | `.vpproj` 保存完整场景图（网格、变换、层级、材质、贴图、灯光、动画关键帧）、参数化参数、测量记录与两张节点图；导入 glTF / GLB / STL / OBJ，导出 glTF / STL / OBJ；生成/清空场景、对齐、阵列、参数修改与节点图编辑均单步撤销 |
@@ -233,7 +234,7 @@ flowchart TB
 | 模型 I/O | glTF 2.0 / GLB、STL（二进制 + ASCII，毫米）、OBJ / MTL（毫米）导入；glTF、二进制 STL、OBJ + MTL 导出；`.vpproj` JSON 项目格式 |
 | CAD 导入 | 可选 Python sidecar（`tools/cad-convert`）：DXF、STEP、IFC → GLB（毫米、Y-up）+ `metadata.json`；Core 服务提供进度、取消、超时与 SHA-256 结果缓存；桌面端提供导入向导、占位符对齐与几何导出（M1b / M8）；**CAD 参考模型渲染**：转换出的 `model.glb` 通过 glTF 导入器载入为不持久化的 `CAD Reference` 场景根（毫米 → 米），下次导入时替换，可在 **文件 → 显示/隐藏 CAD 参考模型** 切换，不受回放着色影响，并在打开项目时由 `CadSource` 恢复 |
 | 节点图 | 自研场景图求值器与视觉脚本运行时；自绘 Avalonia 画布（`NodeGraphControl`），不依赖第三方节点编辑器库 |
-| 测试 | xUnit —— 几何、项目往返、拾取、动画、场景生成、CAD 单位 / 放置 / 阵列 / 参数化基础体 / STL 与 OBJ 编解码 / 测量捕捉、剖切平面裁剪数学、干涉检查、尺寸标注几何、镜头数学、零件库与 BOM 导出、节点图求值、几何节点、预设与视觉脚本运行时、阴影贴图包围盒与光源拟合、材质细节 / 灯光持久化、程序化合批、着色器契约、画质预设 / 渲染比例解析、整厂层级 / 设备模型库 / Scenario v1 互通 / 整厂浏览器、设备库浏览器与工位检查器 UI（工艺与缓冲区编辑）/ 带真实设备网格、专属 `builtin:equip/...` 模型与旧占位外壳的整厂场景构建 / `.vpproj` 文档接线 / 设备网格解析器与调色板 / LOD 策略 / 整厂空间索引（300 工位）/ 300 工位场景生成与几何共享性能 / CAD 导入管线 / sidecar 运行器 / 元数据校验 / 缓存 / CAD 导入向导、规划器与错误卡片 / 占位符匹配与对齐 / 整厂几何服务与几何导出 / CAD GLB 参考模型加载与场景接线 / 场景生成器 / SimEvent 事件日志解析 / 运行记录 JSON / 回放引擎 / 场景呈现与工件标记 / 仿真 HTTP 客户端 / 回放视图模型与编辑器接线 / 中英文词典一致性 / 工作区布局状态（紧凑布局与用户偏好隔离）、设置持久化与旧版 JSON 兼容、键盘快捷键与 Delete 路由策略、菜单栏弹出菜单克隆、编辑菜单可用状态、文件拖放、线程状态审计（`SafeUiAction`、渲染线程 GL 释放与捕获编组、场景图 / 变换快照、动画锁、回放加载代次、进度编组与释放、CAD 向导过期进度 / 取消竞争、视图模型释放）、可调面板宽度钳制 / 持久化 / 重置与紧凑缩放、宽度档位（标题栏阈值、停靠区高度、视口边距）、静态 XAML 接线（资源键、事件处理器、x:Name 引用、无 `async void`、拖柄与响应式接线）（825 项测试） |
+| 测试 | xUnit —— 几何、项目往返、拾取、动画、场景生成、CAD 单位 / 放置 / 阵列 / 参数化基础体 / STL 与 OBJ 编解码 / 测量捕捉、剖切平面裁剪数学、干涉检查、尺寸标注几何、镜头数学、零件库与 BOM 导出、节点图求值、几何节点、预设与视觉脚本运行时、阴影贴图包围盒与光源拟合、材质细节 / 灯光持久化、程序化合批、着色器契约、画质预设 / 渲染比例解析、整厂层级 / 设备模型库 / Scenario v1 互通 / 整厂浏览器、设备库浏览器与工位检查器 UI（工艺与缓冲区编辑）/ 带真实设备网格、专属 `builtin:equip/...` 模型与旧占位外壳的整厂场景构建 / `.vpproj` 文档接线 / 设备网格解析器与调色板 / LOD 策略 / 整厂空间索引（300 工位）/ 300 工位场景生成与几何共享性能 / CAD 导入管线 / sidecar 运行器 / 元数据校验 / 缓存 / CAD 导入向导、规划器与错误卡片 / 占位符匹配与对齐 / 整厂几何服务与几何导出 / CAD GLB 参考模型加载与场景接线 / 场景生成器 / SimEvent 事件日志解析 / 运行记录 JSON / 回放引擎 / 场景呈现与工件标记 / 仿真 HTTP 客户端 / 回放视图模型与编辑器接线 / 中英文词典一致性 / 工作区布局状态（紧凑布局与用户偏好隔离）、设置持久化与旧版 JSON 兼容、键盘快捷键与 Delete 路由策略、菜单栏弹出菜单克隆、编辑菜单可用状态、文件拖放、线程状态审计（`SafeUiAction`、渲染线程 GL 释放与捕获编组、场景图 / 变换快照、动画锁、回放加载代次、进度编组与释放、CAD 向导过期进度 / 取消竞争、视图模型释放）、可调面板宽度钳制 / 持久化 / 重置与紧凑缩放、宽度档位（标题栏阈值、停靠区高度、视口边距）、静态 XAML 接线（资源键、事件处理器、x:Name 引用、无 `async void`、拖柄与响应式接线）（874 项测试） |
 
 ---
 
@@ -373,7 +374,7 @@ virtual-path-core/
 │   └── cad-convert/                   # Python CAD sidecar（DXF / STEP / IFC → GLB + metadata.json；本地 .venv 不入库）
 ├── VirtualPathCore.Desktop/           # 桌面宿主可执行项目（Avalonia）
 ├── VirtualPathCore.CameraBridge/      # 无头 MJPEG 服务 + 批量数据集导出
-├── VirtualPathCore.Tests/             # xUnit 回归测试（825 项）
+├── VirtualPathCore.Tests/             # xUnit 回归测试（874 项）
 └── VirtualPathCore.sln
 ```
 
@@ -437,7 +438,7 @@ Virtual Path 徽记由家族共用的地形三角体拉伸而成：等高线场�
 
 1. Fork 仓库并创建功能分支。
 2. 遵循现有的 MVVM、服务与 XAML 样式约定；新增界面文案需同时写入中英文语言字典。
-3. 使用 `dotnet build VirtualPathCore.sln` 与 `dotnet test VirtualPathCore.sln` 验证（825 项测试）。
+3. 使用 `dotnet build VirtualPathCore.sln` 与 `dotnet test VirtualPathCore.sln` 验证（874 项测试）。
 4. 按 PR 模板提交 Pull Request，UI 改动请附改动前后截图。
 
 参与即表示同意遵守我们的[行为准则](CODE_OF_CONDUCT.md)。如发现安全问题，请按 [SECURITY.md](SECURITY.md) 私下报告，不要公开提交 Issue。
@@ -456,6 +457,7 @@ Virtual Path 徽记由家族共用的地形三角体拉伸而成：等高线场�
 | [docs/plant-and-equipment.zh-CN.md](docs/plant-and-equipment.zh-CN.md) | 整厂层级、设备模型库清单格式、设备网格解析、LOD / 空间索引、Scenario v1 互通，以及桌面端整厂浏览器 / 设备库浏览器 / 工位检查器 / CAD 导入向导 / 占位符对齐 UI 与整厂几何服务、几何导出（[English](docs/plant-and-equipment.md) · 简体中文） |
 | [docs/cad-import.zh-CN.md](docs/cad-import.zh-CN.md) | CAD 导入管线：sidecar CLI 契约、DXF / STEP / IFC 转换、Core 服务、编辑器中的 GLB 参考模型渲染、导入向导、占位符对齐、缓存与限制（[English](docs/cad-import.md) · 简体中文） |
 | [docs/sim-playback.zh-CN.md](docs/sim-playback.zh-CN.md) | Scenario → 场景生成 / 同步、SimEvent v1 NDJSON 解析、运行记录模型、回放引擎、仿真 HTTP 客户端、回放停靠栏 UI、状态颜色与限制（[English](docs/sim-playback.md) · 简体中文） |
+| [docs/plc-simulation.zh-CN.md](docs/plc-simulation.zh-CN.md) | PLC 闭环 3D 场景模拟：SIM PLC 端点客户端、场景与运行结果解析、回放时间轴（位 / 设备状态 / 气缸插值 / 输送带相位）、参数化 3D 场景呈现、窗口控件与限制（[English](docs/plc-simulation.md) · 简体中文） |
 | [docs/brand/](docs/brand/README.md) | Logo、字标、图标与品牌指南 |
 
 ---
