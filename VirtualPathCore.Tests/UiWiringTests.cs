@@ -6,6 +6,8 @@ using System.Reflection;
 using System.Text.RegularExpressions;
 using System.Xml.Linq;
 using Avalonia.Controls;
+using Avalonia.Controls.Documents;
+using VirtualPathCore.Helpers;
 using Xunit;
 
 namespace VirtualPathCore.Tests;
@@ -486,5 +488,71 @@ public class UiWiringTests
 
         string appCode = File.ReadAllText(Path.Combine(CoreDirectory, "App.axaml.cs"));
         Assert.Contains("SafeUiAction.Run(() => InitializeAsync(startup, desktop)", appCode);
+    }
+
+    [Fact]
+    public void LightTheme_CheckedAndSelectedStates_ReassertThemeForegroundTokens()
+    {
+        // FluentTheme paints checked ToggleButton / selected tree/list/combo content with a hard-coded white
+        // Foreground that vanishes on the light palette. App.axaml must re-assert our theme tokens on both the
+        // template ContentPresenter and the item itself, and LineIcon must share TextElement.ForegroundProperty
+        // so icons without an explicit Foreground inherit the ambient colour instead of defaulting to white.
+        string app = File.ReadAllText(Path.Combine(CoreDirectory, "App.axaml"));
+
+        string Block(string selector)
+        {
+            int start = app.IndexOf($"<Style Selector=\"{selector}\">", StringComparison.Ordinal);
+            Assert.True(start >= 0, $"App.axaml is missing style '{selector}'");
+            int end = app.IndexOf("</Style>", start, StringComparison.Ordinal);
+            Assert.True(end > start, $"Unterminated style '{selector}'");
+            return app.Substring(start, end - start);
+        }
+
+        foreach (string selector in new[]
+                 {
+                     "ToggleButton:checked /template/ ContentPresenter#PART_ContentPresenter",
+                     "ToggleButton:checked:pointerover /template/ ContentPresenter#PART_ContentPresenter",
+                     "ToggleButton.tool /template/ ContentPresenter#PART_ContentPresenter",
+                     "ToggleButton.tool:pointerover /template/ ContentPresenter#PART_ContentPresenter",
+                     "ToggleButton.tool:checked /template/ ContentPresenter#PART_ContentPresenter",
+                     "ToggleButton.tool:checked:pointerover /template/ ContentPresenter#PART_ContentPresenter",
+                     "ToggleButton.inspector-tab /template/ ContentPresenter#PART_ContentPresenter",
+                     "ToggleButton.inspector-tab:pointerover /template/ ContentPresenter#PART_ContentPresenter",
+                     "ToggleButton.inspector-tab:checked /template/ ContentPresenter#PART_ContentPresenter",
+                     "ToggleButton.inspector-tab:checked:pointerover /template/ ContentPresenter#PART_ContentPresenter",
+                     "ToggleButton.side-action:checked /template/ ContentPresenter#PART_ContentPresenter",
+                 })
+        {
+            string block = Block(selector);
+            Assert.True(
+                block.Contains("Property=\"Foreground\"", StringComparison.Ordinal) ||
+                block.Contains("Property=\"TextElement.Foreground\"", StringComparison.Ordinal),
+                $"Style '{selector}' must re-assert a Foreground setter so light-theme checked content stays legible.");
+        }
+
+        foreach (string selector in new[]
+                 {
+                     "TreeViewItem:selected", "TreeViewItem:pointerover",
+                     "ListBoxItem:selected", "ListBoxItem:selected /template/ ContentPresenter",
+                     "ComboBoxItem:selected", "ComboBoxItem:pointerover",
+                     "MenuItem:pointerover"
+                 })
+        {
+            Assert.Contains("Property=\"Foreground\"", Block(selector));
+        }
+
+        Assert.Same(TextElement.ForegroundProperty, LineIcon.ForegroundProperty);
+    }
+
+    [Fact]
+    public void Toolbar_ViewToggles_UseDistinctIcons()
+    {
+        string main = File.ReadAllText(Path.Combine(CoreDirectory, "Views", "MainWindow.axaml"));
+        string icons = File.ReadAllText(Path.Combine(CoreDirectory, "Resources", "Themes", "Icons.axaml"));
+        foreach (string name in new[] { "IconViewTop", "IconViewFront", "IconViewRight" })
+        {
+            Assert.Contains($"x:Key=\"{name}\"", icons);
+            Assert.Contains($"StaticResource {name}", main);
+        }
     }
 }
