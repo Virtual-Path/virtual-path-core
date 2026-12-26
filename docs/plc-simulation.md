@@ -37,18 +37,21 @@ PlcSimulationWindow ──GET  /api/v1/plc/examples ─────────�
 ## 2. 3D scene (`PlcSimulationScene`)
 
 The window owns its own `SceneService` + `SimpleDrawingService` + `opengl:Renderer` (same rendering stack as the main
-viewport, MSAA 4×, PBR + shadows + bloom, camera orbit / pan / zoom via left-drag, right-drag, wheel). Objects are
-created from the built-in cube / cylinder / sphere / cone primitives; moving parts carry the `DynamicTransform`
-custom property so the renderer never bakes them into static batches. Device objects are tagged with `PlcRole` and
-`PlcDeviceId` custom properties for tests and lookup.
+viewport: MSAA 4×, PBR + shadows + bloom, camera orbit / pan / zoom via left-drag, right-drag, wheel). Geometry is
+built with `MeshBuilder` — chamfered beveled boxes, lathe-turned cylinders, tori and tube paths for hoses / cables —
+and merged per material into a handful of draw calls per device; materials use procedural surface detail
+(`BrushedMetal`, `PaintedMetal`, `Rubber`, `Cardboard`, `EpoxyFloor`). The cell sits on a framed workbench on an epoxy
+factory floor with a studio light rig (warm shadow-casting key + cool / warm fills). Moving parts carry the
+`DynamicTransform` custom property so the renderer never bakes them into static batches; device objects are tagged
+with `PlcRole` and `PlcDeviceId` custom properties for tests and lookup.
 
 | Device kind | Objects | Animation source |
 | --- | --- | --- |
-| `CYLINDER` | base, rear bracket, barrel + front cap (cylinders rotated along X), sliding chrome rod + amber pusher (`DynamicTransform`), retracted / extended sensor blocks | Rod + pusher X from the interpolated cylinder position; sensors glow green from `retractedInput` / `extendedInput` bits |
-| `VISION_STATION` | base, post, arm, camera body, lens, light cone (hidden while idle), beacon sphere, part cube | State from `PLANT` trace: `BUSY` = blue beacon + cyan cone + amber part; `PASS` = green beacon + green part; `NG` = red beacon + red part; `IDLE` = dim grey |
-| `CONVEYOR` | frame, belt, rails, legs, rollers, two moving parts (`DynamicTransform`, hidden while stopped), running lamp | `RUNNING` shows the running lamp and moves the two parts along the belt (phases derived from `SpacingMs` and the running elapsed time); `STOPPED` hides them |
-| — | PLC control cabinet with up to 8 output lamps (`Q…` sorted) | Lamp i mirrors the i-th output bit (green emissive when on, dark when off) |
-| — | bench slab | Static base under all devices; camera pose fits the total width |
+| `CYLINDER` | painted mounting plate with corner bolts and saddles, rear clevis bracket + pin, brushed anodized barrel + chamfered end caps + cushioning rings, four tie rods with hex nuts, brass push-in fittings with two blue PU hoses, reed-switch sensor bodies + cables + bezel LEDs, sliding chrome rod (fixed length, rear end always inside the barrel) + amber ribbed pusher (`DynamicTransform`) | Rod + pusher travel exactly `CylinderTravel` from the interpolated cylinder position; sensor LEDs glow green from `retractedInput` / `extendedInput` bits |
+| `VISION_STATION` | base + flange, brushed T-slot post and arm with clamp knob, camera housing with bezel plate and connector, lathe-turned lens barrel + glossy glass element, always-on LED ring light, light cone (hidden while idle), beacon dome on a pole, machined part (chamfered block + boss) on a fixture plate, routed camera cable | State from `PLANT` trace: `BUSY` = blue beacon + cyan cone + amber part; `PASS` = green beacon + green part; `NG` = red beacon + red part; `IDLE` = dim grey |
+| `CONVEYOR` | aluminium extrusion side beams, cross members, rollers + shafts, guide rails, legs + foot flanges, painted end caps, gearbox + fluted motor, photo-eye and reflector posts, motor / sensor cables, rubber belt, two cardboard cartons with tape strips (`DynamicTransform`, hidden while stopped), running LED | `RUNNING` shows the running lamp and moves the two cartons along the belt (phases derived from `SpacingMs` and the running elapsed time); `STOPPED` hides them |
+| — | light-grey PLC control cabinet with door, hinges, latch, ventilation louvres, feet, yellow warning label, chrome lamp bezels and up to 8 LED lamps (`Q…` sorted) | Lamp i mirrors the i-th output bit (green emissive when on, dark when off) |
+| — | steel workbench top with lower shelf, brushed aluminium extrusion legs / braces, rubber levelling feet, epoxy factory floor | Static base under all devices; studio lighting rig and camera pose fitted to the total width |
 
 Devices are laid out left-to-right in scenario order with a 0.35 m gap (cylinder slot 2.1 m, vision slot 1.15 m, conveyor
 slot 3.25 m). Typical closed-loop cell (one cylinder + one vision station): camera target around the bench centre,
