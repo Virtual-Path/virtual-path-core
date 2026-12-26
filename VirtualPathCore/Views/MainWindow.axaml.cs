@@ -989,6 +989,44 @@ namespace VirtualPathCore.Views
             }
         }
 
+        /// <summary>Enter commits the optional process / buffer text fields (LostFocus commits them otherwise).</summary>
+        private void OnStationFieldKeyDown(object? sender, KeyEventArgs e)
+        {
+            if (e.Key != Key.Enter || sender is not TextBox box) return;
+            if (box.DataContext is not StationInspectorViewModel inspector) return;
+            string text = box.Text ?? "";
+            switch (box.Name)
+            {
+                case "StationCycleSamplesBox":
+                    inspector.CycleSamples = text;
+                    box.Text = inspector.CycleSamples;
+                    break;
+                case "StationSetupBox":
+                    inspector.SetupText = text;
+                    box.Text = inspector.SetupText;
+                    break;
+                case "StationMtbfBox":
+                    inspector.MtbfText = text;
+                    box.Text = inspector.MtbfText;
+                    break;
+                case "StationMttrBox":
+                    inspector.MttrText = text;
+                    box.Text = inspector.MttrText;
+                    break;
+                case "StationBufferInBox":
+                    inspector.BufferInText = text;
+                    box.Text = inspector.BufferInText;
+                    break;
+                case "StationBufferOutBox":
+                    inspector.BufferOutText = text;
+                    box.Text = inspector.BufferOutText;
+                    break;
+                default:
+                    return;
+            }
+            e.Handled = true;
+        }
+
         private void ToggleSidebar(object? sender, RoutedEventArgs e)
         {
             _scenePaneOpen = !_scenePaneOpen;

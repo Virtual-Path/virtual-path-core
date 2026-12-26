@@ -65,7 +65,8 @@ public class MainViewModelPlaybackTests
             var body20 = ScenarioSceneGenerator.FindStationBody(vm.SceneService, "st_20")!;
             var body30 = ScenarioSceneGenerator.FindStationBody(vm.SceneService, "st_30")!;
             var body40 = ScenarioSceneGenerator.FindStationBody(vm.SceneService, "st_40")!;
-            Assert.Equal(PlantSceneBuilder.PlaceholderColor, body10.SceneObject.Material!.Albedo);
+            // All four machining-fixture models resolve to dedicated procedural meshes → resolved steel-blue body colour.
+            Assert.Equal(PlantSceneBuilder.ResolvedColor, body10.SceneObject.Material!.Albedo);
 
             // Load run record + events: the current frame is applied to the scene immediately.
             var run = PlaybackTestData.LoadMachiningRun();
@@ -149,13 +150,13 @@ public class MainViewModelPlaybackTests
             Assert.True(vm.IsEditingEnabled);
             Assert.True(vm.IsKeyframeDockMode);
             Assert.DoesNotContain(vm.SceneObjects, PlaybackScenePresenter.IsJobMarker);
-            Assert.Equal(PlantSceneBuilder.PlaceholderColor, body10.SceneObject.Material.Albedo);
-            Assert.Equal(PlantSceneBuilder.PlaceholderColor, body20.SceneObject.Material.Albedo);
-            Assert.Equal(PlantSceneBuilder.PlaceholderColor, body30.SceneObject.Material.Albedo);
-            Assert.Equal(PlantSceneBuilder.PlaceholderColor, body40.SceneObject.Material.Albedo);
+            Assert.Equal(PlantSceneBuilder.ResolvedColor, body10.SceneObject.Material.Albedo);
+            Assert.Equal(PlantSceneBuilder.ResolvedColor, body20.SceneObject.Material.Albedo);
+            Assert.Equal(PlantSceneBuilder.ResolvedColor, body30.SceneObject.Material.Albedo);
+            Assert.Equal(PlantSceneBuilder.ResolvedColor, body40.SceneObject.Material.Albedo);
             Assert.Equal(Vector3D<float>.Zero, body20.SceneObject.Material.Emissive);
             Assert.Equal(0f, body20.SceneObject.Material.EmissiveIntensity);
-            Assert.Equal("PlantPlaceholder", body20.SceneObject.Material.Name);
+            Assert.Equal("PlantEquipment", body20.SceneObject.Material.Name);
             Assert.Equal(4, vm.SceneObjects.Count(ScenarioSceneGenerator.IsGeneratedObject));
             Assert.DoesNotContain(vm.SceneObjects, PlantSceneBuilder.IsPlantVisualObject);
             Assert.True(vm.DeleteSelectedCommand.CanExecute(null));

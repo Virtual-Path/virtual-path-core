@@ -1,7 +1,7 @@
 # 整厂层级、设备模型库与 Scenario v1 互通
 
 里程碑 **M1a** 数据基座与 **M8** 几何 / 对齐切片：整厂场景层级、设备模型库、与 `virtual-path-sim` **Scenario v1** 契约的双向互通，
-让整厂层级与设备库在应用中可用的编辑面板（整厂浏览器、设备库浏览器、工位属性检查器、Scenario 导入 / 导出与占位 3D 可视化）、
+让整厂层级与设备库在应用中可用的编辑面板（整厂浏览器、设备库浏览器、工位属性检查器、Scenario 导入 / 导出与设备网格 3D 可视化）、
 **CAD 导入向导 + 占位符对齐** 界面（M1b / M8），以及进程内 **几何服务**（OBB 相交、净空、通道校验、包围盒查询与 JSON 导出，
 与仿真器的布局规则保持一致）。数据层是 `VirtualPathCore` 中不依赖 UI 的普通 .NET 代码；编辑器逻辑位于不依赖 UI 的 ViewModel 中，并有单元测试覆盖。
 
@@ -17,7 +17,7 @@
 | Scenario v1 | `VirtualPathCore/Models/Scenario/ScenarioV1.cs`、`ScenarioV1Json`、`ScenarioV1Mapper` |
 | 整厂编辑工作区 | `VirtualPathCore/ViewModels/PlantEditorViewModel.cs`、`PlantTreeNode`、`LibraryModelItem`、`StationInspectorViewModel`、`MainViewModel.Plant.cs`、`PlantStationPlacement`、`PlantChangeCommand` |
 | CAD 导入向导 + 对齐 | `Models/Cad/CadImportModels.cs`、`Models/Cad/CadAlignment.cs`、`Services/Cad/CadImportPlanner.cs`、`Services/Cad/CadPlacementMatcher.cs`、`Services/Cad/CadPlacementAlignment.cs`、`ViewModels/CadImportViewModel.cs`、`ViewModels/CadAlignmentViewModel.cs`、`Views/CadImportWindow.axaml(.cs)`、`Views/CadAlignmentWindow.axaml(.cs)` |
-| 占位 3D 可视化 | `VirtualPathCore/Services/PlantSceneBuilder.cs` |
+| 3D 可视化（设备网格） | `VirtualPathCore/Services/PlantSceneBuilder.cs` |
 | 桌面 UI | `VirtualPathCore/Views/MainWindow.axaml`（侧边栏「整厂」页签、工位检查器）、`Views/Components/AppMenu.axaml`、`Resources/Localization/Strings.*.axaml` |
 
 ## 统一约定
@@ -137,7 +137,7 @@ var layout = ProjectService.LoadPlantLayout(path); // 项目没有 PlantLayout �
     "id": "eq.cnc.vmc850@1.2.0",
     "name": "CNC Vertical Machining Center VMC850",
     "category": "machining",
-    "source": "builtin:placeholder/cnc-vmc850",
+    "source": "builtin:equip/cnc-vmc850",
     "footprint": { "width": 2400, "depth": 2200, "height": 2400 },
     "clearance": 1000,
     "tags": ["cnc", "milling", "machining"],
@@ -158,7 +158,7 @@ var layout = ProjectService.LoadPlantLayout(path); // 项目没有 PlantLayout �
 | `thumbnailPath` | 可选缩略图路径（相对清单目录） |
 | `version` | `major.minor.patch`（仅数字） |
 | `contentHash` | 见下文 |
-| `description` | 可选说明（用于标注占位映射） |
+| `description` | 可选说明（描述程序化模型或旧占位映射） |
 
 ### 来源与起始清单映射
 
@@ -166,9 +166,10 @@ var layout = ProjectService.LoadPlantLayout(path); // 项目没有 PlantLayout �
 
 - `builtin:part/<id>` —— `PartsLibrary.All` 中的零件（`roller`、`carton`、`pallet`、`bolt`、`flange`、`bracket`、`sensor-post`、`gear`）。
 - `builtin:scene/<kebab 场景 ID>` —— `IndustrialSceneGenerator` 的 `IndustrialSceneType`（`inspection-line`、`bin-picking`、`palletizing`、`assembly`、`measurement`、`surface-defect`）。
-- `builtin:placeholder/<name>` —— 尚无专属程序化生成器的设备的**有文档占位**（`BuiltinEquipmentSources.IsPlaceholder(source)` 为 true）；视口会为占位模型绘制一圈改进的占位外壳（见下文）。
+- `builtin:equip/<kind>` —— 由 `EquipmentMeshFactory` 用 `MeshBuilder` 图元构建的专属单机程序化网格：`sorter-delta`、`packer-carton`、`wrapper-stretch`、`cnc-lathe`、`cnc-vmc850`、`washer-ultrasonic`、`marker-laser`（`BuiltinEquipmentSources.EquipPrefix`；与其余真实 builtin 一样按已解析处理，`IsPlaceholder` 为 false）。
+- `builtin:placeholder/<name>` —— 为旧清单与自定义占位来源保留的**显式回退**（`BuiltinEquipmentSources.IsPlaceholder(source)` 为 true）；视口会为占位模型绘制改进的占位外壳（见下文）。
 
-Scenario v1 示例中出现的全部模型 ID 在起始清单中的映射：
+Scenario v1 示例中出现的全部模型 ID 在起始清单中的映射（11 个模型全部解析为真实几何，不再使用占位来源）：
 
 | 模型 ID | 来源 | 类型 |
 | --- | --- | --- |
@@ -176,13 +177,13 @@ Scenario v1 示例中出现的全部模型 ID 在起始清单中的映射：
 | `eq.conveyor.roller@1.0.0` | `builtin:part/roller` | 真实零件库模型 |
 | `eq.vision.station@1.0.0` | `builtin:scene/inspection-line` | 真实程序化替代（检测龙门 + 相机） |
 | `eq.robot.palletizer@1.2.0` | `builtin:scene/palletizing` | 真实程序化替代（机器人 + 托盘 + 进料辊道） |
-| `eq.sorter.delta@1.0.0` | `builtin:placeholder/sorter-delta` | 有文档占位 |
-| `eq.packer.carton@1.0.0` | `builtin:placeholder/packer-carton` | 有文档占位 |
-| `eq.wrapper.stretch@1.0.0` | `builtin:placeholder/wrapper-stretch` | 有文档占位 |
-| `eq.cnc.lathe@2.1.0` | `builtin:placeholder/cnc-lathe` | 有文档占位 |
-| `eq.cnc.vmc850@1.2.0` | `builtin:placeholder/cnc-vmc850` | 有文档占位 |
-| `eq.washer.ultrasonic@1.0.0` | `builtin:placeholder/washer-ultrasonic` | 有文档占位 |
-| `eq.marker.laser@1.0.0` | `builtin:placeholder/marker-laser` | 有文档占位 |
+| `eq.sorter.delta@1.0.0` | `builtin:equip/sorter-delta` | 专属程序化网格（底座、机柜、斜槽、分拣箱、指示灯柱） |
+| `eq.packer.carton@1.0.0` | `builtin:equip/packer-carton` | 专属程序化网格（输送床、龙门架 + 封箱头、纸箱料仓、控制箱） |
+| `eq.wrapper.stretch@1.0.0` | `builtin:equip/wrapper-stretch` | 专属程序化网格（转台 + 底座、缠膜立柱 / 滑架 / 膜卷、已缠绕托盘、安全护栏环 / 立柱） |
+| `eq.cnc.lathe@2.1.0` | `builtin:equip/cnc-lathe` | 专属程序化网格（封闭底座 + 滑门窗、主轴 / 卡盘、悬臂控制面板、排屑盘） |
+| `eq.cnc.vmc850@1.2.0` | `builtin:equip/cnc-vmc850` | 专属程序化网格（封闭罩 + 前门 / 观察窗、主轴箱立柱、工作台、带屏幕控制面板、冷却液箱） |
+| `eq.washer.ultrasonic@1.0.0` | `builtin:equip/washer-ultrasonic` | 专属程序化网格（清洗槽 + 液体、翻盖、控制箱、网篮提手） |
+| `eq.marker.laser@1.0.0` | `builtin:equip/marker-laser` | 专属程序化网格（机柜底座、立柱、激光头 + 镜头 / 光束、工作台、安全窗、控制面板） |
 
 ### 设备网格解析（`builtin:` 来源）
 
@@ -197,15 +198,19 @@ Scenario v1 示例中出现的全部模型 ID 在起始清单中的映射：
 | 其他 `builtin:scene/<scene-id>` | 最多 8 个生成的设备部件（排除地面 / 墙体 / 工件），顺序确定 |
 | `builtin:part/roller` + `conveyor` | 多辊滚筒输送床：按宽度排布真实的 `PartsLibrary` 滚筒套筒与轴，再加边梁、支腿与脚座（合并为 `Rollers`、`RollerShafts` 两个部件） |
 | 其他 `builtin:part/<id>` | `PartsLibrary` 装配体适配到模型包络，按材质合并 |
-| `builtin:placeholder/<name>` | 占位外壳：倒角琥珀色机柜 + 深色底座 / 顶盖 + 类别色色带（`SurfaceDetail.PaintedMetal`） |
-| 未知 ID / 未知 builtin / 外部 `.glb` 路径 | 未知色纯包络盒（不生成嵌套部件） |
+| `builtin:equip/<kind>` | 由 `MeshBuilder` 图元（盒体、杆、圆柱 / 圆管、圆环弧）构建的专属单机网格，按材质分组为部件并使用 `PlantMachine*` 材质（类别色机身、钢、镀铬、玻璃、自发光屏幕 / 信号灯、橡胶、纸板、薄膜、液体、安全黄）：`sorter-delta`（7 个部件：`Base`、`Cabinet`、`Chutes`、`Bins`、`BinLiners`、`IndicatorPost`、`IndicatorLight`）、`packer-carton`（9 个部件：`Frame`、`Belt`、`Cartons`、`Feet`、`Gantry`、`SealingHead`、`ControlBox`、`Screen`、`Beacon`）、`wrapper-stretch`（9 个部件：`Base`、`Turntable`、`Pallet`、`Load`、`FilmWrap`、`Mast`、`FilmArm`、`FilmRoll`、`SafetyRing`）、`cnc-lathe`（11 个部件：`Base`、`Enclosure`、`DoorFrame`、`Window`、`Spindle`、`ChuckJaws`、`ChipTray`、`ControlArm`、`ControlPanel`、`Screen`、`PanelButtons`）、`cnc-vmc850`（13 个部件：`Base`、`Enclosure`、`DoorFrame`、`Window`、`Worktable`、`ToolHolder`、`SpindleNose`、`Hardware`、`ControlScreen`、`PanelButtons`、`EStop`、`Beacon`、`CoolantTank`）、`washer-ultrasonic`（9 个部件：`Base`、`Cabinet`、`TankRim`、`Liquid`、`Lid`、`Basket`、`ControlBox`、`Screen`、`Buttons`）、`marker-laser`（15 个部件：`Base`、`Cabinet`、`Table`、`Workpiece`、`Column`、`Frame`、`Window`、`LaserHead`、`Lens`、`LensGlass`、`LaserBeam`、`ControlPanel`、`Screen`、`Buttons`、`StatusLight`） |
+| `builtin:placeholder/<name>` | 旧清单的显式回退：占位外壳（倒角琥珀色机柜 + 深色底座 / 顶盖 + 类别色色带，`SurfaceDetail.PaintedMetal`） |
+| 未知 builtin（含未知 `builtin:equip/<kind>`）/ 外部 `.glb` 路径 | 回退到占位外壳 |
+| 未知模型 ID（不在设备库中） | 未知色纯包络盒（不生成嵌套部件） |
 
 - **几何共享**：描述符只构建一次（用 `IndustrialSceneGenerator` 无头生成场景、用 `PartsLibrary` 构件），拟合进模型包络
   （`宽 × 高 × 深`，底面在 `Y = 0`，X/Z 居中），按材质合并后缓存。所有工位引用同一批 `MeshData` 实例——不会为每个工位复制顶点数据；只有
   `SceneObject` 节点、变换与 `Material` 副本是逐工位的。
-- **材质**：真实网格保留生成器调色板（拉丝铝、机床蓝漆、橡胶皮带、自发光指示灯等）；`EquipmentPalette.CategoryColor(category)`
-  为各品类提供克制的色彩（输送线钢蓝、检测青绿、机器人暖棕橙、机加石板灰蓝、包装牛皮纸色、分拣紫灰、清洗青灰、打标暖灰），用于简化 LOD 轮廓，
-  占位强调色则把类别色与琥珀占位色混合。
+- **材质**：真实网格保留生成器调色板（拉丝铝、机床蓝漆、橡胶皮带、自发光指示灯等）；`builtin:equip/<kind>` 专属网格使用
+  `EquipmentPalette.CategoryColor(category)` 的 `PlantMachineBody`（输送线钢蓝、检测青绿、机器人暖棕橙、机加石板灰蓝、包装牛皮纸色、分拣紫灰、
+  清洗青灰、打标暖灰），以及共享的 `PlantMachineSteel` / `Base` / `Chrome` / `Rubber` / `Glass` / `Screen` / `Signal` /
+  `Cardboard` / `Wood` / `Film` / `Safety` / `Liquid` / `Coolant` / `Laser` / `Stop` 材质。简化 LOD 轮廓使用相同的类别色；
+  旧占位外壳的强调色仍把类别色与琥珀占位色混合。
 - **简化 LOD**（`EquipmentDetailLevel.Simplified`）为每个模型返回单个类别色轮廓部件。
 - **健壮性**：未知 ID、未知 builtin 目标、外部路径以及抛异常的生成器都不会让场景生成崩溃——解析器捕获构建失败并回退到占位外壳（或未知盒体）。
 
@@ -308,7 +313,7 @@ M1a 的 UI 切片在主窗口中提供整厂层级与设备库的编辑能力。
 
 - 位于 **整厂** 页签底部，加载 `EquipmentLibrary.LoadDefault()`。
 - 搜索框（ID / 名称 / 类别 / 描述 / 标签）与 **类别**、**标签** 下拉框过滤列表；清除按钮重置全部筛选。每行显示模型名称、
-  `builtin:placeholder/...` 来源的 **占位** 徽标、类别以及毫米制的占地 / 净空；提示框显示模型 ID 与描述。
+  仅对旧 `builtin:placeholder/...` 来源显示的 **占位** 徽标（起始清单 11 个模型均不显示）、类别以及毫米制的占地 / 净空；提示框显示模型 ID 与描述。
 - **添加为工位** 将所选模型追加到所选产线：`ModelId` 为设备库 ID，占地 `width` / `depth` 与 `clearance` 复制自模型
   （未知模型回退为 1 m × 1 m / 0 mm），名称取模型名称并在产线内去重，位置紧挨着前一个工位沿 +X 放置
   （`prevX + prevExtentX / 2 + prevClearance + clearance + width / 2`，Z 相同，`Y = 0`；前一个工位的 X 向占用范围会考虑其
@@ -317,6 +322,7 @@ M1a 的 UI 切片在主窗口中提供整厂层级与设备库的编辑能力。
 ### 工位检查器
 
 字段在 Enter 或失去焦点时提交；每个字段都会校验、按（工位, 字段）合并为一个撤销步骤，并同步反映在整厂树中。
+工艺 / 缓冲区字段共用同一错误卡片：非法输入恢复为已保存的值。可选的工艺 / 缓冲区值为文本框——留空即从 JSON 中省略该项。
 
 | 字段 | 属性 | 规则 |
 | --- | --- | --- |
@@ -326,8 +332,18 @@ M1a 的 UI 切片在主窗口中提供整厂层级与设备库的编辑能力。
 | 绕 Y 旋转 | `Transform.RotY`（度） | 有限数 |
 | 占地宽度 / 深度 | `Footprint.Size`（mm） | 有限数且 `> 0` |
 | 净空 | `Footprint.Clearance`（mm） | 有限数且 `>= 0` |
+| 节拍时间分布与参数 | `Process.CycleTime` | 类型下拉框 `constant`、`uniform`、`triangular`、`normal`、`lognormal`、`exponential`、`empirical`；只显示并保存当前类型的参数：`constant` → value；`uniform` → min、max（`min <= max`）；`triangular` → min、mode、max（`min <= mode <= max`）；`normal` → mean、stdDev（`stdDev > 0`，已有的可选 `min`/`max` 截断边界会保留）；`lognormal` → mu（任意有限数）、sigma（`sigma > 0`）；`exponential` → mean（`mean > 0`）；`empirical` → 以逗号 / 分号 / 空白分隔的样本列表（`>= 0`，至少一个；可带 `[...]` 方括号）。除 mu 外参数均为有限数且 `>= 0`。切换类型时重叠参数沿用，其余丢弃（默认值：constant `0`；uniform `[0, 1]` / `[0, value]`；triangular `0 / 1 / 2`；normal `0 / 1`；lognormal `0 / 1`；exponential `1`；empirical 单个样本）。 |
+| 换型时间 | `Process.Setup`（秒） | 可选；留空清除（`null`，从 JSON 省略）；有限数且 `>= 0` |
+| MTBF | `Process.Mtbf`（秒） | 可选；留空清除；有限数且 `> 0` |
+| MTTR | `Process.Mttr`（秒） | 可选；留空清除；有限数且 `>= 0` |
+| 报废率 | `Process.ScrapRate` | 有限数，范围 `[0, 1]` |
+| 缓冲区入口 / 出口容量 | `Buffer.In.Capacity` / `Buffer.Out.Capacity` | 可选整数槽位数（`>= 0`）；留空清除该侧（两侧都为空时同时清除 `Buffer`） |
 
-非法输入不会生效：字段恢复为已保存的值，并在卡片中显示本地化错误信息。
+首次编辑相关字段前 `PlantStation.Process` 与 `PlantStation.Buffer` 保持 `null`（在无工艺的工位上提交未改动的默认报废率 `0` 不产生任何变更）。
+在无工艺的工位上编辑换型时间 / MTBF / MTTR / 报废率时会创建 `cycleTime = constant(0)` 的工艺块，确保导出 Scenario 时工艺块合法。
+每个字段使用独立合并键（`station:<id>:process.cycle.<field>`、`process.setup|mtbf|mttr|scraprate`、`buffer.in|out`），
+因此同一字段的连续编辑合并为一条撤销记录，不同字段各自成步；每次提交或校验失败后都会从实时模型刷新整个检查器，
+切换选中工位后旧检查器实例的编辑会被忽略。
 
 ### Scenario v1 导入 / 导出
 
@@ -337,6 +353,10 @@ M1a 的 UI 切片在主窗口中提供整厂层级与设备库的编辑能力。
   当前整厂保持不变。
 - **文件 → 导出 → 导出场景 JSON...** 生成 `ScenarioV1Mapper.ToScenario(plant, template)` 并用 `ScenarioV1Json.Save` 写出
   （文件选择器，`*.json`）。区域 / 产线 / 工位始终来自当前整厂；产品、订单、班次、通道、连接、仿真与元数据保留自导入模板。
+  每个工位的 `transform`、`footprint` 以及 `process` / `buffer` 块都从实时整厂导出：`Process.CycleTime`（仅当前分布的字段，
+  未使用字段保持 `null` 并被省略）、已设置的 `setup` / `mtbf` / `mttr` / `scrapRate`，以及已设置的 `buffer.in` / `buffer.out`
+  容量；无工艺的工位导出 `cycleTime = constant(0)`。重新导入导出的 JSON 可恢复相同的工艺 / 缓冲区数值（由
+  `StationInspectorProcessBufferTests` 验证）。
   新建项目、打开项目或未导入过场景时模板为空，导出会合成最小 Scenario（单一产品按顺序经过全部工位 + 默认 8 小时班次 + 默认仿真）。
 
 ### CAD 导入向导与占位符对齐（M1b / M8）
@@ -430,27 +450,31 @@ M1a 的 UI 切片在主窗口中提供整厂层级与设备库的编辑能力。
   （sidecar 毫米 → 场景米制）。它被 `.vpproj` 保存过滤（`SceneRootsForSave` / `IsGeneratedSceneRoot`），下次导入时替换，不会被回放工位着色触碰，
   并可在 **文件 → 显示/隐藏 CAD 参考模型**（`ToggleCadReferenceCommand`）中切换显示——对整棵子树切换 `Active`，几何保留以即时切换。
   缺失或损坏的 GLB 不会抛异常：`HasCadReference` 保持 false，`CadReferenceStatus` 给出原因。
-- **验证**：`EquipmentMeshResolverTests`（各 `builtin:` 前缀、占位、未知 ID、缓存键、包络内包围盒、类别材质）、`PlantLodPolicyTests`、
-  `PlantSpatialIndexTests`（300 工位、与暴力实现等价、延迟）、`PlantScenePerformanceTests`（300 工位生成耗时、几何共享、合批、空间遍历）、
-  `PlantEquipmentVisualTests`（嵌套视觉、几何共享、回放着色、视图模型接线、本地化键）与 `CadGlbSceneLoaderTests`（微型 GLB、缺失 / 损坏文件、
-  导入 / 重载 / 替换 / 显隐、保存过滤、真实 sidecar 集成）。
+- **验证**：`EquipmentMeshResolverTests`（各 `builtin:` 前缀、7 个专属 `builtin:equip/<kind>` 网格与旧占位外壳的对比、旧占位来源、
+  未知 ID / 未知 kind、缓存键、包络内包围盒、类别材质）、`PlantLodPolicyTests`、`PlantSpatialIndexTests`（300 工位、与暴力实现等价、延迟）、
+  `PlantScenePerformanceTests`（300 工位生成耗时、几何共享、合批、空间遍历）、`PlantEquipmentVisualTests`（嵌套视觉、几何共享、回放着色、
+  视图模型接线、本地化键）、`StationInspectorProcessBufferTests`（全部 7 种节拍分布、工艺 / 缓冲区校验、撤销合并、Scenario v1 往返、
+  本地化键）与 `CadGlbSceneLoaderTests`（微型 GLB、缺失 / 损坏文件、导入 / 重载 / 替换 / 显隐、保存过滤、真实 sidecar 集成）。
 
 ## 局限与后续步骤
 
-- **设备视觉 / LOD 限制**：起始 11 个模型中有 7 个是有文档占位，渲染为改进后的占位外壳（倒角机柜、底座、顶盖、类别色带）而非专属机床网格；清单引用的
-  外部 `.glb` / `.gltf` 设备来源在视口中仍回退到占位外壳（目前只有 CAD 参考管线加载 GLB）。部件共享 CPU 几何并按材质静态合批，但渲染器在上传时仍会为每个对象
-  创建独立的 GPU `Mesh`（尚未实现共享 GPU 缓冲 / 硬件实例化），停用的旧工位主体盒体仍作为极小的 CPU 网格留在场景图中。相机距离 LOD（`PlantLodPolicy.Decide*`）
-  已实现为纯函数并有测试，但尚未逐帧应用；整厂超过 80 个工位时生成阶段即切换为简化轮廓，此时单个工位不会自动恢复精细细节。单机程序化生成器（CNC、分拣机、缠绕机、
-  清洗机、激光打标机、装箱机）仍待实现。
+- **设备视觉 / LOD 限制**：起始 11 个模型全部解析为程序化几何（4 个场景 / 零件库替代 + 7 个专属 `builtin:equip/<kind>` 网格）；
+  `builtin:placeholder/...` 仍作为旧清单与未知 builtin 来源的显式回退，渲染改进后的占位外壳（倒角机柜、底座、顶盖、类别色带）而非专属机床网格；
+  清单引用的外部 `.glb` / `.gltf` 设备来源在视口中仍回退到占位外壳（目前只有 CAD 参考管线加载 GLB）。专属网格由盒体 / 杆 / 圆柱 / 圆管 /
+  圆环弧构成并按材质分组（每个模型 7–15 个部件、约 950–2 500 个三角形）；它们是可辨识的轮廓而非 CAD 级复刻（无内部机构、无运动部件、
+  观察窗为不透明外壳）。部件共享 CPU 几何并按材质静态合批，但渲染器在上传时仍会为每个对象创建独立的 GPU `Mesh`（尚未实现共享 GPU 缓冲 /
+  硬件实例化），停用的旧工位主体盒体仍作为极小的 CPU 网格留在场景图中。相机距离 LOD（`PlantLodPolicy.Decide*`）已实现为纯函数并有测试，
+  但尚未逐帧应用；整厂超过 80 个工位时生成阶段即切换为简化轮廓，此时单个工位不会自动恢复精细细节。
 - **CAD 导入 / 对齐限制**：转换后的 GLB 作为静态参考模型渲染（支持 `ModelImporterService` 已实现的索引图元、节点平移 / 旋转 / 缩放、PBR 因子与贴图路径；
   节点的 `matrix` 旋转 / 缩放、蒙皮、变形目标与动画被忽略；没有图层树 / 逐图层显隐，除共享原点外没有图纸到整厂的额外偏移；参考模型按缓存路径重建——GLB 缺失只会关闭参考模型）。
   DWG 需先导出为 DXF；对齐只列出 DXF 块引用与 IFC / STEP 叶子构件（不含装配体或空间容器），对话框中位置 / 旋转为只读，忽略 DXF 引用缩放；
   匹配基于词元 + 别名（无模糊编辑距离，因此单独写 `CNC` 仍为歧义）。详见 `docs/cad-import.zh-CN.md`。
 - **几何校验范围**：仅覆盖两两占地相交 / 净空与通道宽度（Scenario v1 通道只有 width / minWidth，没有几何）；不含高度 / 垂直净空或可达性校验，
   几何 JSON 是编辑器侧报告而非 Scenario v1 文档。权威校验仍是 `virtual-path-sim` 对导出 Scenario JSON 执行的 `ScenarioValidator`。
-- **编辑范围**：桌面 UI 覆盖 添加 / 重命名 / 删除 / 选择、上述工位字段、设备库搜索 / 放置、CAD 导入 + 对齐与 Scenario v1 导入 / 导出。尚未提供：
+- **编辑范围**：桌面 UI 覆盖 添加 / 重命名 / 删除 / 选择、上述工位字段（变换、占地 / 净空、工艺节拍 / 换型 / MTBF / MTTR / 报废率与缓冲区容量）、
+  设备库搜索 / 放置、CAD 导入 + 对齐与 Scenario v1 导入 / 导出。尚未提供：
   跨产线 / 区域的拖拽重排或改挂（模型中已有 `MoveStation` / `MoveLine` / `MoveZone` / `MoveEquipment`）、2D 占地 / 净空叠加显示、
-  吸附放置、工艺 / 缓冲区编辑、设备库增删改与版本回退、自定义清单加载。
+  吸附放置、编辑 `normal` 分布的截断边界（`min` / `max` 在编辑时会保留，但只能在 JSON 中修改）、设备库增删改与版本回退、自定义清单加载。
 - **Scenario 模板保持原样**：导入后增删或重排工位不会重写模板的 `products[].route` 与 `connections[]`，因此它们可能引用已不存在的
   工位 ID（`virtual-path-sim` 校验时会报告 `route_unknown_station` / `connection_unknown_station`）。无模板导出时会合成最小
   Scenario，使单一产品按顺序经过当前全部工位。

@@ -10,7 +10,7 @@ public static class EquipmentSources
 {
     public const string BuiltinPrefix = "builtin:";
 
-    /// <summary>True for documented procedural references (<c>builtin:part/roller</c>, <c>builtin:scene/palletizing</c>, <c>builtin:placeholder/...</c>).</summary>
+    /// <summary>True for documented procedural references (<c>builtin:part/roller</c>, <c>builtin:scene/palletizing</c>, <c>builtin:equip/cnc-lathe</c>, <c>builtin:placeholder/...</c>).</summary>
     public static bool IsBuiltin(string? source)
         => source != null && source.StartsWith(BuiltinPrefix, StringComparison.Ordinal);
 

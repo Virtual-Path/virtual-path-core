@@ -1,7 +1,7 @@
 {
   "schemaVersion": "1.0",
   "name": "Virtual Path Core Starter Equipment Library",
-  "description": "Starter equipment manifest for the M1a plant floor. Sources use documented builtin: procedural references (PartsLibrary parts / IndustrialSceneGenerator scenes) or builtin:placeholder/... entries where Core has no dedicated single-equipment generator yet. Content hashes are deterministic metadata hashes for all entries; relative glTF sources hash the file bytes (see docs/plant-and-equipment.md).",
+  "description": "Starter equipment manifest for the M1a plant floor. Sources use documented builtin: procedural references: dedicated builtin:equip/<kind> single-equipment meshes, PartsLibrary parts (builtin:part/...) and IndustrialSceneGenerator scenes (builtin:scene/...). builtin:placeholder/... entries remain supported as an explicit fallback for older manifests. Content hashes are deterministic metadata hashes for all entries; relative glTF sources hash the file bytes (see docs/plant-and-equipment.md).",
   "models": [
     {
       "id": "eq.conveyor.belt@1.0.0",
@@ -67,7 +67,7 @@
       "id": "eq.sorter.delta@1.0.0",
       "name": "Delta Sorter",
       "category": "sorting",
-      "source": "builtin:placeholder/sorter-delta",
+      "source": "builtin:equip/sorter-delta",
       "footprint": {
         "width": 1600,
         "depth": 1600,
@@ -80,14 +80,14 @@
         "sorting"
       ],
       "version": "1.0.0",
-      "contentHash": "8e418595682c90d917028a2402ff730412fcff53e19463a566de3b7d69673aaf",
-      "description": "Documented placeholder: no dedicated delta-sorter generator exists in Core yet; footprint and clearance are reserved from the Scenario v1 examples."
+      "contentHash": "3391bce179a9ec61f6faab6662520ba6e59dd7426dcae4bf833f365a9d63e0a6",
+      "description": "Delta sorter. Procedural model: central base cabinet, four angled chute arms, collection bins and an indicator post."
     },
     {
       "id": "eq.packer.carton@1.0.0",
       "name": "Carton Case Packer",
       "category": "packaging",
-      "source": "builtin:placeholder/packer-carton",
+      "source": "builtin:equip/packer-carton",
       "footprint": {
         "width": 2400,
         "depth": 1800,
@@ -100,8 +100,8 @@
         "packaging"
       ],
       "version": "1.0.0",
-      "contentHash": "e500836f398539c6d7d1899a3e8339a68532ecab1b38e23108d096a395e1f72c",
-      "description": "Documented placeholder: no dedicated case-packer generator exists in Core yet; footprint and clearance are reserved from the Scenario v1 examples."
+      "contentHash": "db79bda80f2daae4ebb0f4a3002332854e9d4bf75b57ae83c7a88695056188db",
+      "description": "Carton case packer. Procedural model: conveyor bed, gantry frame with sealing head, carton magazine and control box."
     },
     {
       "id": "eq.robot.palletizer@1.2.0",
@@ -127,7 +127,7 @@
       "id": "eq.wrapper.stretch@1.0.0",
       "name": "Stretch Wrapper",
       "category": "packaging",
-      "source": "builtin:placeholder/wrapper-stretch",
+      "source": "builtin:equip/wrapper-stretch",
       "footprint": {
         "width": 2000,
         "depth": 2000,
@@ -140,14 +140,14 @@
         "packaging"
       ],
       "version": "1.0.0",
-      "contentHash": "3100a941f112537933bb2a60ed5a05fa618f9bb472c89b0f9ecd194122025144",
-      "description": "Documented placeholder: no dedicated stretch-wrapper generator exists in Core yet; footprint and clearance are reserved from the Scenario v1 examples."
+      "contentHash": "653c2e08d820700da6721c930e59f00b0edeffc6c5b9bc0fd5ef2914dd42889f",
+      "description": "Stretch wrapper. Procedural model: round turntable and base, film mast with carriage and roll, wrapped pallet load and safety ring/posts."
     },
     {
       "id": "eq.cnc.lathe@2.1.0",
       "name": "CNC Lathe",
       "category": "machining",
-      "source": "builtin:placeholder/cnc-lathe",
+      "source": "builtin:equip/cnc-lathe",
       "footprint": {
         "width": 2600,
         "depth": 2000,
@@ -160,14 +160,14 @@
         "machining"
       ],
       "version": "2.1.0",
-      "contentHash": "d2506ad002ce3ebb366e8c8c659fc09094be56c8d051e6bf0538474817ad7904",
-      "description": "Documented placeholder: no dedicated CNC lathe generator exists in Core yet; footprint and clearance are reserved from the Scenario v1 examples."
+      "contentHash": "3e728d477e006b90caf621d6990e3cc479c724fed44d8caa4cb0ca3fa5e013d3",
+      "description": "CNC lathe. Procedural model: enclosed base with sliding-door window, spindle/chuck cylinder, control panel on an arm and chip tray."
     },
     {
       "id": "eq.cnc.vmc850@1.2.0",
       "name": "CNC Vertical Machining Center VMC850",
       "category": "machining",
-      "source": "builtin:placeholder/cnc-vmc850",
+      "source": "builtin:equip/cnc-vmc850",
       "footprint": {
         "width": 2400,
         "depth": 2200,
@@ -180,14 +180,14 @@
         "machining"
       ],
       "version": "1.2.0",
-      "contentHash": "864f7ec0a1cdf002a91c2b0c96dd908fc41c545aadf897c607ce6c572a545651",
-      "description": "Documented placeholder: no dedicated vertical machining centre generator exists in Core yet; footprint and clearance are reserved from the Scenario v1 examples."
+      "contentHash": "7666b7bd59c3fee4c62162c34299a84269c5486de5c758692fe8ce2b78991db2",
+      "description": "CNC vertical machining centre. Procedural model: enclosure with front door/window, spindle head column, worktable, control panel with screen and coolant tank."
     },
     {
       "id": "eq.washer.ultrasonic@1.0.0",
       "name": "Ultrasonic Washer",
       "category": "cleaning",
-      "source": "builtin:placeholder/washer-ultrasonic",
+      "source": "builtin:equip/washer-ultrasonic",
       "footprint": {
         "width": 1800,
         "depth": 1500,
@@ -200,14 +200,14 @@
         "cleaning"
       ],
       "version": "1.0.0",
-      "contentHash": "efa9b43370847c69333b8231ae491a74d2f1929d3ae31255aeddac4cda50e66c",
-      "description": "Documented placeholder: no dedicated ultrasonic washer generator exists in Core yet; footprint and clearance are reserved from the Scenario v1 examples."
+      "contentHash": "34156d8beaf61b477cf2c5773d81c2582e0f54f36dff83bcb9e8b581200bf0cf",
+      "description": "Ultrasonic washer. Procedural model: tank with liquid, hinged lid, control box with screen and basket handle."
     },
     {
       "id": "eq.marker.laser@1.0.0",
       "name": "Laser Marking Station",
       "category": "marking",
-      "source": "builtin:placeholder/marker-laser",
+      "source": "builtin:equip/marker-laser",
       "footprint": {
         "width": 1600,
         "depth": 1400,
@@ -220,8 +220,8 @@
         "traceability"
       ],
       "version": "1.0.0",
-      "contentHash": "d2e9b2160cf3e75dc055f8b4082994da28aef0211dd099a7e173927560e6800a",
-      "description": "Documented placeholder: no dedicated laser marking station generator exists in Core yet; footprint and clearance are reserved from the Scenario v1 examples."
+      "contentHash": "66ec296f05abaf74733f625477cb5d018f77c49dfc407e3d61f7cc224ee7370c",
+      "description": "Laser marking station. Procedural model: cabinet base, column, laser head with lens, work table, safety window and control panel."
     }
   ]
 }

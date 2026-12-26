@@ -184,7 +184,7 @@ public class ScenarioSceneGeneratorTests
         var st30 = stations.Single(s => s.Id == "st_30");
         st30.Footprint.Clearance = null;
         var st40 = stations.Single(s => s.Id == "st_40");
-        st40.ModelId = "eq.cnc.vmc850@1.2.0"; // another placeholder model with a different height
+        st40.ModelId = "eq.cnc.vmc850@1.2.0"; // another resolved machining model with a different height
 
         var third = ScenarioSceneGenerator.Sync(scene, modified, library);
         Assert.Equal(0, third.Added);
@@ -228,11 +228,12 @@ public class ScenarioSceneGeneratorTests
         Assert.Equal(ScenarioSceneGenerator.StationBodyKind, ScenarioSceneGenerator.GetSpecKind(root30.Children[0]));
         Assert.Same(bodiesBefore["st_30"], root30.Children[0]);
 
-        // st_40: model switch to another placeholder (amber) keeps the body object but updates size/height/material.
+        // st_40: model switch to another resolved machining model keeps the body object but updates size/height/material and swaps the nested parts.
         var body40 = ScenarioSceneGenerator.FindStationBody(scene, "st_40")!;
         Assert.Same(bodiesBefore["st_40"], body40);
-        Assert.Equal(PlantSceneBuilder.PlaceholderColor, body40.SceneObject.Material!.Albedo);
+        Assert.Equal(PlantSceneBuilder.ResolvedColor, body40.SceneObject.Material!.Albedo);
         Assert.Equal(2.4f, body40.SceneObject.GetCustomProperty<ParametricPrimitive>("Parametric")!.SizeY, 3);
+        Assert.Equal(13, PlantEquipmentVisuals.FindParts(body40).Count); // laser marker (15 parts) → VMC850 (13 parts)
 
         // Re-adding clearance to st_30 recreates only the missing pad child and marks st_30 updated.
         modified.Zones[0].Lines[0].Stations.Single(s => s.Id == "st_30").Footprint.Clearance = 500f;

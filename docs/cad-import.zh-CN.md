@@ -288,7 +288,7 @@ IFC 空间容器 / STEP 装配体不会列出，只列出叶子 `component` 节�
 ```powershell
 # C#（无需 Python：假进程工厂 + 脚本化的假 Python 子进程；向导 / 匹配 / 几何 / GLB 参考加载测试均不依赖 UI；
 # 真实 sidecar 与 DXF→对齐、DXF→GLB→场景 集成测试在缺少 venv 或 ezdxf 时直接返回）
-dotnet test VirtualPathCore.sln          # 当前 646 项测试
+dotnet test VirtualPathCore.sln          # 当前 658 项测试
 
 # Python sidecar（未安装 cadquery-ocp / ifcopenshell 时 STEP/IFC 测试自动跳过）
 tools\cad-convert\.venv\Scripts\python.exe -m pytest tools\cad-convert\tests -q   # 24 passed

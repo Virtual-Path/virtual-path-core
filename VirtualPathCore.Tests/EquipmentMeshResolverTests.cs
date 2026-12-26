@@ -73,14 +73,25 @@ public class EquipmentMeshResolverTests
         }
     }
 
+    private static readonly string[] DedicatedEquipModels =
+    {
+        "eq.sorter.delta@1.0.0",
+        "eq.packer.carton@1.0.0",
+        "eq.wrapper.stretch@1.0.0",
+        "eq.cnc.lathe@2.1.0",
+        "eq.cnc.vmc850@1.2.0",
+        "eq.washer.ultrasonic@1.0.0",
+        "eq.marker.laser@1.0.0"
+    };
+
     [Fact]
-    public void StarterLibrary_EveryModel_ResolvesToMeshDescriptor_MatchingSourceKind()
+    public void StarterLibrary_EveryModel_ResolvesToRealMesh_NeverPlaceholder()
     {
         var library = EquipmentLibrary.LoadDefault();
         var resolver = new PlantModelMeshResolver();
 
         Assert.Equal(11, library.Models.Count);
-        int resolved = 0, placeholder = 0;
+        int resolved = 0, dedicated = 0, placeholder = 0;
         foreach (var model in library.Models)
         {
             var descriptor = resolver.Resolve(model);
@@ -100,10 +111,6 @@ public class EquipmentMeshResolverTests
                 placeholder++;
                 Assert.Equal(EquipmentMeshKind.Placeholder, descriptor.Kind);
                 Assert.True(descriptor.IsPlaceholder);
-                Assert.DoesNotContain("PartsLibrary", descriptor.Summary);
-                Assert.DoesNotContain("IndustrialSceneGenerator", descriptor.Summary);
-                Assert.Equal(new[] { "Plinth", "Cabinet", "CategoryBand", "Cap" }, descriptor.Parts.Select(p => p.Name).ToArray());
-                Assert.Contains(descriptor.Parts, p => p.Material.Name == "PlantPlaceholder" && p.Material.Albedo == PlantSceneBuilder.PlaceholderColor);
             }
             else
             {
@@ -112,11 +119,127 @@ public class EquipmentMeshResolverTests
                 Assert.False(descriptor.IsPlaceholder);
                 Assert.StartsWith(BuiltinEquipmentSources.Prefix, descriptor.Source);
             }
+
+            if (DedicatedEquipModels.Contains(model.Id))
+            {
+                dedicated++;
+                Assert.StartsWith(BuiltinEquipmentSources.EquipPrefix, model.Source);
+                Assert.True(descriptor.Parts.Count > 4, $"{model.Id} has only {descriptor.Parts.Count} parts");
+                Assert.Contains("Procedural equipment", descriptor.Summary);
+                Assert.Contains(descriptor.Parts, p => p.Material.Name == "PlantMachineBody"
+                                                       && p.Material.Albedo == EquipmentPalette.CategoryColor(model.Category));
+            }
         }
-        Assert.Equal(4, resolved);   // belt conveyor, roller conveyor, vision station, palletizer
-        Assert.Equal(7, placeholder);
+        Assert.Equal(11, resolved);
+        Assert.Equal(7, dedicated);
+        Assert.Equal(0, placeholder);
         Assert.Equal(library.Models.Count, resolver.BuildCount);
         Assert.Equal(library.Models.Count, resolver.CacheCount);
+    }
+
+    [Fact]
+    public void StarterEquipModels_BuildDedicatedMeshes_LargerThanPlaceholderShell_WithDistinctParts()
+    {
+        var library = EquipmentLibrary.LoadDefault();
+        var resolver = new PlantModelMeshResolver();
+        var partSignatures = new List<string>();
+        var triangleCounts = new List<int>();
+
+        foreach (string id in DedicatedEquipModels)
+        {
+            var model = library.Find(id)!;
+            var descriptor = resolver.Resolve(model);
+            Assert.Equal(EquipmentMeshKind.Resolved, descriptor.Kind);
+            Assert.False(descriptor.IsPlaceholder);
+            Assert.StartsWith("builtin:equip/", descriptor.Source);
+            Assert.Contains("Procedural equipment", descriptor.Summary);
+
+            // Every model has multiple named parts with unique names inside the model.
+            var names = descriptor.Parts.Select(p => p.Name).ToList();
+            Assert.True(names.Count >= 7, $"{id} has only {names.Count} parts: {string.Join(", ", names)}");
+            Assert.Equal(names.Count, names.Distinct(StringComparer.Ordinal).Count());
+            foreach (var part in descriptor.Parts)
+            {
+                Assert.True(part.TriangleCount > 0, $"{id}/{part.Name} is empty");
+                Assert.Equal(Vector3D<float>.Zero, part.LocalPosition);
+                Assert.True(part.Mesh.Vertices.Length > 0);
+            }
+
+            // More triangles than the legacy bevelled placeholder shell fitted to the same envelope.
+            var legacy = EquipmentModelDefinition.Create(
+                $"eq.legacy.{model.BaseId[3..]}", model.Version, model.Name, model.Category,
+                "builtin:placeholder/cnc-lathe", model.Footprint.Width, model.Footprint.Depth, model.Footprint.Height, model.Clearance);
+            var shell = resolver.Resolve(legacy);
+            Assert.Equal(EquipmentMeshKind.Placeholder, shell.Kind);
+            Assert.Equal(new[] { "Plinth", "Cabinet", "CategoryBand", "Cap" }, shell.Parts.Select(p => p.Name).ToArray());
+            Assert.True(descriptor.TriangleCount > shell.TriangleCount * 2,
+                $"{id} has {descriptor.TriangleCount} tris vs placeholder shell {shell.TriangleCount}");
+            Assert.True(descriptor.Parts.Count > shell.Parts.Count);
+            Assert.True(descriptor.VertexCount > shell.VertexCount);
+
+            // Stays inside the model envelope (x/z centred, base on the floor, height <= envelope height).
+            AssertBoundsInsideEnvelope(descriptor, 0.005f);
+            Assert.True(descriptor.Parts.Max(p => p.Mesh.Vertices.Max(v => v.Position.Y)) > descriptor.Envelope.Y * 0.75f,
+                $"{id} does not make use of its height envelope");
+
+            partSignatures.Add(string.Join("+", names));
+            triangleCounts.Add(descriptor.TriangleCount);
+        }
+
+        // Each model has its own distinct set of parts and its own geometry.
+        Assert.Equal(DedicatedEquipModels.Length, partSignatures.Distinct(StringComparer.Ordinal).Count());
+        Assert.Equal(DedicatedEquipModels.Length, triangleCounts.Distinct().Count());
+    }
+
+    [Fact]
+    public void BuiltinEquipSources_EveryRegisteredKind_ResolvesToRealMesh()
+    {
+        var resolver = new PlantModelMeshResolver();
+        var kinds = BuiltinEquipmentSources.All.Where(s => s.Kind == BuiltinEquipmentSourceKind.Equipment).ToList();
+        Assert.Equal(7, kinds.Count);
+        foreach (var source in kinds)
+        {
+            Assert.False(source.IsPlaceholder);
+            Assert.True(source.IsReal);
+            Assert.False(BuiltinEquipmentSources.IsPlaceholder(source.Source));
+            var model = EquipmentModelDefinition.Create($"eq.test.equip.{source.Target}", "1.0.0", source.Target, "machining",
+                source.Source, 2200, 1800, 2000);
+            var descriptor = resolver.Resolve(model);
+            _output.WriteLine($"equip/{source.Target} -> {descriptor.Kind}, {descriptor.Parts.Count} parts, {descriptor.TriangleCount} tris | {descriptor.Summary}");
+            Assert.Equal(EquipmentMeshKind.Resolved, descriptor.Kind);
+            Assert.False(descriptor.IsPlaceholder);
+            AssertPartsValid(descriptor);
+            AssertBoundsInsideEnvelope(descriptor, 0.005f);
+            Assert.Contains("Procedural equipment", descriptor.Summary);
+            Assert.Contains($"'{source.Target}'", descriptor.Summary);
+        }
+    }
+
+    [Fact]
+    public void BuiltinEquip_UnknownKind_FallsBackToPlaceholderShell()
+    {
+        var resolver = new PlantModelMeshResolver();
+        var model = EquipmentModelDefinition.Create("eq.test.unknown-equip", "1.0.0", "Unknown equip", "cnc",
+            "builtin:equip/not-a-machine", 1000, 800, 1200);
+        var descriptor = resolver.Resolve(model);
+        Assert.Equal(EquipmentMeshKind.Placeholder, descriptor.Kind);
+        AssertPartsValid(descriptor);
+        AssertBoundsInsideEnvelope(descriptor);
+        Assert.Equal(new[] { "Plinth", "Cabinet", "CategoryBand", "Cap" }, descriptor.Parts.Select(p => p.Name).ToArray());
+    }
+
+    [Fact]
+    public void LegacyPlaceholderSource_StillResolvesToPlaceholderShell_ForOldManifests()
+    {
+        var resolver = new PlantModelMeshResolver();
+        var model = EquipmentModelDefinition.Create("eq.legacy.vmc850", "1.2.0", "Legacy VMC", "machining",
+            "builtin:placeholder/cnc-vmc850", 2400, 2200, 2400, 1000);
+        var descriptor = resolver.Resolve(model);
+        Assert.Equal(EquipmentMeshKind.Placeholder, descriptor.Kind);
+        Assert.True(descriptor.IsPlaceholder);
+        Assert.Equal(new[] { "Plinth", "Cabinet", "CategoryBand", "Cap" }, descriptor.Parts.Select(p => p.Name).ToArray());
+        AssertPartsValid(descriptor);
+        AssertBoundsInsideEnvelope(descriptor);
     }
 
     [Fact]
@@ -327,14 +450,28 @@ public class EquipmentMeshResolverTests
         });
         Assert.Equal(PlantSceneBuilder.ResolvedColor, EquipmentPalette.CategoryColor("unknown-category"));
 
-        // Simplified placeholders use the amber-tinted category colour, not the plain tone.
+        // The dedicated machining models use the plain category colour, not the amber-tinted placeholder tone.
         var cnc = resolver.Resolve(library.Find("eq.cnc.lathe@2.1.0")!, EquipmentDetailLevel.Detailed);
         var cncLod = resolver.Resolve(library.Find("eq.cnc.lathe@2.1.0")!, EquipmentDetailLevel.Simplified);
-        Assert.Equal(EquipmentMeshKind.Placeholder, cncLod.Kind);
+        Assert.Equal(EquipmentMeshKind.Resolved, cnc.Kind);
+        Assert.Equal(EquipmentMeshKind.Resolved, cncLod.Kind);
         Assert.Single(cncLod.Parts);
-        Assert.Equal(EquipmentPalette.PlaceholderTint("machining"), cncLod.Parts[0].Material.Albedo);
-        Assert.NotEqual(EquipmentPalette.PlaceholderTint("machining"), EquipmentPalette.PlaceholderTint("packaging"));
+        Assert.Equal(EquipmentPalette.CategoryColor("machining"), cncLod.Parts[0].Material.Albedo);
         Assert.True(cncLod.TriangleCount < cnc.TriangleCount);
-        Assert.True(cnc.Parts.Single(p => p.Name == "CategoryBand").Material.Albedo == EquipmentPalette.PlaceholderTint("machining"));
+        Assert.Contains(cnc.Parts, p => p.Material.Albedo == EquipmentPalette.CategoryColor("machining"));
+
+        // Legacy placeholder sources (old manifests) still get the amber-tinted silhouette.
+        var legacy = EquipmentModelDefinition.Create("eq.legacy.lathe", "1.0.0", "Legacy lathe", "machining",
+            "builtin:placeholder/cnc-lathe", 2600, 2000, 1800);
+        var legacyDetailed = resolver.Resolve(legacy, EquipmentDetailLevel.Detailed);
+        var legacyLod = resolver.Resolve(legacy, EquipmentDetailLevel.Simplified);
+        Assert.Equal(EquipmentMeshKind.Placeholder, legacyDetailed.Kind);
+        Assert.Equal(EquipmentMeshKind.Placeholder, legacyLod.Kind);
+        Assert.Single(legacyLod.Parts);
+        Assert.Equal(EquipmentPalette.PlaceholderTint("machining"), legacyLod.Parts[0].Material.Albedo);
+        Assert.NotEqual(EquipmentPalette.PlaceholderTint("machining"), EquipmentPalette.PlaceholderTint("packaging"));
+        Assert.True(legacyLod.TriangleCount < legacyDetailed.TriangleCount);
+        Assert.True(legacyDetailed.Parts.Single(p => p.Name == "CategoryBand").Material.Albedo == EquipmentPalette.PlaceholderTint("machining"));
+        AssertBoundsInsideEnvelope(legacyLod);
     }
 }

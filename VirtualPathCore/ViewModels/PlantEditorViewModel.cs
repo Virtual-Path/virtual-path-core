@@ -627,6 +627,490 @@ public partial class PlantEditorViewModel : ViewModelBase
         ApplyStationMutation(inspector, description, $"station:{station.Id}:{field}", s => SetStationField(s, field, value), null);
     }
 
+    // ---------- station inspector: process & buffer commits ----------
+
+    private const string CycleMergePrefix = "process.cycle";
+
+    internal void CommitCycleTimeDist(StationInspectorViewModel inspector, string? value)
+    {
+        if (!IsCurrentInspector(inspector)) return;
+        string dist = (value ?? "").Trim();
+        if (!StationInspectorViewModel.IsKnownDistribution(dist))
+        {
+            inspector.SetError(LocalizationText.Get("PlantErrCycleDistInvalid", "Choose a valid cycle-time distribution."));
+            inspector.Refresh();
+            return;
+        }
+        inspector.ClearError();
+        var station = inspector.Station;
+        string current = station.Process?.CycleTime?.Dist ?? "";
+        if (string.Equals(current, dist, StringComparison.Ordinal))
+        {
+            inspector.Refresh();
+            return;
+        }
+
+        var replacement = CreateDistribution(dist, station.Process?.CycleTime);
+        string? validation = replacement.Validate();
+        if (validation != null)
+        {
+            inspector.SetError(CycleTimeError(validation));
+            inspector.Refresh();
+            return;
+        }
+        ApplyStationMutation(
+            inspector,
+            "Change cycle-time distribution",
+            $"station:{station.Id}:{CycleMergePrefix}.dist",
+            s =>
+            {
+                var process = s.Process ??= new StationProcess();
+                process.CycleTime = replacement;
+            },
+            null);
+    }
+
+    internal void CommitCycleTimeParameter(StationInspectorViewModel inspector, StationCycleField field, float value)
+    {
+        if (!IsCurrentInspector(inspector)) return;
+        var station = inspector.Station;
+        var current = station.Process?.CycleTime;
+        string dist = current?.Dist ?? ProcessTimeDistribution.ConstantDist;
+        if (!StationInspectorViewModel.IsKnownDistribution(dist) || !StationInspectorViewModel.FieldAppliesTo(dist, field))
+        {
+            inspector.SetError(LocalizationText.Get("PlantErrCycleFieldNotApplicable", "This cycle-time parameter is not used by the selected distribution."));
+            inspector.Refresh();
+            return;
+        }
+        if (!float.IsFinite(value))
+        {
+            inspector.SetError(LocalizationText.Get("PlantErrNumberInvalid", "Value must be a finite number."));
+            inspector.Refresh();
+            return;
+        }
+
+        double number = ToStored(value);
+        bool mustBePositive = field is StationCycleField.StdDev or StationCycleField.Sigma;
+        bool allowNegative = field == StationCycleField.Mu;
+        string? error = null;
+        if (mustBePositive && number <= 0d)
+            error = LocalizationText.Get("PlantErrCyclePositive", "Value must be greater than 0.");
+        else if (!allowNegative && number < 0d)
+            error = LocalizationText.Get("PlantErrCycleNonNegative", "Value must be 0 or more.");
+        if (error != null)
+        {
+            inspector.SetError(error);
+            inspector.Refresh();
+            return;
+        }
+
+        // Only the fields belonging to the active distribution are populated; clones keep everything else intact.
+        var candidate = current != null && string.Equals(current.Dist, dist, StringComparison.Ordinal)
+            ? current.Clone()
+            : CreateDistribution(dist, current);
+        switch (field)
+        {
+            case StationCycleField.Value:
+                candidate.Value = number;
+                break;
+            case StationCycleField.Min:
+                candidate.Min = number;
+                break;
+            case StationCycleField.Max:
+                candidate.Max = number;
+                break;
+            case StationCycleField.Mode:
+                candidate.Mode = number;
+                break;
+            case StationCycleField.Mean:
+                candidate.Mean = number;
+                break;
+            case StationCycleField.StdDev:
+                candidate.StdDev = number;
+                break;
+            case StationCycleField.Mu:
+                candidate.Mu = number;
+                break;
+            case StationCycleField.Sigma:
+                candidate.Sigma = number;
+                break;
+        }
+
+        string? validation = candidate.Validate();
+        if (validation != null)
+        {
+            inspector.SetError(CycleTimeError(validation));
+            inspector.Refresh();
+            return;
+        }
+
+        double? existing = field switch
+        {
+            StationCycleField.Value => current?.Value,
+            StationCycleField.Min => current?.Min,
+            StationCycleField.Max => current?.Max,
+            StationCycleField.Mode => current?.Mode,
+            StationCycleField.Mean => current?.Mean,
+            StationCycleField.StdDev => current?.StdDev,
+            StationCycleField.Mu => current?.Mu,
+            StationCycleField.Sigma => current?.Sigma,
+            _ => null
+        };
+        inspector.ClearError();
+        if (existing is double stored && Math.Abs(stored - number) < 1e-9)
+        {
+            inspector.Refresh();
+            return;
+        }
+
+        ApplyStationMutation(
+            inspector,
+            "Edit cycle time",
+            $"station:{station.Id}:{CycleMergePrefix}.{field.ToString().ToLowerInvariant()}",
+            s =>
+            {
+                var process = s.Process ??= new StationProcess();
+                process.CycleTime = candidate;
+            },
+            null);
+    }
+
+    internal void CommitCycleTimeSamples(StationInspectorViewModel inspector, string? value)
+    {
+        if (!IsCurrentInspector(inspector)) return;
+        var station = inspector.Station;
+        var current = station.Process?.CycleTime;
+        string dist = current?.Dist ?? ProcessTimeDistribution.ConstantDist;
+        if (!string.Equals(dist, ProcessTimeDistribution.EmpiricalDist, StringComparison.Ordinal))
+        {
+            inspector.SetError(LocalizationText.Get("PlantErrCycleFieldNotApplicable", "This cycle-time parameter is not used by the selected distribution."));
+            inspector.Refresh();
+            return;
+        }
+
+        string raw = (value ?? "").Trim();
+        if (raw.Length >= 2 && raw[0] == '[' && raw[^1] == ']')
+            raw = raw[1..^1];
+
+        var samples = new List<double>();
+        bool valid = true;
+        foreach (string token in raw.Split(new[] { ',', ';', '，', '；', ' ', '\t', '\r', '\n' }, StringSplitOptions.RemoveEmptyEntries))
+        {
+            string part = token.Trim();
+            if (!double.TryParse(part, NumberStyles.Float, CultureInfo.InvariantCulture, out double parsed)
+                || !double.IsFinite(parsed) || parsed < 0d)
+            {
+                valid = false;
+                break;
+            }
+            samples.Add(Math.Round(parsed, 4));
+        }
+        if (!valid || samples.Count == 0)
+        {
+            inspector.SetError(LocalizationText.Get("PlantErrCycleSamples", "Enter one or more sample values ≥ 0, separated by commas."));
+            inspector.Refresh();
+            return;
+        }
+
+        var candidate = new ProcessTimeDistribution { Dist = ProcessTimeDistribution.EmpiricalDist, Samples = samples };
+        string? validation = candidate.Validate();
+        if (validation != null)
+        {
+            inspector.SetError(CycleTimeError(validation));
+            inspector.Refresh();
+            return;
+        }
+
+        inspector.ClearError();
+        var existing = current?.Samples;
+        if (existing != null && existing.Count == samples.Count && existing.Zip(samples, (a, b) => Math.Abs(a - b) < 1e-9).All(equal => equal))
+        {
+            inspector.Refresh();
+            return;
+        }
+
+        ApplyStationMutation(
+            inspector,
+            "Edit cycle-time samples",
+            $"station:{station.Id}:{CycleMergePrefix}.samples",
+            s =>
+            {
+                var process = s.Process ??= new StationProcess();
+                process.CycleTime = candidate;
+            },
+            null);
+    }
+
+    internal void CommitStationProcessValue(StationInspectorViewModel inspector, StationProcessField field, string? text)
+    {
+        if (!IsCurrentInspector(inspector)) return;
+        var station = inspector.Station;
+        string raw = (text ?? "").Trim();
+        double? parsed = null;
+        if (raw.Length > 0)
+        {
+            string normalized = raw.Replace('，', '.').Replace(',', '.');
+            if (!double.TryParse(normalized, NumberStyles.Float, CultureInfo.InvariantCulture, out double number) || !double.IsFinite(number))
+            {
+                inspector.SetError(LocalizationText.Get("PlantErrNumberInvalid", "Value must be a finite number."));
+                inspector.Refresh();
+                return;
+            }
+            parsed = number;
+        }
+
+        string? error = null;
+        if (parsed is double value)
+        {
+            switch (field)
+            {
+                case StationProcessField.Setup when value < 0d:
+                    error = LocalizationText.Get("PlantErrSetupNonNegative", "Setup time must be 0 s or more, or empty to omit it.");
+                    break;
+                case StationProcessField.Mtbf when value <= 0d:
+                    error = LocalizationText.Get("PlantErrMtbfPositive", "MTBF must be greater than 0 s, or empty to omit it.");
+                    break;
+                case StationProcessField.Mttr when value < 0d:
+                    error = LocalizationText.Get("PlantErrMttrNonNegative", "MTTR must be 0 s or more, or empty to omit it.");
+                    break;
+            }
+        }
+        if (error != null)
+        {
+            inspector.SetError(error);
+            inspector.Refresh();
+            return;
+        }
+
+        inspector.ClearError();
+        double? existing = field switch
+        {
+            StationProcessField.Setup => station.Process?.Setup,
+            StationProcessField.Mtbf => station.Process?.Mtbf,
+            _ => station.Process?.Mttr
+        };
+        bool unchanged = existing is double stored && parsed is double next
+            ? Math.Abs(stored - next) < 1e-9
+            : existing == null && parsed == null;
+        if (unchanged || (station.Process == null && parsed == null))
+        {
+            inspector.Refresh();
+            return;
+        }
+
+        double? storedValue = parsed;
+        string description = field switch
+        {
+            StationProcessField.Setup => "Edit setup time",
+            StationProcessField.Mtbf => "Edit MTBF",
+            _ => "Edit MTTR"
+        };
+        ApplyStationMutation(
+            inspector,
+            description,
+            $"station:{station.Id}:process.{field.ToString().ToLowerInvariant()}",
+            s =>
+            {
+                var process = EnsureStationProcess(s);
+                switch (field)
+                {
+                    case StationProcessField.Setup:
+                        process.Setup = storedValue;
+                        break;
+                    case StationProcessField.Mtbf:
+                        process.Mtbf = storedValue;
+                        break;
+                    case StationProcessField.Mttr:
+                        process.Mttr = storedValue;
+                        break;
+                }
+            },
+            null);
+    }
+
+    internal void CommitStationScrapRate(StationInspectorViewModel inspector, float value)
+    {
+        if (!IsCurrentInspector(inspector)) return;
+        if (!float.IsFinite(value) || value < 0f || value > 1f)
+        {
+            inspector.SetError(LocalizationText.Get("PlantErrScrapRateRange", "Scrap rate must be between 0 and 1."));
+            inspector.Refresh();
+            return;
+        }
+        inspector.ClearError();
+        var station = inspector.Station;
+        double rate = ToStored(value);
+        double? existing = station.Process?.ScrapRate;
+        if (existing is double stored && Math.Abs(stored - rate) < 1e-9)
+        {
+            inspector.Refresh();
+            return;
+        }
+        if (station.Process == null && rate == 0d)
+        {
+            // The inspector shows 0 for a station without a process; committing the untouched default keeps Process null.
+            inspector.Refresh();
+            return;
+        }
+        ApplyStationMutation(
+            inspector,
+            "Edit scrap rate",
+            $"station:{station.Id}:process.scraprate",
+            s => EnsureStationProcess(s).ScrapRate = rate,
+            null);
+    }
+
+    internal void CommitStationBufferCapacity(StationInspectorViewModel inspector, bool inbound, string? text)
+    {
+        if (!IsCurrentInspector(inspector)) return;
+        var station = inspector.Station;
+        string raw = (text ?? "").Trim();
+        int? capacity = null;
+        if (raw.Length > 0)
+        {
+            if (!int.TryParse(raw, NumberStyles.None, CultureInfo.InvariantCulture, out int parsed))
+            {
+                inspector.SetError(LocalizationText.Get("PlantErrBufferCapacity", "Buffer capacity must be a whole number ≥ 0, or empty to omit it."));
+                inspector.Refresh();
+                return;
+            }
+            capacity = parsed;
+        }
+
+        inspector.ClearError();
+        int? existing = inbound ? station.Buffer?.In?.Capacity : station.Buffer?.Out?.Capacity;
+        if (existing == capacity)
+        {
+            inspector.Refresh();
+            return;
+        }
+
+        ApplyStationMutation(
+            inspector,
+            inbound ? "Edit inbound buffer" : "Edit outbound buffer",
+            $"station:{station.Id}:buffer.{(inbound ? "in" : "out")}",
+            s =>
+            {
+                if (capacity is int slots)
+                {
+                    var buffer = s.Buffer ??= new StationBuffer();
+                    if (inbound) buffer.In = new BufferCapacity { Capacity = slots };
+                    else buffer.Out = new BufferCapacity { Capacity = slots };
+                }
+                else if (s.Buffer != null)
+                {
+                    if (inbound) s.Buffer.In = null;
+                    else s.Buffer.Out = null;
+                    if (s.Buffer.In == null && s.Buffer.Out == null) s.Buffer = null;
+                }
+            },
+            null);
+    }
+
+    private static StationProcess EnsureStationProcess(PlantStation station)
+    {
+        var process = station.Process ??= new StationProcess();
+        process.CycleTime ??= ProcessTimeDistribution.Constant(0);
+        return process;
+    }
+
+    /// <summary>Convert the inspector's float input to the stored double, trimming float noise (0.1f → 0.1).</summary>
+    private static double ToStored(float value) => Math.Round((double)value, 4);
+
+    /// <summary>
+    /// Distribution created when switching the cycle-time type: overlapping parameters carry over from
+    /// <paramref name="current"/> when they are valid for the target type, otherwise safe defaults are used so the
+    /// result always passes <see cref="ProcessTimeDistribution.Validate"/>.
+    /// </summary>
+    internal static ProcessTimeDistribution CreateDistribution(string dist, ProcessTimeDistribution? current)
+    {
+        static double? NonNegative(double? value) => value is double v && double.IsFinite(v) && v >= 0d ? v : null;
+        static double? Positive(double? value) => value is double v && double.IsFinite(v) && v > 0d ? v : null;
+        static double? Finite(double? value) => value is double v && double.IsFinite(v) ? v : null;
+
+        double? value = NonNegative(current?.Value);
+        double? min = NonNegative(current?.Min);
+        double? max = NonNegative(current?.Max);
+        double? mode = NonNegative(current?.Mode);
+        double? mean = NonNegative(current?.Mean);
+        double? stdDev = Positive(current?.StdDev);
+        double? mu = Finite(current?.Mu);
+        double? sigma = Positive(current?.Sigma);
+        var samples = current?.Samples?.Where(s => double.IsFinite(s) && s >= 0d).ToList();
+
+        switch (dist)
+        {
+            case ProcessTimeDistribution.ConstantDist:
+                return ProcessTimeDistribution.Constant(value ?? 0d);
+
+            case ProcessTimeDistribution.UniformDist:
+            {
+                double lo = min ?? 0d;
+                double hi = max ?? (mode is double m && m > lo ? m : value is double v && v > lo ? v : lo + 1d);
+                if (hi < lo) hi = lo;
+                return ProcessTimeDistribution.Uniform(lo, hi);
+            }
+
+            case ProcessTimeDistribution.TriangularDist:
+            {
+                double lo = min ?? 0d;
+                double hi = max ?? 0d;
+                if (max == null)
+                {
+                    hi = Math.Max(lo, Math.Max(mode ?? 0d, value ?? 0d));
+                    if (hi <= lo) hi = lo + 2d; // room for a non-degenerate min < mode < max default
+                }
+                if (hi < lo) hi = lo;
+                double fallbackMid = mean is double mm && mm >= lo && mm <= hi ? mm : (lo + hi) * 0.5d;
+                double mid = Math.Clamp(mode ?? fallbackMid, lo, hi);
+                return ProcessTimeDistribution.Triangular(lo, mid, hi);
+            }
+
+            case ProcessTimeDistribution.NormalDist:
+                return ProcessTimeDistribution.Normal(mean ?? value ?? 0d, stdDev ?? 1d);
+
+            case ProcessTimeDistribution.LogNormalDist:
+                return ProcessTimeDistribution.LogNormal(mu ?? 0d, sigma ?? 1d);
+
+            case ProcessTimeDistribution.ExponentialDist:
+            {
+                double m = mean is double positiveMean && positiveMean > 0d
+                    ? positiveMean
+                    : value is double positiveValue && positiveValue > 0d ? positiveValue : 1d;
+                return ProcessTimeDistribution.Exponential(m);
+            }
+
+            case ProcessTimeDistribution.EmpiricalDist:
+            {
+                if (samples != null && samples.Count > 0)
+                    return ProcessTimeDistribution.Empirical(samples.ToArray());
+                return ProcessTimeDistribution.Empirical(value ?? mean ?? 0d);
+            }
+
+            default:
+                return ProcessTimeDistribution.Constant(value ?? 0d);
+        }
+    }
+
+    /// <summary>Map the model's English validation text to the localized inspector error card.</summary>
+    private static string CycleTimeError(string? error)
+    {
+        string message = error ?? "";
+        if (message.Contains("samples", StringComparison.Ordinal))
+            return LocalizationText.Get("PlantErrCycleSamples", "Enter one or more sample values ≥ 0, separated by commas.");
+        if (message.Contains("min must be <= mode <= max", StringComparison.Ordinal))
+            return LocalizationText.Get("PlantErrCycleTriangular", "Minimum must be ≤ mode ≤ maximum.");
+        if (message.Contains("min must be <= max", StringComparison.Ordinal))
+            return LocalizationText.Get("PlantErrCycleRange", "Minimum must not exceed maximum.");
+        if (message.Contains("must be > 0", StringComparison.Ordinal))
+            return LocalizationText.Get("PlantErrCyclePositive", "Value must be greater than 0.");
+        if (message.Contains("must be >= 0", StringComparison.Ordinal))
+            return LocalizationText.Get("PlantErrCycleNonNegative", "Value must be 0 or more.");
+        if (message.Contains("must be a finite", StringComparison.Ordinal))
+            return LocalizationText.Get("PlantErrNumberInvalid", "Value must be a finite number.");
+        return LocalizationText.Get("PlantErrCycleInvalid", "Enter valid cycle-time parameters for the selected distribution.");
+    }
+
     private bool IsCurrentInspector(StationInspectorViewModel? inspector)
         => inspector != null
            && ReferenceEquals(StationInspector, inspector)
