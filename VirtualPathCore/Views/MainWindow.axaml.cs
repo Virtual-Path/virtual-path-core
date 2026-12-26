@@ -1299,22 +1299,35 @@ namespace VirtualPathCore.Views
         private void ApplyToolbarVisibility()
         {
             bool visible = _layout.ToolbarVisible;
+            // Hide the whole toolbar border so its Auto grid row collapses to zero height; a small expand
+            // button in the title bar takes over while the toolbar is hidden (no empty band below the title bar).
+            if (ToolbarBorder != null)
+                ToolbarBorder.IsVisible = visible;
             if (ToolbarContent != null)
                 ToolbarContent.IsVisible = visible;
             if (ToolbarChevronUp != null)
                 ToolbarChevronUp.IsVisible = visible;
             if (ToolbarChevronDown != null)
                 ToolbarChevronDown.IsVisible = !visible;
+            if (ToolbarExpandButton != null)
+                ToolbarExpandButton.IsVisible = !visible;
             UpdateToolbarToggle();
         }
 
         private void UpdateToolbarToggle()
         {
-            if (ToolbarCollapseButton == null) return;
             var L = LocalizationService.Instance;
             string key = _layout.ToolbarVisible ? "TipToolbarCollapse" : "TipToolbarExpand";
-            ToolTip.SetTip(ToolbarCollapseButton, L[key]);
-            AutomationProperties.SetName(ToolbarCollapseButton, L[key]);
+            if (ToolbarCollapseButton != null)
+            {
+                ToolTip.SetTip(ToolbarCollapseButton, L[key]);
+                AutomationProperties.SetName(ToolbarCollapseButton, L[key]);
+            }
+            if (ToolbarExpandButton != null)
+            {
+                ToolTip.SetTip(ToolbarExpandButton, L["TipToolbarExpand"]);
+                AutomationProperties.SetName(ToolbarExpandButton, L["TipToolbarExpand"]);
+            }
         }
 
         private void ToggleSceneSection(object? sender, RoutedEventArgs e)
