@@ -322,8 +322,21 @@ public class UiWiringTests
         string app = File.ReadAllText(Path.Combine(CoreDirectory, "App.axaml"));
 
         // Grips: thin, keyboard-focusable, localized accessible name + tooltip, horizontal resize cursor.
-        Assert.Contains("x:Name=\"SidebarResizeGrip\" Grid.Row=\"2\" Grid.Column=\"0\" Classes=\"pane-grip\"", main);
-        Assert.Contains("x:Name=\"InspectorResizeGrip\" Grid.Row=\"2\" Grid.Column=\"3\" Classes=\"pane-grip\"", main);
+        // The sidebar grip is an overlay at the left edge of the viewport column (inside ContentBorder's gutter),
+        // declared AFTER ContentBorder and raised with ZIndex so the viewport never intercepts its hit-test; the
+        // old column-0 placement with a negative margin landed in the zero-width rail column and stayed un-draggable.
+        Assert.Contains("x:Name=\"SidebarResizeGrip\" Grid.Row=\"2\" Grid.Column=\"2\" Classes=\"pane-grip\" ZIndex=\"10\"", main);
+        Assert.Contains("x:Name=\"InspectorResizeGrip\" Grid.Row=\"2\" Grid.Column=\"3\" Classes=\"pane-grip\" ZIndex=\"10\"", main);
+        Assert.True(
+            main.IndexOf("x:Name=\"SidebarResizeGrip\"", StringComparison.Ordinal) > main.IndexOf("x:Name=\"ContentBorder\"", StringComparison.Ordinal),
+            "SidebarResizeGrip must be declared after ContentBorder so it sits on top for hit-testing.");
+        Assert.True(
+            main.IndexOf("x:Name=\"InspectorResizeGrip\"", StringComparison.Ordinal) > main.IndexOf("x:Name=\"PropertiesBorder\"", StringComparison.Ordinal),
+            "InspectorResizeGrip must be declared after PropertiesBorder so it sits on top for hit-testing.");
+        Assert.Contains("x:Name=\"ToolbarBorder\"", main);
+        Assert.Contains("x:Name=\"ToolbarExpandButton\"", main);
+        Assert.Contains("ToolbarBorder.IsVisible = visible", mainCode);
+        Assert.Contains("ToolbarExpandButton.IsVisible = !visible", mainCode);
         Assert.Equal(2, Regex.Matches(main, "Cursor=\"SizeWestEast\"").Count);
         Assert.Equal(2, Regex.Matches(main, "Focusable=\"True\"").Count);
         Assert.Contains("AutomationProperties.Name=\"{DynamicResource ResizeSidebarName}\"", main);

@@ -50,6 +50,10 @@
 
                 <!-- Pane toggles & settings live in the title bar to keep the toolbar on one row -->
                 <StackPanel Grid.Column="4" Orientation="Horizontal" Spacing="2" VerticalAlignment="Center" Margin="0,0,10,0">
+                    <Button x:Name="ToolbarExpandButton" Classes="tool" Padding="7,0" IsVisible="False" Click="ToggleToolbar"
+                            ToolTip.Tip="{DynamicResource TipToolbarExpand}" AutomationProperties.Name="{DynamicResource TipToolbarExpand}">
+                        <helpers:LineIcon Data="{StaticResource IconChevronDown}" Width="13" Height="13"/>
+                    </Button>
                     <ToggleButton x:Name="ScenePaneToggle" Classes="tool" AutomationProperties.Name="{DynamicResource ToolScene}" IsChecked="True" Click="ToggleSidebar" ToolTip.Tip="{DynamicResource TipScenePane}">
                         <helpers:LineIcon Data="{StaticResource IconPanelLeft}" Width="14" Height="14"/>
                     </ToggleButton>
@@ -82,8 +86,8 @@
             </Grid>
         </Border>
 
-        <!-- ===== Toolbar (compact single row, collapsible) ===== -->
-        <Border Grid.Row="1" Grid.ColumnSpan="4" Background="{DynamicResource ToolbarBgBrush}" Padding="10,8,10,4"
+        <!-- ===== Toolbar (compact single row, collapsible — the whole border hides so no empty band remains) ===== -->
+        <Border x:Name="ToolbarBorder" Grid.Row="1" Grid.ColumnSpan="4" Background="{DynamicResource ToolbarBgBrush}" Padding="10,8,10,4"
                 BorderThickness="0,0,0,1" BorderBrush="{DynamicResource DividerBrush}">
             <Grid ColumnDefinitions="*,Auto" ColumnSpacing="4">
                 <WrapPanel x:Name="ToolbarContent" Grid.Column="0" Orientation="Horizontal">
@@ -660,22 +664,6 @@
                     </Border>
                 </Grid>
             </Grid>
-        </Border>
-
-        <!-- ===== Drag-resizable sidebar edge: 6 px strip in the viewport gutter (sits beside the sidebar,
-             never over its scrollbar). Double-click resets the width; Left/Right (Shift = coarse) resize when focused. -->
-        <Border x:Name="SidebarResizeGrip" Grid.Row="2" Grid.Column="0" Classes="pane-grip"
-                HorizontalAlignment="Right" Width="6" Margin="0,0,-6,0" IsVisible="False"
-                Focusable="True" Cursor="SizeWestEast"
-                ToolTip.Tip="{DynamicResource TipSidebarResize}"
-                AutomationProperties.Name="{DynamicResource ResizeSidebarName}"
-                PointerPressed="OnSidebarGripPointerPressed"
-                PointerMoved="OnSidebarGripPointerMoved"
-                PointerReleased="OnSidebarGripPointerReleased"
-                PointerCaptureLost="OnSidebarGripPointerCaptureLost"
-                KeyDown="OnSidebarGripKeyDown">
-            <Border Classes="grip-bar" Width="3" Height="44" CornerRadius="1.5" HorizontalAlignment="Center" VerticalAlignment="Center"
-                    Background="{DynamicResource HairlineStrongBrush}" IsHitTestVisible="False"/>
         </Border>
 
         <!-- ===== Slim expand rail shown at the left edge of the viewport while the sidebar is hidden ===== -->
@@ -1516,8 +1504,27 @@
             </Grid>
         </Border>
 
+        <!-- ===== Drag-resizable sidebar edge: 6 px overlay at the left edge of the viewport column (inside
+             ContentBorder's gutter). Declared AFTER ContentBorder and raised with ZIndex so the hit-test never
+             falls through to the viewport; the old placement in column 0 with a negative margin landed in the
+             zero-width rail column and was covered by ContentBorder. Double-click resets the width; Left/Right
+             (Shift = coarse) resize when focused. ===== -->
+        <Border x:Name="SidebarResizeGrip" Grid.Row="2" Grid.Column="2" Classes="pane-grip" ZIndex="10"
+                HorizontalAlignment="Left" Width="6" Margin="0" IsVisible="False"
+                Focusable="True" Cursor="SizeWestEast"
+                ToolTip.Tip="{DynamicResource TipSidebarResize}"
+                AutomationProperties.Name="{DynamicResource ResizeSidebarName}"
+                PointerPressed="OnSidebarGripPointerPressed"
+                PointerMoved="OnSidebarGripPointerMoved"
+                PointerReleased="OnSidebarGripPointerReleased"
+                PointerCaptureLost="OnSidebarGripPointerCaptureLost"
+                KeyDown="OnSidebarGripKeyDown">
+            <Border Classes="grip-bar" Width="3" Height="44" CornerRadius="1.5" HorizontalAlignment="Center" VerticalAlignment="Center"
+                    Background="{DynamicResource HairlineStrongBrush}" IsHitTestVisible="False"/>
+        </Border>
+
         <!-- ===== Drag-resizable inspector edge: 6 px strip in the viewport gutter beside the inspector ===== -->
-        <Border x:Name="InspectorResizeGrip" Grid.Row="2" Grid.Column="3" Classes="pane-grip"
+        <Border x:Name="InspectorResizeGrip" Grid.Row="2" Grid.Column="3" Classes="pane-grip" ZIndex="10"
                 HorizontalAlignment="Left" Width="6" Margin="-6,0,0,0" IsVisible="False"
                 Focusable="True" Cursor="SizeWestEast"
                 ToolTip.Tip="{DynamicResource TipInspectorResize}"
