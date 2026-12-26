@@ -38,6 +38,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   - Removed duplicate `.idea/` and `*.userprefs` entries from `.gitignore`; removed stale duplicate README / CONTRIBUTING copies from the parent workspace folder and local ignored IDE caches from the repository root.
 - **Repository layout**: flattened the repository so the solution, projects, `docs/`, `packaging/` and `.github/` live directly at the repository root (the `VirtualPath-EngineClient/` wrapper folder was removed); README (EN / zh-CN), `CONTRIBUTING.md` and the project-structure trees now reference root-relative paths.
 
+### Fixed
+
+- **CameraBridge HTTP responses reset on Windows**: `MjpegServer` now drains the remaining request headers (until the blank line, 500 ms timeout) before responding or closing, so standard clients (browsers, curl, `HttpClient`) no longer hit a TCP RST and lose the response body on `/cam1/rgb`, `/cam1/depth` and `/cam1/intrinsics`; `/cam1` MJPEG streaming behaviour is unchanged.
+
 ## [0.5.1] - 2026-12-22
 
 ### Fixed
