@@ -1026,6 +1026,12 @@ namespace VirtualPathCore.Views
             window.Show(this);
         }
 
+        private void OpenPlcSimulation(object? sender, RoutedEventArgs e)
+        {
+            var window = new PlcSimulationWindow();
+            window.Show(this);
+        }
+
         private void OpenSettings(object? sender, RoutedEventArgs e)
         {
             var window = new SettingsWindow { DataContext = DataContext };

@@ -1057,4 +1057,37 @@
     <x:String x:Key="VmScenarioSceneSynced">Synced station objects: {0} station(s), {1} added, {2} updated, {3} removed</x:String>
     <x:String x:Key="ErrGenerateScenarioScene">Generate scenario scene failed</x:String>
     <x:String x:Key="ErrUnexpected">Something went wrong</x:String>
+
+    <!-- PLC closed-loop 3D simulation window -->
+    <x:String x:Key="ToolPlcSimulation">PLC Scenario Simulation</x:String>
+    <x:String x:Key="PlcTitle">PLC Closed-Loop Scenario Simulation</x:String>
+    <x:String x:Key="PlcSubtitle">Run a PLC scenario on virtual-path-sim and replay cylinders, vision stations, conveyors and PLC outputs in 3D along the trace timeline.</x:String>
+    <x:String x:Key="PlcViewportBadge">PLC 3D replay</x:String>
+    <x:String x:Key="PlcNoScenario">No scenario loaded</x:String>
+    <x:String x:Key="PlcEmptyHint">Pick a built-in scenario and click Run &amp; Replay. Make sure virtual-path-sim is running on :8090 (left-drag orbit, right-drag pan, wheel zoom).</x:String>
+    <x:String x:Key="PlcSourceHeader">SIM SOURCE</x:String>
+    <x:String x:Key="PlcServerUrl">Server URL</x:String>
+    <x:String x:Key="PlcExample">Example</x:String>
+    <x:String x:Key="PlcRefresh">Refresh</x:String>
+    <x:String x:Key="PlcRun">Run &amp; Replay</x:String>
+    <x:String x:Key="PlcLoadingExamples">Loading scenarios...</x:String>
+    <x:String x:Key="PlcLoadingRun">Running scenario...</x:String>
+    <x:String x:Key="PlcLoadedFormat">Loaded: {0} ({1} scans, {2} trace entries)</x:String>
+    <x:String x:Key="PlcLoadFailedPrefix">Load failed: </x:String>
+    <x:String x:Key="PlcNoExamples">No PLC scenario examples are available.</x:String>
+    <x:String x:Key="PlcLiveHeader">LIVE STATE</x:String>
+    <x:String x:Key="PlcDevicesHeader">DEVICES</x:String>
+    <x:String x:Key="PlcOutputsHeader">PLC OUTPUT BITS</x:String>
+    <x:String x:Key="PlcNoDevices">No plant devices (output bits only)</x:String>
+    <x:String x:Key="PlcKpiHeader">SCENARIO &amp; KPI</x:String>
+    <x:String x:Key="PlcKpiEmpty">KPIs appear after a scenario has run.</x:String>
+    <x:String x:Key="PlcHintText">Left-drag to orbit, right-drag to pan, wheel to zoom. Use the bottom bar to play/pause, scrub, step one scan and change speed; scenario data and simulation come from virtual-path-sim.</x:String>
+    <x:String x:Key="PlcPlay">Play</x:String>
+    <x:String x:Key="PlcPause">Pause</x:String>
+    <x:String x:Key="PlcPlayPauseA11y">Play or pause</x:String>
+    <x:String x:Key="PlcRestart">Restart</x:String>
+    <x:String x:Key="PlcStepScan">Step scan</x:String>
+    <x:String x:Key="PlcSpeed">Speed</x:String>
+    <x:String x:Key="PlcTimeFormat">{0:0} / {1:0} ms</x:String>
+    <x:String x:Key="PlcHudFormat">t = {0:0} ms · scan {1}/{2}</x:String>
 </ResourceDictionary>

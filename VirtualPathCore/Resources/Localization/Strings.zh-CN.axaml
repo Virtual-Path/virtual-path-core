@@ -1057,4 +1057,37 @@
     <x:String x:Key="VmScenarioSceneSynced">已同步工位对象：{0} 个工位，新增 {1}，更新 {2}，移除 {3}</x:String>
     <x:String x:Key="ErrGenerateScenarioScene">生成场景失败</x:String>
     <x:String x:Key="ErrUnexpected">发生了意外错误</x:String>
+
+    <!-- PLC closed-loop 3D simulation window -->
+    <x:String x:Key="ToolPlcSimulation">PLC 场景模拟</x:String>
+    <x:String x:Key="PlcTitle">PLC 闭环场景模拟</x:String>
+    <x:String x:Key="PlcSubtitle">从 virtual-path-sim 运行 PLC 场景，在 3D 视口中按 trace 时间轴回放气缸、视觉工位、输送带与 PLC 输出位。</x:String>
+    <x:String x:Key="PlcViewportBadge">PLC 3D 回放</x:String>
+    <x:String x:Key="PlcNoScenario">尚未加载场景</x:String>
+    <x:String x:Key="PlcEmptyHint">选择内置场景并点击“运行并回放”；请确认 virtual-path-sim 已在 :8090 启动（左键旋转、右键平移、滚轮缩放）。</x:String>
+    <x:String x:Key="PlcSourceHeader">SIM 数据源</x:String>
+    <x:String x:Key="PlcServerUrl">服务地址</x:String>
+    <x:String x:Key="PlcExample">内置场景</x:String>
+    <x:String x:Key="PlcRefresh">刷新列表</x:String>
+    <x:String x:Key="PlcRun">运行并回放</x:String>
+    <x:String x:Key="PlcLoadingExamples">正在读取场景列表...</x:String>
+    <x:String x:Key="PlcLoadingRun">正在运行场景...</x:String>
+    <x:String x:Key="PlcLoadedFormat">已加载：{0}（{1} 次扫描，{2} 条 trace）</x:String>
+    <x:String x:Key="PlcLoadFailedPrefix">加载失败：</x:String>
+    <x:String x:Key="PlcNoExamples">没有可用的 PLC 场景示例。</x:String>
+    <x:String x:Key="PlcLiveHeader">实时状态</x:String>
+    <x:String x:Key="PlcDevicesHeader">设备</x:String>
+    <x:String x:Key="PlcOutputsHeader">PLC 输出位</x:String>
+    <x:String x:Key="PlcNoDevices">无 plant 设备（仅显示输出位）</x:String>
+    <x:String x:Key="PlcKpiHeader">场景与 KPI</x:String>
+    <x:String x:Key="PlcKpiEmpty">运行场景后显示 KPI。</x:String>
+    <x:String x:Key="PlcHintText">左键拖拽旋转，右键拖拽平移，滚轮缩放。底部可播放/暂停、拖动时间轴、逐扫描步进并切换倍速；场景数据与仿真全部来自 virtual-path-sim。</x:String>
+    <x:String x:Key="PlcPlay">播放</x:String>
+    <x:String x:Key="PlcPause">暂停</x:String>
+    <x:String x:Key="PlcPlayPauseA11y">播放或暂停</x:String>
+    <x:String x:Key="PlcRestart">回到开头</x:String>
+    <x:String x:Key="PlcStepScan">步进一扫描</x:String>
+    <x:String x:Key="PlcSpeed">倍速</x:String>
+    <x:String x:Key="PlcTimeFormat">{0:0} / {1:0} ms</x:String>
+    <x:String x:Key="PlcHudFormat">t = {0:0} ms · 扫描 {1}/{2}</x:String>
 </ResourceDictionary>
