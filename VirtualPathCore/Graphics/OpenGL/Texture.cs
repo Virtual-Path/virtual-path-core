@@ -31,7 +31,10 @@ public unsafe class Texture : GraphicsResource
     /// <param name="disposing">指示是否由用户调用此方法</param>
     protected override void Destroy(bool disposing = false)
     {
-        GL.DeleteTexture(Handle);
+        uint handle = Handle;
+        if (handle == 0)
+            return;
+        DeleteOnOwnerThread(() => GL.DeleteTexture(handle));
     }
 
     /// <summary>

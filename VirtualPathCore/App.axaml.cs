@@ -4,6 +4,7 @@ using Avalonia.Markup.Xaml;
 using Avalonia.Threading;
 using System;
 using System.Threading.Tasks;
+using VirtualPathCore.Helpers;
 using VirtualPathCore.Services;
 using VirtualPathCore.Views;
 
@@ -29,7 +30,13 @@ public class App : Application
             var startup = new StartupWindow();
             startup.Show();
 
-            _ = InitializeAsync(startup, desktop);
+            // Startup work is fire-and-forget: observe failures (e.g. window creation) instead of leaking an
+            // unobserved task exception and leaving the splash window open forever.
+            SafeUiAction.Run(() => InitializeAsync(startup, desktop), ex =>
+            {
+                System.Diagnostics.Debug.WriteLine($"[App] Startup failed: {ex}");
+                try { startup.Complete(); } catch { /* window may already be closed */ }
+            });
         }
 
         base.OnFrameworkInitializationCompleted();

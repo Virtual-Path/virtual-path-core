@@ -70,18 +70,41 @@ public class SceneObject : IDisposable
         get => _parent;
         set
         {
-            if (_parent == value) return;
-            if (_parent != null) _parent._children.Remove(this);
+            if (ReferenceEquals(_parent, value)) return;
+            _parent?.RemoveChildInternal(this);
             _parent = value;
-            if (_parent != null) _parent._children.Add(this);
+            _parent?.AddChildInternal(this);
             Transform.Parent = value?.Transform;
         }
     }
 
     private SceneObject? _parent;
+    private readonly object _childrenLock = new();
     private readonly List<SceneObject> _children = new();
+    // Copy-on-write snapshot: the render thread walks the hierarchy while the UI thread reparents or removes
+    // objects, which would otherwise throw "Collection was modified" on the live List.
+    private volatile SceneObject[] _childrenSnapshot = Array.Empty<SceneObject>();
 
-    public IReadOnlyList<SceneObject> Children => _children;
+    public IReadOnlyList<SceneObject> Children => _childrenSnapshot;
+
+    private void AddChildInternal(SceneObject child)
+    {
+        lock (_childrenLock)
+        {
+            if (!_children.Contains(child))
+                _children.Add(child);
+            _childrenSnapshot = _children.ToArray();
+        }
+    }
+
+    private void RemoveChildInternal(SceneObject child)
+    {
+        lock (_childrenLock)
+        {
+            if (_children.Remove(child))
+                _childrenSnapshot = _children.ToArray();
+        }
+    }
 
     public void AddChild(SceneObject child)
     {
@@ -100,7 +123,7 @@ public class SceneObject : IDisposable
     {
         if (!Active) return;
 
-        foreach (var child in _children)
+        foreach (var child in _childrenSnapshot)
         {
             child.Update(deltaTime);
         }
@@ -118,12 +141,18 @@ public class SceneObject : IDisposable
         Mesh?.Dispose();
         Material?.Dispose();
 
-        foreach (var child in _children.ToArray())
+        SceneObject[] children;
+        lock (_childrenLock)
+        {
+            children = _children.ToArray();
+            _children.Clear();
+            _childrenSnapshot = Array.Empty<SceneObject>();
+        }
+        foreach (var child in children)
         {
             child.Dispose();
         }
 
-        _children.Clear();
         _disposed = true;
         GC.SuppressFinalize(this);
     }

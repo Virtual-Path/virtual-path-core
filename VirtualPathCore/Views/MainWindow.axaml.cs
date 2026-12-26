@@ -235,6 +235,7 @@ namespace VirtualPathCore.Views
         {
             LocalizationService.Instance.LanguageChanged -= OnLanguageChanged;
             AppMenuControl.MenuCollapsedChanged -= OnMenuCollapsedChanged;
+            MainViewControl.RendererReady -= NotifyRendererReady;
             if (_subscribedVm != null)
             {
                 _subscribedVm.PropertyChanged -= OnViewModelPropertyChanged;
@@ -255,8 +256,15 @@ namespace VirtualPathCore.Views
                 App.SettingsService?.SaveWindowLayout(x, y, _lastNormalWidth, _lastNormalHeight,
                     WindowState == WindowState.Maximized, _layout.ScenePaneOpen, _layout.InspectorPaneOpen);
             }
-            int activeSidebarTab = DataContext is MainViewModel vm && vm.IsPlantSidebarTab ? 1 : 0;
+            int activeSidebarTab = DataContext is MainViewModel activeVm && activeVm.IsPlantSidebarTab ? 1 : 0;
+            // SaveWorkspaceLayout also persists the user-resized sidebar / inspector widths.
             App.SettingsService?.SaveWorkspaceLayout(_layout, activeSidebarTab);
+
+            // Release the editor last: stops animation / autosave / playback timers and unsubscribes from the
+            // singleton services so nothing keeps ticking or mutating the closed window's view model.
+            var vm = _subscribedVm;
+            _subscribedVm = null;
+            vm?.Dispose();
         }
 
         protected override void OnClosing(WindowClosingEventArgs e)
@@ -266,7 +274,16 @@ namespace VirtualPathCore.Views
             if (DataContext is not MainViewModel vm || !vm.IsModified || vm.IsCloseConfirmed) return;
             // Closing via the title-bar button, Alt+F4 or the OS must not silently discard unsaved work.
             e.Cancel = true;
-            _ = ConfirmCloseAndCloseAsync(vm);
+            SafeUiAction.Run(() => ConfirmCloseAndCloseAsync(vm), OnUiActionError);
+        }
+
+        /// <summary>Surface an unexpected failure from a fire-and-forget UI action (drop, close confirmation) instead of crashing.</summary>
+        private void OnUiActionError(Exception ex)
+        {
+            if (DataContext is MainViewModel vm)
+                SafeUiAction.Run(() => vm.ShowUnexpectedErrorAsync(ex.Message));
+            else
+                System.Diagnostics.Debug.WriteLine($"[MainWindow] Unhandled async UI action error: {ex}");
         }
 
         private async Task ConfirmCloseAndCloseAsync(MainViewModel vm)
@@ -371,31 +388,46 @@ namespace VirtualPathCore.Views
         private void ApplyResponsiveLayout()
         {
             double width = Bounds.Width > 0 ? Bounds.Width : 1280;
-            // Compact is transient: it never overwrites the user's pane preferences.
-            _layout.SetCompact(WorkspaceLayoutState.IsCompactWidth(width));
             ApplyPaneLayout();
+            ApplyResponsiveChrome(width);
+        }
+
+        /// <summary>
+        /// Width-tier chrome that does not depend on pane visibility: title-bar items that would otherwise collide
+        /// in narrow windows, the timeline dock height and the viewport gutter. The tier is transient and never
+        /// overwrites the user's pane preferences or resized widths.
+        /// </summary>
+        private void ApplyResponsiveChrome(double width)
+        {
+            if (TitleBarTagline != null) TitleBarTagline.IsVisible = WorkspaceLayoutState.ShowTagline(width);
+            if (TitleBarAppTitle != null) TitleBarAppTitle.IsVisible = WorkspaceLayoutState.ShowTitleText(width);
+            if (TimelineDockBody != null) TimelineDockBody.Height = _layout.TimelineDockHeight;
+            if (ContentBorder != null) ContentBorder.Padding = new Thickness(_layout.ViewportPadding);
         }
 
         private void ApplyPaneLayout()
         {
             double width = Bounds.Width > 0 ? Bounds.Width : 1280;
-            bool compact = WorkspaceLayoutState.IsCompactWidth(width);
-            _layout.SetCompact(compact);
+            // Tier is transient: it never overwrites the user's pane preferences or chosen widths.
+            _layout.SetTier(WorkspaceLayoutState.TierForWidth(width));
             bool sceneVisible = _layout.IsScenePaneVisible;
             bool inspectorVisible = _layout.IsInspectorPaneVisible;
 
             if (RootGrid != null && RootGrid.ColumnDefinitions.Count >= 4)
             {
+                // Columns: [0] sidebar | [1] expand rail | [2] * viewport | [3] inspector. The viewport column
+                // stays star-sized; the resize grips are overlays in the gutter, not extra columns.
                 RootGrid.ColumnDefinitions[0].Width = new GridLength(sceneVisible ? _layout.SidebarWidth : 0);
                 RootGrid.ColumnDefinitions[1].Width = new GridLength(_layout.SidebarRailColumnWidth);
                 RootGrid.ColumnDefinitions[3].Width = new GridLength(inspectorVisible ? _layout.InspectorWidth : 0);
             }
             if (SidebarBorder != null) SidebarBorder.IsVisible = sceneVisible;
+            if (SidebarResizeGrip != null) SidebarResizeGrip.IsVisible = sceneVisible;
             if (SidebarRail != null) SidebarRail.IsVisible = !sceneVisible;
             if (PropertiesBorder != null) PropertiesBorder.IsVisible = inspectorVisible;
+            if (InspectorResizeGrip != null) InspectorResizeGrip.IsVisible = inspectorVisible;
             if (ScenePaneToggle != null) ScenePaneToggle.IsChecked = sceneVisible;
             if (InspectorPaneToggle != null) InspectorPaneToggle.IsChecked = inspectorVisible;
-            if (TitleBarTagline != null) TitleBarTagline.IsVisible = !compact;
             UpdatePaneChrome();
         }
 
@@ -414,6 +446,16 @@ namespace VirtualPathCore.Views
             }
             SetAccessibleLabel(SidebarCollapseButton, L["TipSidebarCollapse"]);
             SetAccessibleLabel(SidebarExpandButton, L["TipSidebarExpand"]);
+            if (SidebarResizeGrip != null)
+            {
+                ToolTip.SetTip(SidebarResizeGrip, L["TipSidebarResize"]);
+                AutomationProperties.SetName(SidebarResizeGrip, L["ResizeSidebarName"]);
+            }
+            if (InspectorResizeGrip != null)
+            {
+                ToolTip.SetTip(InspectorResizeGrip, L["TipInspectorResize"]);
+                AutomationProperties.SetName(InspectorResizeGrip, L["ResizeInspectorName"]);
+            }
         }
 
         private static void SetAccessibleLabel(Control? control, string text)
@@ -606,7 +648,7 @@ namespace VirtualPathCore.Views
             }
         }
 
-        private async void SceneObjectTree_PointerMoved(object? sender, PointerEventArgs e)
+        private void SceneObjectTree_PointerMoved(object? sender, PointerEventArgs e)
         {
             if (_dragCandidate == null || _dragging)
                 return;
@@ -615,6 +657,7 @@ namespace VirtualPathCore.Views
             if (!point.Properties.IsLeftButtonPressed)
             {
                 _dragCandidate = null;
+                _dragPressArgs = null;
                 return;
             }
 
@@ -629,19 +672,24 @@ namespace VirtualPathCore.Views
             if (pressArgs == null)
                 return;
             _dragging = true;
-            try
+            // Routed through SafeUiAction: DoDragDropAsync can fail (pointer state lost, drag cancelled by the
+            // OS) and an exception escaping a former async void handler would terminate the process.
+            SafeUiAction.Run(async () =>
             {
-                var transfer = new DataTransfer();
-                transfer.Add(DataTransferItem.Create(SceneObjectDragFormat, "SceneObjectViewModel"));
-                _draggedObject = vm;
-                // Avalonia 12 requires the originating PointerPressedEventArgs for drag start.
-                await DragDrop.DoDragDropAsync(pressArgs, transfer, DragDropEffects.Move);
-            }
-            finally
-            {
-                _draggedObject = null;
-                _dragging = false;
-            }
+                try
+                {
+                    var transfer = new DataTransfer();
+                    transfer.Add(DataTransferItem.Create(SceneObjectDragFormat, "SceneObjectViewModel"));
+                    _draggedObject = vm;
+                    // Avalonia 12 requires the originating PointerPressedEventArgs for drag start.
+                    await DragDrop.DoDragDropAsync(pressArgs, transfer, DragDropEffects.Move);
+                }
+                finally
+                {
+                    _draggedObject = null;
+                    _dragging = false;
+                }
+            }, OnUiActionError);
         }
 
         private void SceneObjectTree_DragOver(object? sender, DragEventArgs e)
@@ -652,12 +700,14 @@ namespace VirtualPathCore.Views
             e.Handled = true;
         }
 
-        private async void SceneObjectTree_Drop(object? sender, DragEventArgs e)
+        private void SceneObjectTree_Drop(object? sender, DragEventArgs e)
         {
             if (e.DataTransfer.Contains(DataFormat.File))
             {
-                await HandleDroppedFilesAsync(e);
+                // Mark handled before awaiting so the drop does not bubble to Window_Drop (double import), and
+                // observe failures inside SafeUiAction instead of letting them escape an async void handler.
                 e.Handled = true;
+                SafeUiAction.Run(() => HandleDroppedFilesAsync(e), OnUiActionError);
                 return;
             }
 
@@ -690,11 +740,11 @@ namespace VirtualPathCore.Views
             e.Handled = true;
         }
 
-        private async void Window_Drop(object? sender, DragEventArgs e)
+        private void Window_Drop(object? sender, DragEventArgs e)
         {
             if (!e.DataTransfer.Contains(DataFormat.File)) return;
-            await HandleDroppedFilesAsync(e);
             e.Handled = true;
+            SafeUiAction.Run(() => HandleDroppedFilesAsync(e), OnUiActionError);
         }
 
         private async Task HandleDroppedFilesAsync(DragEventArgs e)
@@ -1341,6 +1391,126 @@ namespace VirtualPathCore.Views
                 PlantLibraryChevronDown.IsVisible = libraryOpen;
             if (PlantLibraryChevronRight != null)
                 PlantLibraryChevronRight.IsVisible = !libraryOpen;
+        }
+
+        // ======================= Drag-resizable side panels (sidebar / inspector widths) =======================
+
+        private Border? _activeGrip;
+        private bool _activeGripResizesSidebar;
+        private double _gripStartX;
+        private double _gripStartWidth;
+
+        private void OnSidebarGripPointerPressed(object? sender, PointerPressedEventArgs e)
+            => BeginGripDrag(sender as Border, e, resizesSidebar: true);
+
+        private void OnInspectorGripPointerPressed(object? sender, PointerPressedEventArgs e)
+            => BeginGripDrag(sender as Border, e, resizesSidebar: false);
+
+        /// <summary>
+        /// Start dragging a pane edge. The grip captures the pointer so the drag keeps tracking outside the
+        /// thin strip; a double-click restores the default width instead. Widths are clamped by the layout state.
+        /// </summary>
+        private void BeginGripDrag(Border? grip, PointerPressedEventArgs e, bool resizesSidebar)
+        {
+            if (grip == null || RootGrid == null) return;
+            var point = e.GetCurrentPoint(RootGrid);
+            if (!point.Properties.IsLeftButtonPressed) return;
+            e.Handled = true;
+            grip.Focus();
+            if (e.ClickCount == 2)
+            {
+                if (resizesSidebar) _layout.ResetSidebarWidth();
+                else _layout.ResetInspectorWidth();
+                ApplyPaneLayout();
+                return;
+            }
+            _activeGrip = grip;
+            _activeGripResizesSidebar = resizesSidebar;
+            _gripStartX = point.Position.X;
+            _gripStartWidth = resizesSidebar ? _layout.SidebarWidth : _layout.InspectorWidth;
+            grip.Classes.Add("dragging");
+            e.Pointer.Capture(grip);
+        }
+
+        private void OnSidebarGripPointerMoved(object? sender, PointerEventArgs e) => ContinueGripDrag(sender as Border, e);
+
+        private void OnInspectorGripPointerMoved(object? sender, PointerEventArgs e) => ContinueGripDrag(sender as Border, e);
+
+        private void ContinueGripDrag(Border? grip, PointerEventArgs e)
+        {
+            if (_activeGrip == null || !ReferenceEquals(grip, _activeGrip) || RootGrid == null) return;
+            var point = e.GetCurrentPoint(RootGrid);
+            if (!point.Properties.IsLeftButtonPressed)
+            {
+                EndGripDrag();
+                return;
+            }
+            // The boundary follows the pointer: dragging the sidebar's right edge to the right widens the
+            // sidebar, while dragging the inspector's left edge to the left widens the inspector.
+            double dx = point.Position.X - _gripStartX;
+            double target = _gripStartWidth + (_activeGripResizesSidebar ? dx : -dx);
+            if (_activeGripResizesSidebar) _layout.SetSidebarWidth(Math.Round(target));
+            else _layout.SetInspectorWidth(Math.Round(target));
+            ApplyPaneLayout();
+            e.Handled = true;
+        }
+
+        private void OnSidebarGripPointerReleased(object? sender, PointerReleasedEventArgs e) => EndGripDrag(sender as Border, e);
+
+        private void OnInspectorGripPointerReleased(object? sender, PointerReleasedEventArgs e) => EndGripDrag(sender as Border, e);
+
+        private void EndGripDrag(Border? grip, PointerReleasedEventArgs e)
+        {
+            if (_activeGrip == null || !ReferenceEquals(grip, _activeGrip)) return;
+            EndGripDrag();
+            e.Handled = true;
+        }
+
+        private void OnSidebarGripPointerCaptureLost(object? sender, PointerCaptureLostEventArgs e) => EndGripDrag(sender as Border);
+
+        private void OnInspectorGripPointerCaptureLost(object? sender, PointerCaptureLostEventArgs e) => EndGripDrag(sender as Border);
+
+        private void EndGripDrag(Border? grip = null)
+        {
+            if (_activeGrip == null) return;
+            if (grip != null && !ReferenceEquals(grip, _activeGrip)) return;
+            var active = _activeGrip;
+            _activeGrip = null;
+            active.Classes.Remove("dragging");
+        }
+
+        private void OnSidebarGripKeyDown(object? sender, KeyEventArgs e) => HandleGripKey(e, resizesSidebar: true);
+
+        private void OnInspectorGripKeyDown(object? sender, KeyEventArgs e) => HandleGripKey(e, resizesSidebar: false);
+
+        /// <summary>
+        /// Keyboard resizing for a focused grip: Left / Right move the pane edge in the arrow's direction
+        /// (Left narrows the sidebar, widens the inspector), Shift takes a coarser step and Home resets the
+        /// default width (like a double-click).
+        /// </summary>
+        private void HandleGripKey(KeyEventArgs e, bool resizesSidebar)
+        {
+            double step = (e.KeyModifiers & KeyModifiers.Shift) != 0
+                ? WorkspaceLayoutState.ResizeKeyboardStep * 3
+                : WorkspaceLayoutState.ResizeKeyboardStep;
+            switch (e.Key)
+            {
+                case Key.Left:
+                case Key.Right:
+                    double direction = e.Key == Key.Right ? 1 : -1;
+                    double delta = resizesSidebar ? direction * step : -direction * step;
+                    if (resizesSidebar) _layout.ResizeSidebarBy(delta);
+                    else _layout.ResizeInspectorBy(delta);
+                    ApplyPaneLayout();
+                    e.Handled = true;
+                    break;
+                case Key.Home:
+                    if (resizesSidebar) _layout.ResetSidebarWidth();
+                    else _layout.ResetInspectorWidth();
+                    ApplyPaneLayout();
+                    e.Handled = true;
+                    break;
+            }
         }
     }
 }

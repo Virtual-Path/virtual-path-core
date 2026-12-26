@@ -1,6 +1,9 @@
 ﻿using System;
+using System.Collections.Concurrent;
 using System.Diagnostics;
 using System.IO;
+using System.Threading;
+using System.Threading.Tasks;
 using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Input;
@@ -31,8 +34,68 @@ public unsafe class Renderer : OpenGlControlBase, IGraphicsHost<GL>, IRenderSurf
     private uint _msaaDepthRbo;
     private bool _msaaActive;
     private int _sceneW, _sceneH, _sceneSamples;
-    private bool _sceneDirty = true;
+    // Set from the UI thread by RequestRender / property setters and cleared on the render thread while
+    // rendering: volatile so the render thread cannot miss a request made between its check and next frame.
+    private volatile bool _sceneDirty = true;
     private double _lastFrameTime;
+
+    // Work posted from the UI thread that must run with the OpenGL context current (render thread only).
+    private readonly ConcurrentQueue<Action> _renderThreadRequests = new();
+    private int _renderThreadId = -1;
+
+    /// <summary>True when the caller is executing on the render thread inside the OpenGL callbacks (the only thread on which the context is current).</summary>
+    public bool IsOnRenderThread => _renderThreadId >= 0 && Environment.CurrentManagedThreadId == Volatile.Read(ref _renderThreadId);
+
+    /// <summary>
+    /// Run <paramref name="func"/> on the render thread with the OpenGL context current. Runs inline when already
+    /// on the render thread; otherwise queues it and executes it after the next frame is blitted. GL objects and
+    /// the scene framebuffer (depth / colour read-back, FBO deletes) must only be touched this way.
+    /// </summary>
+    public Task<T?> RunOnRenderThreadAsync<T>(Func<T?> func) where T : class
+    {
+        ArgumentNullException.ThrowIfNull(func);
+        if (IsOnRenderThread)
+        {
+            try
+            {
+                return Task.FromResult(func());
+            }
+            catch (Exception ex)
+            {
+                return Task.FromException<T?>(ex);
+            }
+        }
+
+        var tcs = new TaskCompletionSource<T?>(TaskCreationOptions.RunContinuationsAsynchronously);
+        _renderThreadRequests.Enqueue(() =>
+        {
+            try
+            {
+                tcs.TrySetResult(func());
+            }
+            catch (Exception ex)
+            {
+                tcs.TrySetException(ex);
+            }
+        });
+        RequestRender();
+        return tcs.Task;
+    }
+
+    private void DrainRenderThreadRequests()
+    {
+        while (_renderThreadRequests.TryDequeue(out var request))
+        {
+            try
+            {
+                request();
+            }
+            catch (Exception ex)
+            {
+                Debug.WriteLine($"[Renderer] Render-thread request failed: {ex.Message}");
+            }
+        }
+    }
 
     // Presentation post-processing (bloom + vignette). Runs only when blitting to the
     // window framebuffer; the scene FBO stays clean for depth / colour export.
@@ -116,6 +179,8 @@ public unsafe class Renderer : OpenGlControlBase, IGraphicsHost<GL>, IRenderSurf
     /// <summary>
     /// Read the resolved scene depth attachment normalized to [0,1], flipped top-down.
     /// Returns null if the renderer has not produced a frame yet.
+    /// Must be called on the render thread (see <see cref="RunOnRenderThreadAsync{T}"/>): the GL context is not
+    /// current on the UI thread.
     /// </summary>
     public float[]? ReadDepthNormalized()
     {
@@ -138,7 +203,7 @@ public unsafe class Renderer : OpenGlControlBase, IGraphicsHost<GL>, IRenderSurf
         return flipped;
     }
 
-    /// <summary>Read the resolved scene colour texture as top-down RGBA8 bytes. Null before the first frame.</summary>
+    /// <summary>Read the resolved scene colour texture as top-down RGBA8 bytes. Null before the first frame. Must be called on the render thread.</summary>
     public byte[]? ReadColorRgba()
     {
         if (context == null || _sceneFbo == 0 || _sceneW <= 0 || _sceneH <= 0)
@@ -494,6 +559,7 @@ public unsafe class Renderer : OpenGlControlBase, IGraphicsHost<GL>, IRenderSurf
 
     protected override void OnOpenGlInit(GlInterface gl)
     {
+        Volatile.Write(ref _renderThreadId, Environment.CurrentManagedThreadId);
         _stopwatch.Restart();
         _lastFrameTime = 0;
 
@@ -514,11 +580,15 @@ public unsafe class Renderer : OpenGlControlBase, IGraphicsHost<GL>, IRenderSurf
     protected override void OnOpenGlDeinit(GlInterface gl)
     {
         _stopwatch.Stop();
+        // Complete queued render-thread work (e.g. a pending capture) while the context is still current.
+        if (IsOnRenderThread)
+            DrainRenderThreadRequests();
         OnUnload?.Invoke();
         DestroyPostProcessing();
         DestroySceneFbo();
         context?.Dispose();
         context = null;
+        Volatile.Write(ref _renderThreadId, -1);
     }
 
     protected override void OnOpenGlRender(GlInterface gl, int fb)
@@ -543,6 +613,10 @@ public unsafe class Renderer : OpenGlControlBase, IGraphicsHost<GL>, IRenderSurf
         }
 
         BlitToFb((uint)fb);
+
+        // Run UI-thread requests that need the GL context (read-back for depth / colour export) after the
+        // frame is presented, while the context is current and the scene FBO still holds this frame.
+        DrainRenderThreadRequests();
 
         if (needsAnotherFrame || _sceneDirty)
             RequestNextFrameRendering();

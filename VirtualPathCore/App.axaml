@@ -115,6 +115,52 @@
             <Setter Property="Height" Value="1"/>
             <Setter Property="Background" Value="{DynamicResource HairlineBrush}"/>
         </Style>
+        <!-- Segmented-control track shared by the sidebar, inspector and dock tab switchers. -->
+        <Style Selector="Border.tab-track">
+            <Setter Property="Background" Value="{DynamicResource CardBgBrush}"/>
+            <Setter Property="BorderBrush" Value="{DynamicResource BorderBrush}"/>
+            <Setter Property="BorderThickness" Value="1"/>
+            <Setter Property="CornerRadius" Value="9"/>
+            <Setter Property="Padding" Value="3"/>
+        </Style>
+        <!-- Thin drag handle for resizing the sidebar / inspector: sits in the viewport gutter. -->
+        <Style Selector="Border.pane-grip">
+            <Setter Property="Background" Value="Transparent"/>
+            <Setter Property="BorderBrush" Value="Transparent"/>
+            <Setter Property="BorderThickness" Value="1"/>
+            <Setter Property="CornerRadius" Value="5"/>
+            <Setter Property="Transitions">
+                <Transitions>
+                    <BrushTransition Property="Background" Duration="0:0:0.12"/>
+                </Transitions>
+            </Setter>
+        </Style>
+        <Style Selector="Border.pane-grip:pointerover">
+            <Setter Property="Background" Value="{DynamicResource AccentSoftBrush}"/>
+        </Style>
+        <Style Selector="Border.pane-grip.dragging">
+            <Setter Property="Background" Value="{DynamicResource AccentSoftBrush}"/>
+        </Style>
+        <Style Selector="Border.pane-grip:focus-visible">
+            <Setter Property="Background" Value="{DynamicResource AccentSoftBrush}"/>
+            <Setter Property="BorderBrush" Value="{DynamicResource FocusRingBrush}"/>
+        </Style>
+        <Style Selector="Border.pane-grip Border.grip-bar">
+            <Setter Property="Transitions">
+                <Transitions>
+                    <BrushTransition Property="Background" Duration="0:0:0.12"/>
+                </Transitions>
+            </Setter>
+        </Style>
+        <Style Selector="Border.pane-grip:pointerover Border.grip-bar">
+            <Setter Property="Background" Value="{DynamicResource AccentBlueBrush}"/>
+        </Style>
+        <Style Selector="Border.pane-grip.dragging Border.grip-bar">
+            <Setter Property="Background" Value="{DynamicResource AccentBlueBrush}"/>
+        </Style>
+        <Style Selector="Border.pane-grip:focus-visible Border.grip-bar">
+            <Setter Property="Background" Value="{DynamicResource AccentBlueBrush}"/>
+        </Style>
 
         <!-- ============ TextBox ============ -->
         <Style Selector="TextBox">
@@ -440,12 +486,12 @@
             <Setter Property="Background" Value="{DynamicResource ControlPressedBrush}"/>
         </Style>
         <Style Selector="ToggleButton:checked">
-            <Setter Property="Background" Value="{DynamicResource FillRegularBrush}"/>
+            <Setter Property="Background" Value="{DynamicResource SelectedBgBrush}"/>
             <Setter Property="Foreground" Value="{DynamicResource TextPrimaryBrush}"/>
         </Style>
         <Style Selector="ToggleButton:checked:pointerover">
-            <Setter Property="Background" Value="{DynamicResource PressedBgBrush}"/>
-            <Setter Property="Foreground" Value="White"/>
+            <Setter Property="Background" Value="{DynamicResource SelectedBgHoverBrush}"/>
+            <Setter Property="Foreground" Value="{DynamicResource TextPrimaryBrush}"/>
         </Style>
         <Style Selector="ToggleButton.tool">
             <Setter Property="Height" Value="30"/>
@@ -464,12 +510,12 @@
             <Setter Property="Foreground" Value="{DynamicResource TextPrimaryBrush}"/>
         </Style>
         <Style Selector="ToggleButton.tool:checked">
-            <Setter Property="Background" Value="{DynamicResource FillRegularBrush}"/>
+            <Setter Property="Background" Value="{DynamicResource SelectedBgBrush}"/>
             <Setter Property="Foreground" Value="{DynamicResource TextPrimaryBrush}"/>
         </Style>
         <Style Selector="ToggleButton.tool:checked:pointerover">
-            <Setter Property="Background" Value="{DynamicResource PressedBgBrush}"/>
-            <Setter Property="Foreground" Value="White"/>
+            <Setter Property="Background" Value="{DynamicResource SelectedBgHoverBrush}"/>
+            <Setter Property="Foreground" Value="{DynamicResource TextPrimaryBrush}"/>
         </Style>
         <Style Selector="ToggleButton.tool /template/ ContentPresenter#PART_ContentPresenter">
             <Setter Property="Background" Value="Transparent"/>
@@ -480,12 +526,12 @@
             <Setter Property="Background" Value="Transparent"/>
         </Style>
         <Style Selector="ToggleButton.tool:checked /template/ ContentPresenter#PART_ContentPresenter">
-            <Setter Property="Background" Value="{DynamicResource FillRegularBrush}"/>
+            <Setter Property="Background" Value="{DynamicResource SelectedBgBrush}"/>
             <Setter Property="BorderBrush" Value="Transparent"/>
             <Setter Property="BorderThickness" Value="0"/>
         </Style>
         <Style Selector="ToggleButton.tool:checked:pointerover /template/ ContentPresenter#PART_ContentPresenter">
-            <Setter Property="Background" Value="{DynamicResource PressedBgBrush}"/>
+            <Setter Property="Background" Value="{DynamicResource SelectedBgHoverBrush}"/>
             <Setter Property="BorderBrush" Value="Transparent"/>
         </Style>
         <Style Selector="ToggleButton.inspector-tab">
@@ -507,23 +553,28 @@
             <Setter Property="Foreground" Value="{DynamicResource TextPrimaryBrush}"/>
         </Style>
         <Style Selector="ToggleButton.inspector-tab:checked">
-            <Setter Property="Background" Value="{DynamicResource FillRegularBrush}"/>
+            <Setter Property="Background" Value="{DynamicResource SelectedBgBrush}"/>
             <Setter Property="Foreground" Value="{DynamicResource TextPrimaryBrush}"/>
+            <Setter Property="FontWeight" Value="SemiBold"/>
         </Style>
         <Style Selector="ToggleButton.inspector-tab:checked:pointerover">
-            <Setter Property="Background" Value="{DynamicResource PressedBgBrush}"/>
-            <Setter Property="Foreground" Value="White"/>
+            <Setter Property="Background" Value="{DynamicResource SelectedBgHoverBrush}"/>
+            <Setter Property="Foreground" Value="{DynamicResource TextPrimaryBrush}"/>
         </Style>
         <Style Selector="ToggleButton.inspector-tab /template/ ContentPresenter#PART_ContentPresenter">
             <Setter Property="Background" Value="Transparent"/>
             <Setter Property="BorderBrush" Value="Transparent"/>
             <Setter Property="BorderThickness" Value="0"/>
+            <Setter Property="CornerRadius" Value="6"/>
+        </Style>
+        <Style Selector="ToggleButton.inspector-tab:pointerover /template/ ContentPresenter#PART_ContentPresenter">
+            <Setter Property="Background" Value="{DynamicResource HoverBgBrush}"/>
         </Style>
         <Style Selector="ToggleButton.inspector-tab:checked /template/ ContentPresenter#PART_ContentPresenter">
-            <Setter Property="Background" Value="{DynamicResource FillRegularBrush}"/>
+            <Setter Property="Background" Value="{DynamicResource SelectedBgBrush}"/>
         </Style>
         <Style Selector="ToggleButton.inspector-tab:checked:pointerover /template/ ContentPresenter#PART_ContentPresenter">
-            <Setter Property="Background" Value="{DynamicResource PressedBgBrush}"/>
+            <Setter Property="Background" Value="{DynamicResource SelectedBgHoverBrush}"/>
         </Style>
         <Style Selector="ToggleButton.eye">
             <Setter Property="Width" Value="26"/>

@@ -42,7 +42,10 @@ public unsafe class RenderPipeline : GraphicsResource
     /// <param name="disposing">指示是否显式释放资源</param>
     protected override void Destroy(bool disposing = false)
     {
-        GL.DeleteProgram(Handle);
+        uint handle = Handle;
+        if (handle == 0)
+            return;
+        DeleteOnOwnerThread(() => GL.DeleteProgram(handle));
     }
 
     /// <summary>

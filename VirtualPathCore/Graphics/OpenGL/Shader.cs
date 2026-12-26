@@ -38,7 +38,10 @@ namespace VirtualPathCore.Graphics.OpenGL
         /// <param name="disposing">是否释放托管资源</param>
         protected override void Destroy(bool disposing = false)
         {
-            GL.DeleteShader(Handle);
+            uint handle = Handle;
+            if (handle == 0)
+                return;
+            DeleteOnOwnerThread(() => GL.DeleteShader(handle));
         }
     }
 }

@@ -3,6 +3,7 @@ using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Controls.ApplicationLifetimes;
 using Avalonia.Interactivity;
+using VirtualPathCore.Helpers;
 using VirtualPathCore.Models.Cad;
 using VirtualPathCore.Services;
 using VirtualPathCore.ViewModels;
@@ -51,7 +52,12 @@ public partial class CadImportWindow : Window
             main = desktop.MainWindow?.DataContext as MainViewModel;
         Close();
         if (main != null)
-            _ = main.ShowCadAlignmentAsync(result, string.IsNullOrEmpty(lineId) ? null : lineId);
+        {
+            // Fire-and-forget dialog open: route through SafeUiAction so a failure cannot surface as an
+            // unobserved task exception (the dialog itself reports user-facing errors).
+            SafeUiAction.Run(() => main.ShowCadAlignmentAsync(result, string.IsNullOrEmpty(lineId) ? null : lineId), ex =>
+                System.Diagnostics.Debug.WriteLine($"[CadImportWindow] Opening alignment dialog failed: {ex}"));
+        }
     }
 
     private void OnCloseClick(object? sender, RoutedEventArgs e) => Close();

@@ -15,7 +15,11 @@ public class Transform
     private bool _isDirty = true;
 
     private Transform? _parent;
+    private readonly object _childrenLock = new();
     private readonly List<Transform> _children = new();
+    // Copy-on-write snapshot: MarkDirty walks children on whichever thread edits a transform (UI) while the
+    // render thread may also evaluate WorldMatrix, so never enumerate the mutable list directly.
+    private volatile Transform[] _childrenSnapshot = Array.Empty<Transform>();
 
     public Vector3D<float> Position
     {
@@ -59,15 +63,34 @@ public class Transform
         get => _parent;
         set
         {
-            if (_parent == value) return;
-            if (_parent != null) _parent._children.Remove(this);
+            if (ReferenceEquals(_parent, value)) return;
+            _parent?.RemoveChildInternal(this);
             _parent = value;
-            if (_parent != null) _parent._children.Add(this);
+            _parent?.AddChildInternal(this);
             MarkDirty();
         }
     }
 
-    public IReadOnlyList<Transform> Children => _children;
+    public IReadOnlyList<Transform> Children => _childrenSnapshot;
+
+    private void AddChildInternal(Transform child)
+    {
+        lock (_childrenLock)
+        {
+            if (!_children.Contains(child))
+                _children.Add(child);
+            _childrenSnapshot = _children.ToArray();
+        }
+    }
+
+    private void RemoveChildInternal(Transform child)
+    {
+        lock (_childrenLock)
+        {
+            if (_children.Remove(child))
+                _childrenSnapshot = _children.ToArray();
+        }
+    }
 
     public Matrix4X4<float> LocalMatrix
     {
@@ -137,7 +160,7 @@ public class Transform
     private void MarkDirty()
     {
         _isDirty = true;
-        foreach (var child in _children)
+        foreach (var child in _childrenSnapshot)
         {
             child.MarkDirty();
         }

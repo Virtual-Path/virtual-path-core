@@ -311,4 +311,167 @@ public class UiWiringTests
         Assert.Contains("OnClosing(WindowClosingEventArgs", mainCode);
         Assert.Contains("ConfirmCloseAsync", mainCode);
     }
+
+    // ---------- drag-resizable side panes, responsive tiers & safe async handlers ----------
+
+    [Fact]
+    public void ResizablePanes_AreWiredInXamlAndCodeBehind()
+    {
+        string main = File.ReadAllText(Path.Combine(CoreDirectory, "Views", "MainWindow.axaml"));
+        string mainCode = File.ReadAllText(Path.Combine(CoreDirectory, "Views", "MainWindow.axaml.cs"));
+        string app = File.ReadAllText(Path.Combine(CoreDirectory, "App.axaml"));
+
+        // Grips: thin, keyboard-focusable, localized accessible name + tooltip, horizontal resize cursor.
+        Assert.Contains("x:Name=\"SidebarResizeGrip\" Grid.Row=\"2\" Grid.Column=\"0\" Classes=\"pane-grip\"", main);
+        Assert.Contains("x:Name=\"InspectorResizeGrip\" Grid.Row=\"2\" Grid.Column=\"3\" Classes=\"pane-grip\"", main);
+        Assert.Equal(2, Regex.Matches(main, "Cursor=\"SizeWestEast\"").Count);
+        Assert.Equal(2, Regex.Matches(main, "Focusable=\"True\"").Count);
+        Assert.Contains("AutomationProperties.Name=\"{DynamicResource ResizeSidebarName}\"", main);
+        Assert.Contains("AutomationProperties.Name=\"{DynamicResource ResizeInspectorName}\"", main);
+        Assert.Contains("ToolTip.Tip=\"{DynamicResource TipSidebarResize}\"", main);
+        Assert.Contains("ToolTip.Tip=\"{DynamicResource TipInspectorResize}\"", main);
+
+        // Pointer + keyboard handlers are wired on both grips and implemented in code-behind.
+        foreach (string handler in new[]
+                 {
+                     "OnSidebarGripPointerPressed", "OnSidebarGripPointerMoved", "OnSidebarGripPointerReleased",
+                     "OnSidebarGripPointerCaptureLost", "OnSidebarGripKeyDown",
+                     "OnInspectorGripPointerPressed", "OnInspectorGripPointerMoved", "OnInspectorGripPointerReleased",
+                     "OnInspectorGripPointerCaptureLost", "OnInspectorGripKeyDown"
+                 })
+        {
+            Assert.Contains($"{handler}\"", main);
+            Assert.Contains($"void {handler}(", mainCode);
+        }
+
+        // The overlay grips sit in the existing sidebar / inspector columns: the 4-column root grid (sidebar,
+        // rail, star viewport, inspector) and the title / toolbar / dock / status ColumnSpan=4 stay intact.
+        Assert.Contains("<ColumnDefinition Width=\"264\"/>", main);
+        Assert.Contains("<ColumnDefinition Width=\"0\"/>", main);
+        Assert.Contains("<ColumnDefinition Width=\"*\"/>", main);
+        Assert.Contains("<ColumnDefinition Width=\"328\"/>", main);
+        Assert.Equal(4, Regex.Matches(main, "Grid.ColumnSpan=\"4\"").Count);
+        Assert.DoesNotContain("ColumnDefinitions[2].Width", mainCode);
+        Assert.DoesNotContain("SetCompact(", mainCode);
+
+        // Dragging / keyboard resizing / double-click reset go through the clamped layout state.
+        Assert.Contains("e.Pointer.Capture(grip)", mainCode);
+        Assert.Contains("grip.Classes.Add(\"dragging\")", mainCode);
+        Assert.Contains("active.Classes.Remove(\"dragging\")", mainCode);
+        Assert.Contains("_layout.SetSidebarWidth(", mainCode);
+        Assert.Contains("_layout.SetInspectorWidth(", mainCode);
+        Assert.Contains("_layout.ResizeSidebarBy(", mainCode);
+        Assert.Contains("_layout.ResizeInspectorBy(", mainCode);
+        Assert.Contains("_layout.ResetSidebarWidth()", mainCode);
+        Assert.Contains("_layout.ResetInspectorWidth()", mainCode);
+        Assert.Contains("e.ClickCount == 2", mainCode);
+        Assert.Contains("Key.Left", mainCode);
+        Assert.Contains("Key.Right", mainCode);
+        Assert.Contains("Key.Home", mainCode);
+        Assert.Contains("_layout.SetSidebarWidth(Math.Round(target))", mainCode);
+        Assert.Contains("_layout.SetInspectorWidth(Math.Round(target))", mainCode);
+
+        // Widths are persisted with the workspace layout and reset by Reset Window Layout.
+        string settings = File.ReadAllText(Path.Combine(CoreDirectory, "Services", "SettingsService.cs"));
+        Assert.Contains("_settings.SidebarWidth = WorkspaceLayoutState.ClampSidebarWidth(layout.SidebarWidthPreference)", settings);
+        Assert.Contains("_settings.InspectorWidth = WorkspaceLayoutState.ClampInspectorWidth(layout.InspectorWidthPreference)", settings);
+        Assert.Contains("_settings.SidebarWidth = WorkspaceLayoutState.WideSidebarWidth;", settings);
+        Assert.Contains("_settings.InspectorWidth = WorkspaceLayoutState.WideInspectorWidth;", settings);
+        Assert.Contains("public double SidebarWidth { get; set; } = WorkspaceLayoutState.WideSidebarWidth;", settings);
+        Assert.Contains("public double InspectorWidth { get; set; } = WorkspaceLayoutState.WideInspectorWidth;", settings);
+
+        // Theme: grip + segmented-control track styles and selected-hover surface exist and are theme-keyed.
+        Assert.Contains("Selector=\"Border.pane-grip\"", app);
+        Assert.Contains("Selector=\"Border.pane-grip:pointerover\"", app);
+        Assert.Contains("Selector=\"Border.pane-grip.dragging\"", app);
+        Assert.Contains("Selector=\"Border.pane-grip:focus-visible\"", app);
+        Assert.Contains("Selector=\"Border.pane-grip:pointerover Border.grip-bar\"", app);
+        Assert.Contains("Selector=\"Border.tab-track\"", app);
+        Assert.Contains("SelectedBgHoverBrush", app);
+        Assert.Contains("Classes=\"tab-track\"", main);
+        Assert.Equal(3, Regex.Matches(main, "Classes=\"tab-track\"").Count);
+    }
+
+    [Fact]
+    public void ResponsiveChrome_IsWiredInMainWindow()
+    {
+        string main = File.ReadAllText(Path.Combine(CoreDirectory, "Views", "MainWindow.axaml"));
+        string mainCode = File.ReadAllText(Path.Combine(CoreDirectory, "Views", "MainWindow.axaml.cs"));
+
+        Assert.Contains("x:Name=\"TitleBarAppTitle\"", main);
+        Assert.Contains("x:Name=\"TitleBarTagline\"", main);
+        Assert.Contains("x:Name=\"TimelineDockBody\"", main);
+        Assert.Contains("x:Name=\"ContentBorder\" Grid.Row=\"2\" Grid.Column=\"2\"", main);
+
+        Assert.Contains("WorkspaceLayoutState.TierForWidth(width)", mainCode);
+        Assert.Contains("_layout.SetTier(WorkspaceLayoutState.TierForWidth(width))", mainCode);
+        Assert.Contains("WorkspaceLayoutState.ShowTagline(width)", mainCode);
+        Assert.Contains("WorkspaceLayoutState.ShowTitleText(width)", mainCode);
+        Assert.Contains("TitleBarAppTitle.IsVisible = WorkspaceLayoutState.ShowTitleText(width)", mainCode);
+        Assert.Contains("TitleBarTagline.IsVisible = WorkspaceLayoutState.ShowTagline(width)", mainCode);
+        Assert.Contains("TimelineDockBody.Height = _layout.TimelineDockHeight", mainCode);
+        Assert.Contains("ContentBorder.Padding = new Thickness(_layout.ViewportPadding)", mainCode);
+        Assert.Contains("SidebarResizeGrip.IsVisible = sceneVisible", mainCode);
+        Assert.Contains("InspectorResizeGrip.IsVisible = inspectorVisible", mainCode);
+        Assert.Contains("ApplyResponsiveChrome(width)", mainCode);
+        // Pane layout must not call SetCompact anymore (it would discard the wide tier).
+        Assert.DoesNotContain("_layout.SetCompact(", mainCode);
+    }
+
+    [Fact]
+    public void CoreProject_HasNoAsyncVoidMethods()
+    {
+        // async void event handlers crash the process on any unhandled exception. UI handlers route their
+        // awaited work through SafeUiAction.Run; the audit keeps it that way.
+        var offenders = new List<string>();
+        var declaration = new Regex(@"^\s*(?:private|public|internal|protected)\s+(?:static\s+|sealed\s+|override\s+|virtual\s+)*async\s+void\s+[A-Za-z_]", RegexOptions.Multiline);
+        foreach (string file in Directory.EnumerateFiles(CoreDirectory, "*.cs", SearchOption.AllDirectories))
+        {
+            if (file.Contains($"{Path.DirectorySeparatorChar}obj{Path.DirectorySeparatorChar}", StringComparison.OrdinalIgnoreCase)
+                || file.Contains($"{Path.DirectorySeparatorChar}bin{Path.DirectorySeparatorChar}", StringComparison.OrdinalIgnoreCase))
+                continue;
+            string text = File.ReadAllText(file);
+            if (declaration.IsMatch(text))
+                offenders.Add(Relative(file));
+        }
+        Assert.True(offenders.Count == 0, "async void methods found (route through SafeUiAction instead): " + string.Join(", ", offenders));
+    }
+
+    [Fact]
+    public void AsyncUiHandlers_RouteThroughSafeUiAction_AndAreTested()
+    {
+        string helper = File.ReadAllText(Path.Combine(CoreDirectory, "Helpers", "SafeUiAction.cs"));
+        Assert.Contains("public static void Run(Func<Task> action, Action<Exception>? onError = null)", helper);
+        Assert.Contains("public static async Task RunAsync(Func<Task> action, Action<Exception>? onError = null)", helper);
+        Assert.Contains("catch (Exception ex)", helper);
+
+        string mainCode = File.ReadAllText(Path.Combine(CoreDirectory, "Views", "MainWindow.axaml.cs"));
+        Assert.Contains("SafeUiAction.Run(() => HandleDroppedFilesAsync(e), OnUiActionError)", mainCode);
+        Assert.Contains("SafeUiAction.Run(() => ConfirmCloseAndCloseAsync(vm), OnUiActionError)", mainCode);
+        Assert.Contains("await DragDrop.DoDragDropAsync", mainCode);
+        Assert.Contains("SafeUiAction.Run(async () =>", mainCode);
+        Assert.Contains("private void OnUiActionError(Exception ex)", mainCode);
+        Assert.Contains("vm.ShowUnexpectedErrorAsync(ex.Message)", mainCode);
+        Assert.Contains("vm?.Dispose();", mainCode);
+        Assert.Contains("MainViewControl.RendererReady -= NotifyRendererReady;", mainCode);
+
+        string cameraCode = File.ReadAllText(Path.Combine(CoreDirectory, "Views", "VirtualCameraWindow.axaml.cs"));
+        Assert.Contains("SafeUiAction.Run(RefreshCaptureAsync, OnActionError)", cameraCode);
+        Assert.Contains("SafeUiAction.Run(ExportDepthAsync, OnActionError)", cameraCode);
+        Assert.Contains("SafeUiAction.Run(ExportIntrinsicsAsync, OnActionError)", cameraCode);
+        Assert.Contains("CopyToClipboardAsync", cameraCode);
+        Assert.Contains("private void OnActionError(Exception ex)", cameraCode);
+        Assert.Contains("FocalBox.PropertyChanged -= OnFocalBoxPropertyChanged;", cameraCode);
+        Assert.DoesNotContain("CaptureFrameProvider?.Invoke()", cameraCode);
+
+        string sceneCode = File.ReadAllText(Path.Combine(CoreDirectory, "Views", "IndustrialSceneWindow.axaml.cs"));
+        Assert.Contains("SafeUiAction.Run(ExportVisionPackageAsync, OnExportError)", sceneCode);
+
+        string cadCode = File.ReadAllText(Path.Combine(CoreDirectory, "Views", "CadImportWindow.axaml.cs"));
+        Assert.Contains("SafeUiAction.Run(() => main.ShowCadAlignmentAsync(", cadCode);
+        Assert.DoesNotContain("_ = main.ShowCadAlignmentAsync", cadCode);
+
+        string appCode = File.ReadAllText(Path.Combine(CoreDirectory, "App.axaml.cs"));
+        Assert.Contains("SafeUiAction.Run(() => InitializeAsync(startup, desktop)", appCode);
+    }
 }

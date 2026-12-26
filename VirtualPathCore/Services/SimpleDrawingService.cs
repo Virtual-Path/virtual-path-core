@@ -59,12 +59,14 @@ namespace VirtualPathCore.Services
 
         private bool _isInitialized;
         private int _frameDrawCalls;
-        private bool _batchesDirty = true;
+        // Set on the UI thread from SceneService events, cleared on the render thread after rebuilding batches.
+        private volatile bool _batchesDirty = true;
         private MeshBatchPlan? _batchPlan;
         private readonly List<Mesh> _batchMeshes = new();
+        // Render-thread only: GPU mesh handles uploaded from MeshBlueprint (see Render()).
         private readonly Dictionary<SceneObject, (MeshData Blueprint, Mesh Gpu)> _uploadedMeshes = new();
         private Mesh? _measureMesh;
-        private bool _measurementsDirty = true;
+        private volatile bool _measurementsDirty = true;
 
         /// <summary>Number of mesh / overlay draw calls issued during the last rendered frame (all viewports).</summary>
         public int LastFrameDrawCalls { get; private set; }
@@ -814,6 +816,9 @@ namespace VirtualPathCore.Services
 
         public void Update(double deltaSeconds)
         {
+            // GL objects disposed from the UI thread (scene clear / replace / undo) are deleted here, on the
+            // thread that owns the OpenGL context.
+            RenderThreadDisposal.Drain();
             if (!_isInitialized) return;
 
             int w = SurfaceWidth;
@@ -863,10 +868,13 @@ namespace VirtualPathCore.Services
 
         public void Render(double deltaSeconds)
         {
+            RenderThreadDisposal.Drain();
             if (!_isInitialized) return;
 
             _frameDrawCalls = 0;
             GL gl = renderer.GetContext();
+            // Scene.Objects is an immutable snapshot and SceneObject.Children is a copy-on-write snapshot, so the
+            // UI thread may add / remove / reparent objects while this render-thread walk is in progress.
             var sceneObjects = new List<SceneObject>();
             CollectSceneObjects(sceneService.Scene.Objects, sceneObjects);
 
@@ -1411,6 +1419,7 @@ namespace VirtualPathCore.Services
         /// <summary>Release GPU resources owned by the drawing service.</summary>
         public void Unload()
         {
+            RenderThreadDisposal.Drain();
             if (!_isInitialized)
                 return;
 

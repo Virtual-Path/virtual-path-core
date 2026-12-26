@@ -420,8 +420,14 @@ public sealed class CadSidecarRunner
 
     private static async Task DrainAsync(params Task[] tasks)
     {
-        Task all = Task.WhenAll(tasks.Select(t => t.ContinueWith(static _ => { }, TaskScheduler.Default)));
-        await Task.WhenAny(all, Task.Delay(TimeSpan.FromSeconds(2))).ConfigureAwait(false);
+        // Observe faults on the reader / exit tasks: killing the sidecar closes its pipes, so an in-flight
+        // ReadLineAsync can throw after the runner has already returned. Reading Exception marks those tasks
+        // observed instead of leaving unobserved task exceptions behind; waiting is still bounded to 2 s.
+        Task[] observed = tasks
+            .Select(t => t.ContinueWith(static completed => _ = completed.Exception, CancellationToken.None,
+                TaskContinuationOptions.ExecuteSynchronously, TaskScheduler.Default))
+            .ToArray();
+        await Task.WhenAny(Task.WhenAll(observed), Task.Delay(TimeSpan.FromSeconds(2))).ConfigureAwait(false);
     }
 
     private static List<string> Snapshot(List<string> lines, object gate)

@@ -169,6 +169,20 @@ public class ThemeContrastTests
         }
     }
 
+    [Theory]
+    [MemberData(nameof(ThemeNames))]
+    public void Theme_SelectedSurfacesMeetTextContrast(string themeName)
+    {
+        var palette = Load(themeName);
+        foreach (string key in new[] { "SelectedBgBrush", "SelectedBgHoverBrush" })
+        {
+            Assert.True(palette.Brushes.ContainsKey(key), $"{themeName} is missing {key}");
+            double ratio = Contrast(palette.Brush("TextPrimaryBrush"), palette.Brush(key));
+            Assert.True(ratio >= 4.5, $"{themeName}: TextPrimaryBrush on {key} has contrast {ratio:F2} (< 4.5)");
+        }
+        Assert.True(palette.Brushes.ContainsKey("HairlineStrongBrush"), $"{themeName} is missing HairlineStrongBrush (resize grip bar)");
+    }
+
     [Fact]
     public void ContrastFormula_MatchesKnownValues()
     {

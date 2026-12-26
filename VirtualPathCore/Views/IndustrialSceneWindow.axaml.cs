@@ -1,6 +1,8 @@
 using System;
+using System.Threading.Tasks;
 using Avalonia.Controls;
 using Avalonia.Interactivity;
+using VirtualPathCore.Helpers;
 using VirtualPathCore.Services;
 using VirtualPathCore.ViewModels;
 
@@ -65,19 +67,20 @@ public partial class IndustrialSceneWindow : Window
         }
     }
 
-    private async void OnExportVisionPackage(object? sender, RoutedEventArgs e)
+    private void OnExportVisionPackage(object? sender, RoutedEventArgs e)
+        => SafeUiAction.Run(ExportVisionPackageAsync, OnExportError);
+
+    private async Task ExportVisionPackageAsync()
     {
         var vm = ViewModel;
         if (vm == null) return;
-        try
-        {
-            await vm.ExportVisionPackageCommand.ExecuteAsync(null);
-            StatusText.Text = vm.CameraInfo;
-        }
-        catch (Exception ex)
-        {
-            StatusText.Text = LocalizationService.Instance["IsExportFailed"] + ex.Message;
-        }
+        await vm.ExportVisionPackageCommand.ExecuteAsync(null);
+        StatusText.Text = vm.CameraInfo;
+    }
+
+    private void OnExportError(Exception ex)
+    {
+        StatusText.Text = LocalizationService.Instance["IsExportFailed"] + ex.Message;
     }
 
     private void OnClose(object? sender, RoutedEventArgs e) => Close();

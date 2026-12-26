@@ -17,6 +17,7 @@
     <Color x:Key="ControlPressed">#2F2F31</Color>
     <Color x:Key="HoverBg">#1FFFFFFF</Color>
     <Color x:Key="SelectedBg">#3D3D41</Color>
+    <Color x:Key="SelectedBgHover">#48484D</Color>
     <Color x:Key="PressedBg">#29FFFFFF</Color>
     <Color x:Key="BorderColor">#3A3A3C</Color>
     <Color x:Key="BorderStrong">#48484A</Color>
@@ -77,6 +78,7 @@
     <SolidColorBrush x:Key="ControlPressedBrush" Color="{StaticResource ControlPressed}"/>
     <SolidColorBrush x:Key="HoverBgBrush" Color="{StaticResource HoverBg}"/>
     <SolidColorBrush x:Key="SelectedBgBrush" Color="{StaticResource SelectedBg}"/>
+    <SolidColorBrush x:Key="SelectedBgHoverBrush" Color="{StaticResource SelectedBgHover}"/>
     <SolidColorBrush x:Key="PressedBgBrush" Color="{StaticResource PressedBg}"/>
     <SolidColorBrush x:Key="BorderBrush" Color="{StaticResource BorderColor}"/>
     <SolidColorBrush x:Key="BorderStrongBrush" Color="{StaticResource BorderStrong}"/>

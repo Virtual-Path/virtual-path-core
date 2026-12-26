@@ -100,12 +100,14 @@ public class SceneService
             if (current.GetCustomProperty<string>("DynamicTransform") != null)
                 return true;
         }
-        var animated = Animation?.Keyframes;
-        if (animated == null || animated.Count == 0)
+        var animation = Animation;
+        if (animation == null)
             return false;
+        // AnimationService guards its keyframe map with a lock: the render thread checks this while the UI
+        // thread adds / removes / moves keyframes.
         for (var current = obj; current != null; current = current.Parent)
         {
-            if (animated.TryGetValue(current, out var frames) && frames.Count > 0)
+            if (animation.IsAnimated(current))
                 return true;
         }
         return false;

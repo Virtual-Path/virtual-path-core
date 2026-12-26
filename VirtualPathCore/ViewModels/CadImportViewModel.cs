@@ -410,15 +410,19 @@ public partial class CadImportViewModel : ViewModelBase
             Name = plan.ImportName
         };
 
-        _cts?.Dispose();
-        _cts = new CancellationTokenSource();
-        CancellationToken token = _cts.Token;
+        // Each run owns its token source. Cancel() can race with the finally that releases the source (a
+        // concurrent caller in tests or a queued click right after the conversion completed), so Cancel never
+        // touches a disposed source and the run identity is forwarded to the progress relay so queued progress
+        // posts from a previous run cannot overwrite this run's state.
+        var cts = new CancellationTokenSource();
+        _cts = cts;
+        CancellationToken token = cts.Token;
         ProgressValue = 0.0;
         ProgressStage = CadProgressStages.Start;
         StageText = LocalizationText.Get("CadStageStarting", "Starting conversion...");
         State = CadImportState.Converting;
 
-        var relay = new CadProgressRelay(OnProgress);
+        var relay = new CadProgressRelay(progress => OnProgress(progress, cts));
         try
         {
             CadImportResult result = await _converter(effectiveRequest, relay, token).ConfigureAwait(true);
@@ -453,13 +457,25 @@ public partial class CadImportViewModel : ViewModelBase
         }
         finally
         {
-            _cts?.Dispose();
-            _cts = null;
+            if (ReferenceEquals(_cts, cts))
+                _cts = null;
+            cts.Dispose();
         }
     }
 
     [RelayCommand(CanExecute = nameof(CanCancel))]
-    private void Cancel() => _cts?.Cancel();
+    private void Cancel()
+    {
+        try
+        {
+            _cts?.Cancel();
+        }
+        catch (Exception ex) when (ex is ObjectDisposedException or AggregateException)
+        {
+            // The conversion finished concurrently and already released its token source, or a cancellation
+            // callback failed; cancelling is best-effort user input.
+        }
+    }
 
     [RelayCommand(CanExecute = nameof(CanOpenAlignment))]
     private void OpenAlignment()
@@ -480,9 +496,12 @@ public partial class CadImportViewModel : ViewModelBase
 
     // ---------- progress + helpers ----------
 
-    private void OnProgress(CadConversionProgress progress)
+    private void OnProgress(CadConversionProgress progress, CancellationTokenSource run)
     {
-        if (progress == null) return;
+        // Progress posts are queued on the UI SynchronizationContext: drop any that arrive after this run was
+        // cancelled/cancelled-by-reset, superseded, or already completed (so "Conversion complete" stays final).
+        if (progress == null || State != CadImportState.Converting || !ReferenceEquals(_cts, run))
+            return;
         ProgressValue = Math.Clamp(progress.Progress, 0.0, 1.0);
         ProgressStage = progress.Stage ?? "";
         string stage = StageLabel(progress.Stage);

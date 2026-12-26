@@ -268,6 +268,8 @@ public class SettingsService
         _settings.PlantTreeSectionOpen = layout.PlantTreeSectionOpen;
         _settings.PlantLibrarySectionOpen = layout.PlantLibrarySectionOpen;
         _settings.MenuBarCollapsed = layout.MenuBarCollapsed;
+        _settings.SidebarWidth = WorkspaceLayoutState.ClampSidebarWidth(layout.SidebarWidthPreference);
+        _settings.InspectorWidth = WorkspaceLayoutState.ClampInspectorWidth(layout.InspectorWidthPreference);
         _settings.ActiveSidebarTab = activeSidebarTab == 1 ? 1 : 0;
         Save();
     }
@@ -288,6 +290,8 @@ public class SettingsService
         _settings.PlantTreeSectionOpen = true;
         _settings.PlantLibrarySectionOpen = true;
         _settings.MenuBarCollapsed = false;
+        _settings.SidebarWidth = WorkspaceLayoutState.WideSidebarWidth;
+        _settings.InspectorWidth = WorkspaceLayoutState.WideInspectorWidth;
         _settings.ActiveSidebarTab = 0;
         Save();
     }
@@ -331,4 +335,7 @@ public class AppSettings
     public bool PlantLibrarySectionOpen { get; set; } = true;
     public bool MenuBarCollapsed { get; set; }
     public int ActiveSidebarTab { get; set; }
+    // User-resized side panel widths (missing in older settings.json files → defaults 264 / 328).
+    public double SidebarWidth { get; set; } = WorkspaceLayoutState.WideSidebarWidth;
+    public double InspectorWidth { get; set; } = WorkspaceLayoutState.WideInspectorWidth;
 }
