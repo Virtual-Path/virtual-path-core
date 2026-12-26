@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.ComponentModel;
 using System.Diagnostics;
 using System.Linq;
+using System.Threading.Tasks;
 using Avalonia.Controls;
 using Avalonia.Input;
 using Avalonia.Layout;
@@ -134,7 +135,7 @@ public partial class MainView : UserControl
         _viewModel.IndustrialSceneGenerated += OnIndustrialSceneGenerated;
         _viewModel.CameraPoseRequested += OnCameraPoseRequested;
         _viewModel.PropertyChanged += OnViewModelPropertyChanged;
-        _viewModel.CaptureFrameProvider = CaptureFrame;
+        _viewModel.CaptureFrameProvider = CaptureFrameAsync;
 
         _sceneService = _viewModel.SceneService;
         glRenderer1.MsaaSamples = _viewModel.MsaaSamples;
@@ -738,10 +739,38 @@ public partial class MainView : UserControl
         glRenderer1.RequestRender();
     }
 
-    /// <summary>Capture the current viewport depth buffer and camera intrinsics for export/inspection.</summary>
-    public CameraCapture? CaptureFrame()
+    /// <summary>How long an export waits for the render thread to service a capture before reporting "no frame".</summary>
+    private static readonly TimeSpan CaptureTimeout = TimeSpan.FromSeconds(2);
+
+    /// <summary>
+    /// Capture the current viewport depth buffer and colour attachment for export. The GL read-back runs on the
+    /// render thread (the OpenGL context is not current on the UI thread); returns null when the renderer is not
+    /// ready or does not service the request in time.
+    /// </summary>
+    public async Task<CameraCapture?> CaptureFrameAsync()
     {
         if (!IsRendererReady || DrawingService == null)
+            return null;
+        Task<CameraCapture?> capture = glRenderer1.RunOnRenderThreadAsync(CaptureFrameOnRenderThread);
+        Task finished = await Task.WhenAny(capture, Task.Delay(CaptureTimeout)).ConfigureAwait(true);
+        if (!ReferenceEquals(finished, capture))
+            return null;
+        try
+        {
+            return await capture.ConfigureAwait(true);
+        }
+        catch (Exception ex)
+        {
+            System.Diagnostics.Debug.WriteLine($"[MainView] Viewport capture failed: {ex.Message}");
+            return null;
+        }
+    }
+
+    /// <summary>Runs on the render thread (GL context current): read depth / colour and build the intrinsics JSON.</summary>
+    private CameraCapture? CaptureFrameOnRenderThread()
+    {
+        var service = DrawingService;
+        if (service == null)
             return null;
         int width = glRenderer1.SceneWidth;
         int height = glRenderer1.SceneHeight;
@@ -751,7 +780,6 @@ public partial class MainView : UserControl
         if (depth == null)
             return null;
         var rgba = glRenderer1.ReadColorRgba();
-        var service = DrawingService;
         string json = DepthSnapshot.BuildIntrinsicsJson(width, height, service.CameraFovDegrees,
             service.CameraPosition, service.CameraFront, service.CameraRight, service.CameraUp,
             service.CameraNear, service.CameraFar);

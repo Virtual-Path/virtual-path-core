@@ -22,11 +22,12 @@ using VirtualPathCore.Services.UndoRedo.Commands;
 
 namespace VirtualPathCore.ViewModels;
 
-public partial class MainViewModel : ViewModelBase
+public partial class MainViewModel : ViewModelBase, IDisposable
 {
     private static LocalizationService L => LocalizationService.Instance;
 
     private readonly SceneService _sceneService = null!;
+    private bool _disposed;
     private string _projectFilePath = "";
     private bool _isModified;
     private bool _suppressDirty;
@@ -47,8 +48,11 @@ public partial class MainViewModel : ViewModelBase
     /// <summary>Raised when the camera should return to its default pose.</summary>
     public event Action? ResetCameraRequested;
 
-    /// <summary>Set by MainView: returns the current depth buffer and camera intrinsics.</summary>
-    public Func<CameraCapture?>? CaptureFrameProvider { get; set; }
+    /// <summary>
+    /// Set by MainView: captures the current depth buffer and camera intrinsics. The capture marshals to the
+    /// render thread (where the OpenGL context is current) and completes with null when no frame is available.
+    /// </summary>
+    public Func<Task<CameraCapture?>>? CaptureFrameProvider { get; set; }
 
     /// <summary>Raised after an industrial scene has been generated so the viewport can frame it.</summary>
     public event Action<SceneCameraPreset>? IndustrialSceneGenerated;
@@ -244,6 +248,11 @@ public partial class MainViewModel : ViewModelBase
     {
         OnPropertyChanged(nameof(CanPlay));
         OnPropertyChanged(nameof(CanPause));
+        // The 30 Hz mirror timer only runs while the animation plays: an always-on timer would wake the UI
+        // thread 30 times a second even in an idle editor. Dispose() stops it for good.
+        if (_disposed || _playbackTimer == null) return;
+        if (value) _playbackTimer.Start();
+        else _playbackTimer.Stop();
     }
 
     partial void OnAutoSaveSecondsChanged(int value)
@@ -313,8 +322,40 @@ public partial class MainViewModel : ViewModelBase
             AnimationTime = anim.CurrentTime;
             _syncingAnimationTime = false;
         };
-        _playbackTimer.Start();
+        // Started on demand by OnIsAnimatingChanged (play) and stopped on pause / stop / dispose.
         RestartAutoSaveTimer();
+    }
+
+    /// <summary>
+    /// Release every timer, static/singleton event subscription and child view model owned by this editor.
+    /// Called when the main window closes so a discarded view model is not kept alive by
+    /// <see cref="UndoRedoManager"/>, <see cref="LocalizationService"/>, <see cref="UnitService"/> or the
+    /// playback clock, and so no autosave/animation timer keeps ticking after the window is gone.
+    /// </summary>
+    public void Dispose()
+    {
+        if (_disposed) return;
+        _disposed = true;
+        _playbackTimer?.Stop();
+        _autoSaveTimer?.Stop();
+        _sceneService.Scene.PropertyChanged -= OnScenePropertyChanged;
+        _sceneService.SceneChanged -= OnSceneChanged;
+        UndoRedoManager.Instance.StateChanged -= OnUndoStateChanged;
+        LocalizationService.Instance.LanguageChanged -= OnLanguageChanged;
+        UnitService.Changed -= OnUnitChanged;
+        if (Plant != null)
+        {
+            Plant.PlantChanged -= OnPlantChanged;
+            Plant.SelectionChanged -= OnPlantSelectionChanged;
+        }
+        if (Playback != null)
+        {
+            Playback.FrameChanged -= OnPlaybackFrameChanged;
+            Playback.StateChanged -= OnPlaybackStateChanged;
+            Playback.Dispose();
+        }
+        CaptureFrameProvider = null;
+        GC.SuppressFinalize(this);
     }
 
     private void RestartAutoSaveTimer()
@@ -2014,7 +2055,7 @@ public partial class MainViewModel : ViewModelBase
     [RelayCommand]
     private async Task ExportDepthMap()
     {
-        var capture = CaptureFrameProvider?.Invoke();
+        var capture = CaptureFrameProvider == null ? null : await CaptureFrameProvider();
         if (capture == null)
         {
             await ShowErrorAsync(L["DlgExportDepth"], L["VmNoFrame"]);
@@ -2048,7 +2089,7 @@ public partial class MainViewModel : ViewModelBase
     [RelayCommand]
     private async Task ExportCameraIntrinsics()
     {
-        var capture = CaptureFrameProvider?.Invoke();
+        var capture = CaptureFrameProvider == null ? null : await CaptureFrameProvider();
         if (capture == null)
         {
             await ShowErrorAsync(L["DlgExportIntrinsics"], L["VmNoFrame"]);
@@ -2080,7 +2121,7 @@ public partial class MainViewModel : ViewModelBase
     [RelayCommand]
     private async Task ExportVisionPackage()
     {
-        var capture = CaptureFrameProvider?.Invoke();
+        var capture = CaptureFrameProvider == null ? null : await CaptureFrameProvider();
         if (capture == null)
         {
             await ShowErrorAsync(L["DlgExportVision"], L["VmNoFrame"]);
@@ -2503,6 +2544,9 @@ public partial class MainViewModel : ViewModelBase
         => values != null && values.Length >= 4
             ? new Quaternion<float>(values[0], values[1], values[2], values[3])
             : Quaternion<float>.Identity;
+
+    /// <summary>Surface an unexpected error from async UI work (drop handling, close confirmation) without crashing.</summary>
+    public Task ShowUnexpectedErrorAsync(string message) => ShowErrorAsync(L["ErrUnexpected"], message);
 
     private async Task ShowErrorAsync(string title, string message)
     {

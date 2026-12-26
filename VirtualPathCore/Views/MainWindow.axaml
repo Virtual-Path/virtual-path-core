@@ -33,7 +33,7 @@
                 <Border Grid.Column="0" Classes="logo-badge" Width="36" Height="36" VerticalAlignment="Center" Margin="12,0,0,0">
                     <Image Source="avares://VirtualPathCore/Assets/Logo.png" Width="26" Height="26" Stretch="Uniform"/>
                 </Border>
-                <TextBlock Grid.Column="1" Text="{DynamicResource AppTitle}" FontSize="14" FontWeight="SemiBold"
+                <TextBlock x:Name="TitleBarAppTitle" Grid.Column="1" Text="{DynamicResource AppTitle}" FontSize="14" FontWeight="SemiBold"
                            Foreground="{DynamicResource TextPrimaryBrush}" VerticalAlignment="Center" Margin="10,0,10,0"/>
 
                 <components:AppMenu x:Name="AppMenuControl" Grid.Column="2" VerticalAlignment="Center"
@@ -284,7 +284,7 @@
                 <!-- Sidebar tabs: Scene | Plant + collapse-sidebar control -->
                 <Border Grid.Row="0" Padding="10,8,8,8" BorderThickness="0,0,0,1" BorderBrush="{DynamicResource HairlineBrush}">
                     <Grid ColumnDefinitions="*,Auto" ColumnSpacing="4">
-                        <Border Grid.Column="0" Padding="3" CornerRadius="9" Background="{DynamicResource CardBgBrush}" BorderBrush="{DynamicResource BorderBrush}" BorderThickness="1">
+                        <Border Grid.Column="0" Classes="tab-track">
                             <Grid ColumnDefinitions="*,*" ColumnSpacing="2">
                                 <ToggleButton x:Name="SidebarSceneTab" Grid.Column="0" Classes="inspector-tab" Tag="0" Click="OnSidebarTabClick"
                                               Content="{DynamicResource TabScene}" AutomationProperties.Name="{DynamicResource TabScene}"
@@ -662,6 +662,22 @@
             </Grid>
         </Border>
 
+        <!-- ===== Drag-resizable sidebar edge: 6 px strip in the viewport gutter (sits beside the sidebar,
+             never over its scrollbar). Double-click resets the width; Left/Right (Shift = coarse) resize when focused. -->
+        <Border x:Name="SidebarResizeGrip" Grid.Row="2" Grid.Column="0" Classes="pane-grip"
+                HorizontalAlignment="Right" Width="6" Margin="0,0,-6,0" IsVisible="False"
+                Focusable="True" Cursor="SizeWestEast"
+                ToolTip.Tip="{DynamicResource TipSidebarResize}"
+                AutomationProperties.Name="{DynamicResource ResizeSidebarName}"
+                PointerPressed="OnSidebarGripPointerPressed"
+                PointerMoved="OnSidebarGripPointerMoved"
+                PointerReleased="OnSidebarGripPointerReleased"
+                PointerCaptureLost="OnSidebarGripPointerCaptureLost"
+                KeyDown="OnSidebarGripKeyDown">
+            <Border Classes="grip-bar" Width="3" Height="44" CornerRadius="1.5" HorizontalAlignment="Center" VerticalAlignment="Center"
+                    Background="{DynamicResource HairlineStrongBrush}" IsHitTestVisible="False"/>
+        </Border>
+
         <!-- ===== Slim expand rail shown at the left edge of the viewport while the sidebar is hidden ===== -->
         <Border x:Name="SidebarRail" Grid.Row="2" Grid.Column="1" Background="{DynamicResource SidebarBgBrush}"
                 BorderThickness="0,0,1,0" BorderBrush="{DynamicResource DividerBrush}" IsVisible="False">
@@ -748,8 +764,7 @@
                 </Border>
 
                 <!-- Inspector tabs: Object / Look / Arrange -->
-                <Border Grid.Row="2" Margin="12,0,12,8" Padding="3" CornerRadius="9" Background="{DynamicResource CardBgBrush}"
-                        BorderBrush="{DynamicResource BorderBrush}" BorderThickness="1" IsVisible="{Binding ShowInspectorChrome}">
+                <Border Grid.Row="2" Margin="12,0,12,8" Classes="tab-track" IsVisible="{Binding ShowInspectorChrome}">
                     <Grid ColumnDefinitions="*,*,*" ColumnSpacing="2">
                         <ToggleButton x:Name="InspectorObjectTab" Grid.Column="0" Classes="inspector-tab" Tag="0" Click="OnInspectorTabClick"
                                       Content="{DynamicResource TabObject}" AutomationProperties.Name="{DynamicResource TabObject}"
@@ -1501,24 +1516,41 @@
             </Grid>
         </Border>
 
+        <!-- ===== Drag-resizable inspector edge: 6 px strip in the viewport gutter beside the inspector ===== -->
+        <Border x:Name="InspectorResizeGrip" Grid.Row="2" Grid.Column="3" Classes="pane-grip"
+                HorizontalAlignment="Left" Width="6" Margin="-6,0,0,0" IsVisible="False"
+                Focusable="True" Cursor="SizeWestEast"
+                ToolTip.Tip="{DynamicResource TipInspectorResize}"
+                AutomationProperties.Name="{DynamicResource ResizeInspectorName}"
+                PointerPressed="OnInspectorGripPointerPressed"
+                PointerMoved="OnInspectorGripPointerMoved"
+                PointerReleased="OnInspectorGripPointerReleased"
+                PointerCaptureLost="OnInspectorGripPointerCaptureLost"
+                KeyDown="OnInspectorGripKeyDown">
+            <Border Classes="grip-bar" Width="3" Height="44" CornerRadius="1.5" HorizontalAlignment="Center" VerticalAlignment="Center"
+                    Background="{DynamicResource HairlineStrongBrush}" IsHitTestVisible="False"/>
+        </Border>
+
         <!-- ===== Bottom dock: keyframe timeline / simulation playback ===== -->
         <Border Grid.Row="3" Grid.ColumnSpan="4" Background="{DynamicResource PanelBgBrush}" BorderThickness="0,1,0,0" BorderBrush="{DynamicResource DividerBrush}"
                 Padding="14,8,14,8" IsVisible="{Binding IsTimelineVisible}">
             <Grid RowDefinitions="Auto,Auto">
                 <!-- Dock mode tabs -->
                 <Grid Grid.Row="0" ColumnDefinitions="*,Auto" Margin="0,0,0,6">
-                    <StackPanel Grid.Column="0" Orientation="Horizontal" Spacing="4">
-                        <ToggleButton x:Name="DockTimelineTab" Classes="inspector-tab" Width="128" IsChecked="{Binding IsKeyframeDockMode, Mode=OneWay}" Command="{Binding ShowTimelineDockCommand}" Click="OnSyncToggleClick"
-                                      Content="{DynamicResource DockTabTimeline}" AutomationProperties.Name="{DynamicResource DockTabTimeline}"/>
-                        <ToggleButton x:Name="DockPlaybackTab" Classes="inspector-tab" Width="158" IsChecked="{Binding IsPlaybackMode, Mode=OneWay}" Command="{Binding ShowPlaybackDockCommand}" Click="OnSyncToggleClick"
-                                      Content="{DynamicResource DockTabPlayback}" AutomationProperties.Name="{DynamicResource DockTabPlayback}"/>
-                    </StackPanel>
+                    <Border Grid.Column="0" Classes="tab-track" HorizontalAlignment="Left">
+                        <StackPanel Orientation="Horizontal" Spacing="2">
+                            <ToggleButton x:Name="DockTimelineTab" Classes="inspector-tab" Width="128" IsChecked="{Binding IsKeyframeDockMode, Mode=OneWay}" Command="{Binding ShowTimelineDockCommand}" Click="OnSyncToggleClick"
+                                          Content="{DynamicResource DockTabTimeline}" AutomationProperties.Name="{DynamicResource DockTabTimeline}"/>
+                            <ToggleButton x:Name="DockPlaybackTab" Classes="inspector-tab" Width="158" IsChecked="{Binding IsPlaybackMode, Mode=OneWay}" Command="{Binding ShowPlaybackDockCommand}" Click="OnSyncToggleClick"
+                                          Content="{DynamicResource DockTabPlayback}" AutomationProperties.Name="{DynamicResource DockTabPlayback}"/>
+                        </StackPanel>
+                    </Border>
                     <TextBlock Grid.Column="1" VerticalAlignment="Center" FontSize="10.5" Foreground="{DynamicResource TextTertiaryBrush}"
                                Text="{DynamicResource PlaybackEditingPausedHint}" IsVisible="{Binding IsPlaybackMode}"/>
                 </Grid>
 
-                <!-- Keyframe timeline (hidden while playback mode is active) -->
-                <Grid Grid.Row="1" ColumnDefinitions="320,*" ColumnSpacing="12" Height="136" IsVisible="{Binding IsKeyframeDockMode}">
+                <!-- Keyframe timeline (hidden while playback mode is active); height follows the width tier -->
+                <Grid x:Name="TimelineDockBody" Grid.Row="1" ColumnDefinitions="320,*" ColumnSpacing="12" Height="136" IsVisible="{Binding IsKeyframeDockMode}">
                 <Border Grid.Column="0" Classes="inspector-card" Padding="10,8">
                     <Grid RowDefinitions="Auto,Auto,*">
                         <Grid Grid.ColumnSpan="1" ColumnDefinitions="*,Auto" Margin="0,0,0,4">
@@ -1591,8 +1623,12 @@
                 </Border>
                 </Grid>
 
-                <!-- Simulation playback panel -->
-                <Grid Grid.Row="1" ColumnDefinitions="340,*,264" ColumnSpacing="12" MinHeight="216" IsVisible="{Binding IsPlaybackMode}">
+                <!-- Simulation playback panel. The horizontal ScrollViewer keeps the three cards readable at narrow
+                     widths (each card keeps its natural width and the dock scrolls sideways instead of clipping);
+                     when there is enough room the center transport card takes the remaining star width. -->
+                <ScrollViewer Grid.Row="1" HorizontalScrollBarVisibility="Auto" VerticalScrollBarVisibility="Disabled"
+                              IsVisible="{Binding IsPlaybackMode}">
+                    <Grid ColumnDefinitions="300,*,240" ColumnSpacing="12" MinHeight="216">
                     <!-- Data source -->
                     <Border Grid.Column="0" Classes="inspector-card" Padding="10,8">
                         <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
@@ -1759,7 +1795,8 @@
                             </StackPanel>
                         </Grid>
                     </Border>
-                </Grid>
+                    </Grid>
+                </ScrollViewer>
             </Grid>
         </Border>
 
@@ -1774,9 +1811,9 @@
                              IsVisible="{Binding IsModified}"/>
                 </Grid>
                 <TextBlock Grid.Column="1" Text="{Binding Title}" Foreground="{DynamicResource TextSecondaryBrush}" FontSize="11" VerticalAlignment="Center"/>
-                <Border Grid.Column="2" HorizontalAlignment="Center" Background="{DynamicResource CardBgBrush}" CornerRadius="8" Padding="10,2"
-                        IsVisible="{Binding HasCameraInfo}">
-                    <TextBlock Text="{Binding CameraInfo}" Foreground="{DynamicResource TextTertiaryBrush}" FontSize="10.5" VerticalAlignment="Center" MaxWidth="520" TextTrimming="CharacterEllipsis"/>
+                <Border Grid.Column="2" HorizontalAlignment="Center" Background="{DynamicResource InputBgBrush}" BorderBrush="{DynamicResource HairlineBrush}" BorderThickness="1"
+                        CornerRadius="9" Padding="10,3" VerticalAlignment="Center" IsVisible="{Binding HasCameraInfo}">
+                    <TextBlock Text="{Binding CameraInfo}" Foreground="{DynamicResource TextSecondaryBrush}" FontSize="10.5" VerticalAlignment="Center" MaxWidth="520" TextTrimming="CharacterEllipsis"/>
                 </Border>
                 <TextBlock Grid.Column="3" Text="{DynamicResource LabelMSAA}" Foreground="{DynamicResource TextTertiaryBrush}" FontSize="10.5" VerticalAlignment="Center" Margin="0,0,7,0"/>
                 <ComboBox Grid.Column="4" ItemsSource="{Binding MsaaOptions}" SelectedItem="{Binding MsaaSamples}"

@@ -78,7 +78,7 @@ public sealed class StationKpiPanel
 /// <c>DispatcherTimer</c> by default, manual clock in tests) drives real-time playback; station weighting is
 /// provided by <c>layoutProvider</c> (current plant / scenario) at load time and on <see cref="RefreshLayout"/>.
 /// </summary>
-public partial class PlaybackViewModel : ViewModelBase
+public partial class PlaybackViewModel : ViewModelBase, IDisposable
 {
     private readonly ISimRunClient _client;
     private readonly IPlaybackClock _clock;
@@ -90,6 +90,10 @@ public partial class PlaybackViewModel : ViewModelBase
     private int? _loadedSeed;
     private string _loadedSource = "";
     private string _primaryBottleneckId = "";
+    // Load generation: the token source of the load currently allowed to mutate state (null when idle/disposed).
+    // A superseding load, Reset() or Dispose() detaches it so the old continuation cannot overwrite state.
+    private CancellationTokenSource? _loadCts;
+    private bool _disposed;
 
     public PlaybackViewModel(ISimRunClient? client = null, IPlaybackClock? clock = null, Func<PlaybackLayout>? layoutProvider = null)
     {
@@ -248,11 +252,40 @@ public partial class PlaybackViewModel : ViewModelBase
 
     // ---------- loading ----------
 
+    /// <summary>
+    /// Progress sink that stays on the calling (UI) thread when a <see cref="SynchronizationContext"/> exists and
+    /// otherwise runs inline (unit tests). <see cref="PlaybackEventLog.LoadAsync"/> reports from its reader loop
+    /// after an internal <c>ConfigureAwait(false)</c>, so without this hop a network/file load would write
+    /// <see cref="StatusText"/> from a thread-pool thread. The reported action re-checks the load generation, so
+    /// a queued report can never overwrite the status of a finished, reset or superseded load.
+    /// </summary>
     private sealed class InlineProgress : IProgress<int>
     {
         private readonly Action<int> _report;
-        public InlineProgress(Action<int> report) { _report = report; }
-        public void Report(int value) => _report(value);
+        private readonly SynchronizationContext? _context;
+
+        public InlineProgress(Action<int> report, SynchronizationContext? context = null)
+        {
+            _report = report;
+            _context = context;
+        }
+
+        public void Report(int value)
+        {
+            var context = _context;
+            if (context != null && !ReferenceEquals(SynchronizationContext.Current, context))
+            {
+                context.Post(static state =>
+                {
+                    var (sink, reported) = ((InlineProgress, int))state!;
+                    sink._report(reported);
+                }, (this, value));
+            }
+            else
+            {
+                _report(value);
+            }
+        }
     }
 
     [RelayCommand]
@@ -268,7 +301,8 @@ public partial class PlaybackViewModel : ViewModelBase
     /// </summary>
     public async Task<bool> LoadFromServerAsync(CancellationToken cancellationToken = default)
     {
-        if (IsLoading) return false;
+        if (_disposed) return false;
+        var syncContext = SynchronizationContext.Current;
         ErrorText = "";
         string baseUrl = (ServerUrl ?? "").Trim();
         string runId = (RunId ?? "").Trim();
@@ -296,39 +330,48 @@ public partial class PlaybackViewModel : ViewModelBase
             return false;
         }
 
-        IsLoading = true;
+        // A new load supersedes any load still in flight: the old token is cancelled and its continuation can no
+        // longer mutate state (IsCurrentLoad / IsLoading guards). All state writes after an await resume on the
+        // captured UI context (ConfigureAwait(true)), while progress reported from reader threads is marshalled.
+        CancellationTokenSource cts = BeginLoad(cancellationToken);
         StatusText = LocalizationText.Get("PlaybackStatusLoadingRun", "Loading run record...");
         try
         {
-            var run = await _client.GetRunAsync(baseUrl, runId, cancellationToken).ConfigureAwait(true);
+            var run = await _client.GetRunAsync(baseUrl, runId, cts.Token).ConfigureAwait(true);
+            if (!IsCurrentLoad(cts)) return false;
             seed ??= run.Seeds is { Count: > 0 } ? run.Seeds[0] : (int?)null;
             double? horizon = ResolveHorizon(run);
             StatusText = LocalizationText.Format("PlaybackStatusLoadingEvents", "Loading events ({0})...",
                 seed.HasValue ? "seed " + seed.Value.ToString(CultureInfo.InvariantCulture) : "default seed");
             var progress = new InlineProgress(count =>
             {
-                if (IsLoading)
+                if (IsCurrentLoad(cts))
                     StatusText = LocalizationText.Format("PlaybackStatusLoadingEventsProgress", "Loading events... {0} events", count);
-            });
-            var log = await _client.GetEventsAsync(baseUrl, runId, seed, horizon, progress, cancellationToken).ConfigureAwait(true);
+            }, syncContext);
+            var log = await _client.GetEventsAsync(baseUrl, runId, seed, horizon, progress, cts.Token).ConfigureAwait(true);
+            if (!IsCurrentLoad(cts)) return false;
             string label = baseUrl.TrimEnd('/') + " · " + runId + (seed.HasValue ? " · seed " + seed.Value.ToString(CultureInfo.InvariantCulture) : "");
             ApplyLoaded(log, run, label, seed);
             return true;
         }
         catch (OperationCanceledException)
         {
-            StatusText = LocalizationText.Get("PlaybackStatusCancelled", "Loading cancelled.");
+            if (IsCurrentLoad(cts))
+                StatusText = LocalizationText.Get("PlaybackStatusCancelled", "Loading cancelled.");
             return false;
         }
         catch (Exception ex) when (ex is not OutOfMemoryException)
         {
-            StatusText = "";
-            ErrorText = ex.Message;
+            if (IsCurrentLoad(cts))
+            {
+                StatusText = "";
+                ErrorText = ex.Message;
+            }
             return false;
         }
         finally
         {
-            IsLoading = false;
+            EndLoad(cts);
         }
     }
 
@@ -338,7 +381,8 @@ public partial class PlaybackViewModel : ViewModelBase
     /// </summary>
     public async Task<bool> LoadFromFilesAsync(string? runJsonPath, string eventsPath, CancellationToken cancellationToken = default)
     {
-        if (IsLoading) return false;
+        if (_disposed) return false;
+        var syncContext = SynchronizationContext.Current;
         ErrorText = "";
         RunJsonPath = runJsonPath ?? "";
         EventsPath = eventsPath ?? "";
@@ -349,7 +393,7 @@ public partial class PlaybackViewModel : ViewModelBase
             return false;
         }
 
-        IsLoading = true;
+        CancellationTokenSource cts = BeginLoad(cancellationToken);
         StatusText = LocalizationText.Get("PlaybackStatusLoadingFiles", "Loading files...");
         try
         {
@@ -366,12 +410,13 @@ public partial class PlaybackViewModel : ViewModelBase
             double? horizon = ResolveHorizon(run);
             var progress = new InlineProgress(count =>
             {
-                if (IsLoading)
+                if (IsCurrentLoad(cts))
                     StatusText = LocalizationText.Format("PlaybackStatusLoadingEventsProgress", "Loading events... {0} events", count);
-            });
+            }, syncContext);
             PlaybackEventLog log;
             await using (var stream = new FileStream(eventsPath, FileMode.Open, FileAccess.Read, FileShare.Read, 65536, useAsync: true))
-                log = await PlaybackEventLog.LoadAsync(stream, horizon, progress, cancellationToken).ConfigureAwait(true);
+                log = await PlaybackEventLog.LoadAsync(stream, horizon, progress, cts.Token).ConfigureAwait(true);
+            if (!IsCurrentLoad(cts)) return false;
 
             string label = string.IsNullOrWhiteSpace(runJsonPath)
                 ? Path.GetFileName(eventsPath)
@@ -381,18 +426,22 @@ public partial class PlaybackViewModel : ViewModelBase
         }
         catch (OperationCanceledException)
         {
-            StatusText = LocalizationText.Get("PlaybackStatusCancelled", "Loading cancelled.");
+            if (IsCurrentLoad(cts))
+                StatusText = LocalizationText.Get("PlaybackStatusCancelled", "Loading cancelled.");
             return false;
         }
         catch (Exception ex) when (ex is not OutOfMemoryException)
         {
-            StatusText = "";
-            ErrorText = ex.Message;
+            if (IsCurrentLoad(cts))
+            {
+                StatusText = "";
+                ErrorText = ex.Message;
+            }
             return false;
         }
         finally
         {
-            IsLoading = false;
+            EndLoad(cts);
         }
     }
 
@@ -406,6 +455,7 @@ public partial class PlaybackViewModel : ViewModelBase
     /// </summary>
     public bool LoadFromJson(string? runJson, string eventsNdjson, string sourceLabel = "")
     {
+        if (_disposed) return false;
         ErrorText = "";
         try
         {
@@ -466,6 +516,10 @@ public partial class PlaybackViewModel : ViewModelBase
 
     public void Reset()
     {
+        // Detach any in-flight load first so its continuation (or queued progress report) cannot repopulate the
+        // reset view model; the cancelled load's EndLoad observes it is no longer current and only disposes.
+        CancelPendingLoad();
+        IsLoading = false;
         StopClockAndDetachEngine();
         _log = null;
         Run = null;
@@ -561,6 +615,70 @@ public partial class PlaybackViewModel : ViewModelBase
         OnPropertyChanged(nameof(PrimaryBottleneckId));
         OnPropertyChanged(nameof(BottleneckStationIds));
         OnPropertyChanged(nameof(HasSelectedStation));
+    }
+
+    // ---------- load generation, cancellation & disposal ----------
+
+    /// <summary>
+    /// Start a new load generation: cancels and detaches any load still in flight, marks the view model loading
+    /// and returns the token source that identifies this generation. The caller must pair it with
+    /// <see cref="EndLoad"/> in a finally block.
+    /// </summary>
+    private CancellationTokenSource BeginLoad(CancellationToken cancellationToken)
+    {
+        CancelPendingLoad();
+        var cts = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
+        _loadCts = cts;
+        IsLoading = true;
+        return cts;
+    }
+
+    /// <summary>True while <paramref name="cts"/> is the load allowed to write state (not superseded/reset/disposed).</summary>
+    private bool IsCurrentLoad(CancellationTokenSource cts) => ReferenceEquals(_loadCts, cts) && IsLoading;
+
+    private void EndLoad(CancellationTokenSource cts)
+    {
+        if (ReferenceEquals(_loadCts, cts))
+        {
+            _loadCts = null;
+            IsLoading = false;
+        }
+        cts.Dispose();
+    }
+
+    /// <summary>Cancel the in-flight load (if any) and detach it so its continuation cannot touch this view model's state.</summary>
+    private void CancelPendingLoad()
+    {
+        var pending = _loadCts;
+        _loadCts = null;
+        if (pending == null) return;
+        try
+        {
+            pending.Cancel();
+        }
+        catch (Exception ex) when (ex is ObjectDisposedException or AggregateException)
+        {
+            // Already finished on another thread, or a cancellation callback failed: the load is detached anyway.
+        }
+    }
+
+    /// <summary>
+    /// Release timers and subscriptions: stops the playback clock, detaches the engine, cancels an in-flight
+    /// load and drops event subscribers so a discarded view model is not kept alive by its clock or engine.
+    /// </summary>
+    public void Dispose()
+    {
+        if (_disposed) return;
+        _disposed = true;
+        CancelPendingLoad();
+        IsLoading = false;
+        StopClockAndDetachEngine();
+        IsPlaying = false;
+        _log = null;
+        Run = null;
+        FrameChanged = null;
+        StateChanged = null;
+        GC.SuppressFinalize(this);
     }
 
     // ---------- transport ----------

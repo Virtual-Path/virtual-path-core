@@ -14,14 +14,14 @@
 
         <!-- Perspective badge (TL) -->
         <Border x:Name="PerspectiveLabel" Background="{DynamicResource GlassBgBrush}" CornerRadius="7" Padding="10,4"
-                BorderBrush="{DynamicResource HairlineBrush}" BorderThickness="1"
+                BorderBrush="{DynamicResource HairlineBrush}" BorderThickness="1" BoxShadow="0 2 8 0 #26000000"
                 VerticalAlignment="Top" HorizontalAlignment="Left" Margin="12,12">
             <TextBlock Text="{DynamicResource ViewPerspective}" Foreground="{DynamicResource TextPrimaryBrush}" FontSize="11" FontWeight="Medium"/>
         </Border>
 
         <!-- Render stats overlay (below perspective badge) -->
         <Border x:Name="StatsOverlay" Background="{DynamicResource GlassBgBrush}" CornerRadius="7" Padding="10,6"
-                BorderBrush="{DynamicResource HairlineBrush}" BorderThickness="1"
+                BorderBrush="{DynamicResource HairlineBrush}" BorderThickness="1" BoxShadow="0 2 8 0 #26000000"
                 VerticalAlignment="Top" HorizontalAlignment="Left" Margin="12,44,0,0"
                 IsVisible="{Binding ShowRenderStats}" IsHitTestVisible="False">
             <TextBlock x:Name="RenderStatsText" Text="{Binding RenderStatsText}" FontFamily="Consolas" FontSize="10"
@@ -93,7 +93,8 @@
 
         <!-- Navigation hint -->
         <Border VerticalAlignment="Bottom" HorizontalAlignment="Center" Margin="0,0,0,14" Padding="12,4"
-                CornerRadius="9" Background="{DynamicResource GlassBgBrush}" BorderBrush="{DynamicResource HairlineBrush}" BorderThickness="1">
+                CornerRadius="9" Background="{DynamicResource GlassBgBrush}" BorderBrush="{DynamicResource HairlineBrush}" BorderThickness="1"
+                BoxShadow="0 2 10 0 #26000000">
             <TextBlock Foreground="{DynamicResource TextSecondaryBrush}" FontSize="10.5"
                        Text="{DynamicResource ViewHint}" HorizontalAlignment="Center"/>
         </Border>

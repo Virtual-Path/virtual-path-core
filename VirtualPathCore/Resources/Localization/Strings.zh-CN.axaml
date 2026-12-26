@@ -721,6 +721,10 @@
     <x:String x:Key="TipPlantLibrarySection">折叠 / 展开设备库</x:String>
     <x:String x:Key="TipSidebarCollapse">折叠侧边栏</x:String>
     <x:String x:Key="TipSidebarExpand">展开侧边栏</x:String>
+    <x:String x:Key="TipSidebarResize">拖动可调整侧边栏宽度；双击恢复默认宽度，聚焦后可按 ← / → 调整</x:String>
+    <x:String x:Key="TipInspectorResize">拖动可调整属性面板宽度；双击恢复默认宽度，聚焦后可按 ← / → 调整</x:String>
+    <x:String x:Key="ResizeSidebarName">调整侧边栏宽度</x:String>
+    <x:String x:Key="ResizeInspectorName">调整属性面板宽度</x:String>
     <x:String x:Key="TipMenuCollapse">折叠菜单栏</x:String>
     <x:String x:Key="TipMenuExpand">展开菜单栏</x:String>
     <x:String x:Key="TipMenuOpen">打开菜单</x:String>
@@ -1052,4 +1056,5 @@
     <x:String x:Key="VmScenarioSceneGenerated">已生成场景：{0} 个工位，新增 {1}，更新 {2}，移除 {3}</x:String>
     <x:String x:Key="VmScenarioSceneSynced">已同步工位对象：{0} 个工位，新增 {1}，更新 {2}，移除 {3}</x:String>
     <x:String x:Key="ErrGenerateScenarioScene">生成场景失败</x:String>
+    <x:String x:Key="ErrUnexpected">发生了意外错误</x:String>
 </ResourceDictionary>

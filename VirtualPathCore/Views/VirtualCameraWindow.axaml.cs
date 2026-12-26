@@ -1,11 +1,13 @@
 using System;
 using System.Linq;
 using System.Text.Json;
+using System.Threading.Tasks;
 using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Input.Platform;
 using Avalonia.Interactivity;
 using VirtualPathCore.Controls;
+using VirtualPathCore.Helpers;
 using VirtualPathCore.Services;
 using VirtualPathCore.ViewModels;
 
@@ -16,6 +18,9 @@ public partial class VirtualCameraWindow : Window
     private bool _lensInitialized;
     private bool _updatingLens;
     private string _sensorId = "1/1.8";
+    private bool _closed;
+    // Incremented for every capture refresh; an older async capture that completes late is dropped.
+    private int _captureVersion;
 
     public VirtualCameraWindow()
     {
@@ -23,7 +28,15 @@ public partial class VirtualCameraWindow : Window
         UiMotion.AttachDialogEntrance(this);
         FocalBox.PropertyChanged += OnFocalBoxPropertyChanged;
         LocalizationService.Instance.LanguageChanged += OnLanguageChanged;
-        Closed += (_, _) => LocalizationService.Instance.LanguageChanged -= OnLanguageChanged;
+        Closed += OnWindowClosed;
+    }
+
+    private void OnWindowClosed(object? sender, EventArgs e)
+    {
+        _closed = true;
+        _captureVersion++;
+        LocalizationService.Instance.LanguageChanged -= OnLanguageChanged;
+        FocalBox.PropertyChanged -= OnFocalBoxPropertyChanged;
     }
 
     private void OnLanguageChanged()
@@ -42,7 +55,7 @@ public partial class VirtualCameraWindow : Window
             UpdateLensPreview();
         }
         UpdateEndpoints();
-        RefreshCapture();
+        SafeUiAction.Run(RefreshCaptureAsync, OnActionError);
     }
 
     private MainViewModel? ViewModel => DataContext as MainViewModel;
@@ -53,7 +66,7 @@ public partial class VirtualCameraWindow : Window
     {
         InitializeLens();
         UpdateEndpoints();
-        RefreshCapture();
+        SafeUiAction.Run(RefreshCaptureAsync, OnActionError);
     }
 
     private void InitializeLens()
@@ -140,7 +153,7 @@ public partial class VirtualCameraWindow : Window
         App.SettingsService.SetLens(spec.FocalLengthMm, sensor.Id);
         _sensorId = sensor.Id;
         UpdateLensPreview();
-        RefreshCapture();
+        SafeUiAction.Run(RefreshCaptureAsync, OnActionError);
         StatusText.Text = string.Format(LocalizationService.Instance["VcLensApplied"], fov, spec.FocalLengthMm);
     }
 
@@ -157,10 +170,32 @@ public partial class VirtualCameraWindow : Window
             $"{L["VcEpIntrinsics"]} : {b}/cam1/intrinsics";
     }
 
-    private void RefreshCapture()
+    /// <summary>
+    /// Refresh the capture summary. The provider marshals the GL read-back to the render thread and completes
+    /// asynchronously; a version counter drops results of superseded refreshes and the window's closed state
+    /// stops late continuations from touching the controls.
+    /// </summary>
+    private async Task RefreshCaptureAsync()
     {
+        int version = ++_captureVersion;
+        var provider = ViewModel?.CaptureFrameProvider;
+        CameraCapture? capture = null;
+        if (provider != null)
+        {
+            try
+            {
+                capture = await provider();
+            }
+            catch (Exception ex)
+            {
+                System.Diagnostics.Debug.WriteLine($"[VirtualCameraWindow] Viewport capture failed: {ex.Message}");
+                capture = null;
+            }
+        }
+        if (_closed || version != _captureVersion)
+            return;
+
         var L = LocalizationService.Instance;
-        var capture = ViewModel?.CaptureFrameProvider?.Invoke();
         if (capture == null)
         {
             CaptureSummaryText.Text = L["VcNotReady"];
@@ -189,38 +224,50 @@ public partial class VirtualCameraWindow : Window
 
     private void OnRefresh(object? sender, RoutedEventArgs e)
     {
-        RefreshCapture();
+        SafeUiAction.Run(RefreshCaptureAsync, OnActionError);
         StatusText.Text = LocalizationService.Instance["VcRefreshed"];
     }
 
-    private async void OnExportDepth(object? sender, RoutedEventArgs e)
+    // Async UI actions go through SafeUiAction so an unexpected failure (export, clipboard lock) is surfaced
+    // in the status line instead of escaping an async void handler and terminating the process.
+    private void OnExportDepth(object? sender, RoutedEventArgs e) => SafeUiAction.Run(ExportDepthAsync, OnActionError);
+
+    private async Task ExportDepthAsync()
     {
-        if (ViewModel == null) return;
-        await ViewModel.ExportDepthMapCommand.ExecuteAsync(null);
-        StatusText.Text = ViewModel.CameraInfo;
+        if (ViewModel is not { } vm) return;
+        await vm.ExportDepthMapCommand.ExecuteAsync(null);
+        if (!_closed) StatusText.Text = vm.CameraInfo;
+        SafeUiAction.Run(RefreshCaptureAsync, OnActionError);
     }
 
-    private async void OnExportIntrinsics(object? sender, RoutedEventArgs e)
+    private void OnExportIntrinsics(object? sender, RoutedEventArgs e) => SafeUiAction.Run(ExportIntrinsicsAsync, OnActionError);
+
+    private async Task ExportIntrinsicsAsync()
     {
-        if (ViewModel == null) return;
-        await ViewModel.ExportCameraIntrinsicsCommand.ExecuteAsync(null);
-        StatusText.Text = ViewModel.CameraInfo;
+        if (ViewModel is not { } vm) return;
+        await vm.ExportCameraIntrinsicsCommand.ExecuteAsync(null);
+        if (!_closed) StatusText.Text = vm.CameraInfo;
+        SafeUiAction.Run(RefreshCaptureAsync, OnActionError);
     }
 
-    private async void OnCopyEndpoints(object? sender, RoutedEventArgs e)
+    private void OnCopyEndpoints(object? sender, RoutedEventArgs e)
+        => SafeUiAction.Run(() => CopyToClipboardAsync(EndpointsText.Text ?? "", LocalizationService.Instance["VcEndpointsCopied"]), OnActionError);
+
+    private void OnCopyRunCommand(object? sender, RoutedEventArgs e)
+        => SafeUiAction.Run(() => CopyToClipboardAsync("dotnet run --project VirtualPathCore.CameraBridge -- --serve --port 8080", LocalizationService.Instance["VcRunCopied"]), OnActionError);
+
+    private async Task CopyToClipboardAsync(string text, string copiedStatus)
     {
         var clipboard = TopLevel.GetTopLevel(this)?.Clipboard;
         if (clipboard == null) return;
-        await clipboard.SetTextAsync(EndpointsText.Text ?? "");
-        StatusText.Text = LocalizationService.Instance["VcEndpointsCopied"];
+        await clipboard.SetTextAsync(text);
+        if (!_closed) StatusText.Text = copiedStatus;
     }
 
-    private async void OnCopyRunCommand(object? sender, RoutedEventArgs e)
+    private void OnActionError(Exception ex)
     {
-        var clipboard = TopLevel.GetTopLevel(this)?.Clipboard;
-        if (clipboard == null) return;
-        await clipboard.SetTextAsync("dotnet run --project VirtualPathCore.CameraBridge -- --serve --port 8080");
-        StatusText.Text = LocalizationService.Instance["VcRunCopied"];
+        if (_closed) return;
+        StatusText.Text = LocalizationService.Instance["ErrUnexpected"] + ": " + ex.Message;
     }
 
     private void OnClose(object? sender, RoutedEventArgs e) => Close();

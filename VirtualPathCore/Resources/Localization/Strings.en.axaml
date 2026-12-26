@@ -721,6 +721,10 @@
     <x:String x:Key="TipPlantLibrarySection">Collapse / expand equipment library</x:String>
     <x:String x:Key="TipSidebarCollapse">Collapse sidebar</x:String>
     <x:String x:Key="TipSidebarExpand">Expand sidebar</x:String>
+    <x:String x:Key="TipSidebarResize">Drag to resize the sidebar; double-click resets the width, or focus and use ← / →</x:String>
+    <x:String x:Key="TipInspectorResize">Drag to resize the inspector; double-click resets the width, or focus and use ← / →</x:String>
+    <x:String x:Key="ResizeSidebarName">Resize sidebar width</x:String>
+    <x:String x:Key="ResizeInspectorName">Resize inspector width</x:String>
     <x:String x:Key="TipMenuCollapse">Collapse menu bar</x:String>
     <x:String x:Key="TipMenuExpand">Expand menu bar</x:String>
     <x:String x:Key="TipMenuOpen">Open menu</x:String>
@@ -1052,4 +1056,5 @@
     <x:String x:Key="VmScenarioSceneGenerated">Generated scenario scene: {0} station(s), {1} added, {2} updated, {3} removed</x:String>
     <x:String x:Key="VmScenarioSceneSynced">Synced station objects: {0} station(s), {1} added, {2} updated, {3} removed</x:String>
     <x:String x:Key="ErrGenerateScenarioScene">Generate scenario scene failed</x:String>
+    <x:String x:Key="ErrUnexpected">Something went wrong</x:String>
 </ResourceDictionary>

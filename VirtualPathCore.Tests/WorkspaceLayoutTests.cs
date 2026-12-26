@@ -356,4 +356,389 @@ public class WorkspaceLayoutTests
             try { if (Directory.Exists(dir)) Directory.Delete(dir, recursive: true); } catch { }
         }
     }
+
+    // ---------- width tiers (compact / regular / wide) ----------
+
+    [Theory]
+    [InlineData(0, WorkspaceWidthTier.Regular)]
+    [InlineData(-100, WorkspaceWidthTier.Regular)]
+    [InlineData(double.NaN, WorkspaceWidthTier.Regular)]
+    [InlineData(820, WorkspaceWidthTier.Compact)]
+    [InlineData(1079.9, WorkspaceWidthTier.Compact)]
+    [InlineData(1080, WorkspaceWidthTier.Regular)]
+    [InlineData(1439.9, WorkspaceWidthTier.Regular)]
+    [InlineData(1440, WorkspaceWidthTier.Wide)]
+    [InlineData(2560, WorkspaceWidthTier.Wide)]
+    public void TierForWidth_ClassifiesCompactRegularAndWide(double width, WorkspaceWidthTier expected)
+    {
+        Assert.Equal(expected, WorkspaceLayoutState.TierForWidth(width));
+    }
+
+    [Theory]
+    [InlineData(0, false)]
+    [InlineData(819, false)]
+    [InlineData(1079, false)]
+    [InlineData(1080, false)]
+    [InlineData(1279, false)]
+    [InlineData(1280, true)]
+    [InlineData(1440, true)]
+    [InlineData(1920, true)]
+    [InlineData(double.NaN, false)]
+    public void ShowTagline_OnlyWhenThereIsComfortableWidth(double width, bool expected)
+    {
+        Assert.Equal(expected, WorkspaceLayoutState.ShowTagline(width));
+    }
+
+    [Theory]
+    [InlineData(0, true)]
+    [InlineData(double.NaN, true)]
+    [InlineData(820, false)]
+    [InlineData(959, false)]
+    [InlineData(960, true)]
+    [InlineData(1080, true)]
+    public void ShowTitleText_HiddenInTheNarrowestCompactWindows(double width, bool expected)
+    {
+        Assert.Equal(expected, WorkspaceLayoutState.ShowTitleText(width));
+    }
+
+    [Fact]
+    public void TierChrome_DockHeightAndViewportPadding_FollowTheTier()
+    {
+        var layout = new WorkspaceLayoutState();
+        Assert.Equal(WorkspaceWidthTier.Regular, layout.WidthTier);
+        Assert.False(layout.Compact);
+        Assert.False(layout.IsWideTier);
+        Assert.Equal(WorkspaceLayoutState.RegularDockHeight, layout.TimelineDockHeight);
+        Assert.Equal(WorkspaceLayoutState.RegularViewportPadding, layout.ViewportPadding);
+
+        layout.SetTier(WorkspaceWidthTier.Compact);
+        Assert.True(layout.Compact);
+        Assert.Equal(WorkspaceLayoutState.CompactDockHeight, layout.TimelineDockHeight);
+        Assert.Equal(WorkspaceLayoutState.CompactViewportPadding, layout.ViewportPadding);
+
+        layout.SetTier(WorkspaceWidthTier.Wide);
+        Assert.False(layout.Compact);
+        Assert.True(layout.IsWideTier);
+        Assert.Equal(WorkspaceWidthTier.Wide, layout.WidthTier);
+        Assert.Equal(WorkspaceLayoutState.WideDockHeight, layout.TimelineDockHeight);
+        Assert.Equal(WorkspaceLayoutState.WideViewportPadding, layout.ViewportPadding);
+        Assert.True(WorkspaceLayoutState.CompactDockHeight < WorkspaceLayoutState.RegularDockHeight);
+        Assert.True(WorkspaceLayoutState.RegularDockHeight < WorkspaceLayoutState.WideDockHeight);
+    }
+
+    [Fact]
+    public void SetCompact_KeepsWorkingForExistingCallers_AndUpdatesTheTier()
+    {
+        var layout = new WorkspaceLayoutState();
+        layout.SetCompact(true);
+        Assert.Equal(WorkspaceWidthTier.Compact, layout.WidthTier);
+        Assert.True(layout.Compact);
+        layout.SetCompact(false);
+        Assert.Equal(WorkspaceWidthTier.Regular, layout.WidthTier);
+        Assert.False(layout.Compact);
+    }
+
+    // ---------- user-resizable pane widths ----------
+
+    [Theory]
+    [InlineData(0, 264)]
+    [InlineData(-20, 264)]
+    [InlineData(double.NaN, 264)]
+    [InlineData(double.PositiveInfinity, 264)]
+    [InlineData(50, 200)]
+    [InlineData(200, 200)]
+    [InlineData(300, 300)]
+    [InlineData(440, 440)]
+    [InlineData(900, 440)]
+    public void ClampSidebarWidth_AppliesRangeAndDefaults(double input, double expected)
+    {
+        Assert.Equal(expected, WorkspaceLayoutState.ClampSidebarWidth(input), 3);
+    }
+
+    [Theory]
+    [InlineData(0, 328)]
+    [InlineData(-20, 328)]
+    [InlineData(double.NaN, 328)]
+    [InlineData(100, 240)]
+    [InlineData(240, 240)]
+    [InlineData(400, 400)]
+    [InlineData(520, 520)]
+    [InlineData(900, 520)]
+    public void ClampInspectorWidth_AppliesRangeAndDefaults(double input, double expected)
+    {
+        Assert.Equal(expected, WorkspaceLayoutState.ClampInspectorWidth(input), 3);
+    }
+
+    [Fact]
+    public void WidthDefaults_MatchTheRequestedSizes()
+    {
+        var layout = new WorkspaceLayoutState();
+        Assert.Equal(264, WorkspaceLayoutState.WideSidebarWidth);
+        Assert.Equal(328, WorkspaceLayoutState.WideInspectorWidth);
+        Assert.Equal(200, WorkspaceLayoutState.MinSidebarWidth);
+        Assert.Equal(440, WorkspaceLayoutState.MaxSidebarWidth);
+        Assert.Equal(240, WorkspaceLayoutState.MinInspectorWidth);
+        Assert.Equal(520, WorkspaceLayoutState.MaxInspectorWidth);
+        Assert.Equal(264, layout.SidebarWidthPreference);
+        Assert.Equal(328, layout.InspectorWidthPreference);
+        Assert.Equal(264, layout.SidebarWidth);
+        Assert.Equal(328, layout.InspectorWidth);
+    }
+
+    [Fact]
+    public void SetSidebarWidth_ClampsInNormalTiers_AndPersistsThePreference()
+    {
+        var layout = new WorkspaceLayoutState();
+
+        layout.SetSidebarWidth(50); // below minimum
+        Assert.Equal(WorkspaceLayoutState.MinSidebarWidth, layout.SidebarWidth, 3);
+        Assert.Equal(WorkspaceLayoutState.MinSidebarWidth, layout.SidebarWidthPreference, 3);
+
+        layout.SetSidebarWidth(999); // above maximum
+        Assert.Equal(WorkspaceLayoutState.MaxSidebarWidth, layout.SidebarWidth, 3);
+        Assert.Equal(WorkspaceLayoutState.MaxSidebarWidth, layout.SidebarWidthPreference, 3);
+
+        layout.SetSidebarWidth(312.4);
+        Assert.Equal(312.4, layout.SidebarWidth, 3);
+        Assert.Equal(312.4, layout.SidebarWidthPreference, 3);
+
+        layout.SetSidebarWidth(double.NaN); // ignored
+        Assert.Equal(312.4, layout.SidebarWidth, 3);
+    }
+
+    [Fact]
+    public void SetInspectorWidth_ClampsInNormalTiers_AndPersistsThePreference()
+    {
+        var layout = new WorkspaceLayoutState();
+
+        layout.SetInspectorWidth(10);
+        Assert.Equal(WorkspaceLayoutState.MinInspectorWidth, layout.InspectorWidth, 3);
+        layout.SetInspectorWidth(1000);
+        Assert.Equal(WorkspaceLayoutState.MaxInspectorWidth, layout.InspectorWidth, 3);
+        layout.SetInspectorWidth(400);
+        Assert.Equal(400, layout.InspectorWidth, 3);
+        Assert.Equal(400, layout.InspectorWidthPreference, 3);
+        layout.SetInspectorWidth(double.PositiveInfinity);
+        Assert.Equal(400, layout.InspectorWidth, 3);
+    }
+
+    [Fact]
+    public void CompactTier_ScalesThePreferredWidths_AndMapsDraggedWidthsBack()
+    {
+        var layout = new WorkspaceLayoutState();
+        layout.SetTier(WorkspaceWidthTier.Compact);
+        // Defaults keep the historical compact sizes.
+        Assert.Equal(WorkspaceLayoutState.CompactSidebarWidth, layout.SidebarWidth, 3);
+        Assert.Equal(WorkspaceLayoutState.CompactInspectorWidth, layout.InspectorWidth, 3);
+
+        // A compact drag sets the effective compact width; the stored preference is unscaled for normal tiers.
+        layout.SetSidebarWidth(300);
+        Assert.Equal(300, layout.SidebarWidth, 3);
+        Assert.Equal(300 * WorkspaceLayoutState.WideSidebarWidth / WorkspaceLayoutState.CompactSidebarWidth, layout.SidebarWidthPreference, 3);
+
+        layout.SetTier(WorkspaceWidthTier.Regular);
+        Assert.Equal(300 * WorkspaceLayoutState.WideSidebarWidth / WorkspaceLayoutState.CompactSidebarWidth, layout.SidebarWidth, 3);
+
+        layout.SetTier(WorkspaceWidthTier.Compact);
+        Assert.Equal(300, layout.SidebarWidth, 3);
+
+        // Compact clamps: minimum stays 200, maximum is the compact cap (360 / 380).
+        layout.SetSidebarWidth(50);
+        Assert.Equal(WorkspaceLayoutState.MinSidebarWidth, layout.SidebarWidth, 3);
+        layout.SetSidebarWidth(999);
+        Assert.Equal(WorkspaceLayoutState.CompactMaxSidebarWidth, layout.SidebarWidth, 3);
+        layout.SetInspectorWidth(999);
+        Assert.Equal(WorkspaceLayoutState.CompactMaxInspectorWidth, layout.InspectorWidth, 3);
+        layout.SetInspectorWidth(50);
+        Assert.Equal(WorkspaceLayoutState.MinInspectorWidth, layout.InspectorWidth, 3);
+    }
+
+    [Fact]
+    public void WidePreference_IsClampedWhenEnteringCompactTier()
+    {
+        var layout = new WorkspaceLayoutState();
+        layout.SetSidebarWidth(WorkspaceLayoutState.MaxSidebarWidth); // 440
+        layout.SetInspectorWidth(WorkspaceLayoutState.MaxInspectorWidth); // 520
+        layout.SetTier(WorkspaceWidthTier.Compact);
+        // 440 * 232 / 264 ≈ 386.7 → capped at 360; 520 * 300 / 328 ≈ 475.6 → capped at 380.
+        Assert.Equal(WorkspaceLayoutState.CompactMaxSidebarWidth, layout.SidebarWidth, 3);
+        Assert.Equal(WorkspaceLayoutState.CompactMaxInspectorWidth, layout.InspectorWidth, 3);
+        // The stored preferences are untouched by entering compact.
+        Assert.Equal(WorkspaceLayoutState.MaxSidebarWidth, layout.SidebarWidthPreference, 3);
+        Assert.Equal(WorkspaceLayoutState.MaxInspectorWidth, layout.InspectorWidthPreference, 3);
+
+        layout.SetTier(WorkspaceWidthTier.Wide);
+        Assert.Equal(WorkspaceLayoutState.MaxSidebarWidth, layout.SidebarWidth, 3);
+        Assert.Equal(WorkspaceLayoutState.MaxInspectorWidth, layout.InspectorWidth, 3);
+    }
+
+    [Fact]
+    public void ResizeBy_AndResetWidths_WorkInEveryTier()
+    {
+        var layout = new WorkspaceLayoutState();
+        layout.ResizeSidebarBy(WorkspaceLayoutState.ResizeKeyboardStep);
+        Assert.Equal(264 + WorkspaceLayoutState.ResizeKeyboardStep, layout.SidebarWidth, 3);
+        layout.ResizeSidebarBy(WorkspaceLayoutState.ResizeKeyboardStep);
+        Assert.Equal(264 + 2 * WorkspaceLayoutState.ResizeKeyboardStep, layout.SidebarWidth, 3);
+        layout.ResizeSidebarBy(-1000);
+        Assert.Equal(WorkspaceLayoutState.MinSidebarWidth, layout.SidebarWidth, 3);
+
+        layout.ResizeInspectorBy(-WorkspaceLayoutState.ResizeKeyboardStep);
+        Assert.Equal(328 - WorkspaceLayoutState.ResizeKeyboardStep, layout.InspectorWidth, 3);
+        layout.ResizeInspectorBy(1000);
+        Assert.Equal(WorkspaceLayoutState.MaxInspectorWidth, layout.InspectorWidth, 3);
+
+        layout.SetTier(WorkspaceWidthTier.Compact);
+        layout.ResetSidebarWidth();
+        layout.ResetInspectorWidth();
+        Assert.Equal(WorkspaceLayoutState.CompactSidebarWidth, layout.SidebarWidth, 3);
+        Assert.Equal(WorkspaceLayoutState.CompactInspectorWidth, layout.InspectorWidth, 3);
+        layout.SetTier(WorkspaceWidthTier.Regular);
+        Assert.Equal(WorkspaceLayoutState.WideSidebarWidth, layout.SidebarWidth, 3);
+        Assert.Equal(WorkspaceLayoutState.WideInspectorWidth, layout.InspectorWidth, 3);
+    }
+
+    [Fact]
+    public void TierChanges_NeverOverwritePanesOrResizedWidths()
+    {
+        var layout = new WorkspaceLayoutState();
+        layout.SetSidebarWidth(340);
+        layout.SetInspectorWidth(420);
+        layout.ToggleScenePane(); // user closes the sidebar
+
+        layout.SetTier(WorkspaceWidthTier.Compact);
+        Assert.False(layout.IsScenePaneVisible);
+        Assert.True(layout.IsInspectorPaneVisible);
+        layout.SetTier(WorkspaceWidthTier.Wide);
+        Assert.False(layout.ScenePaneOpen);
+        Assert.False(layout.IsScenePaneVisible);
+        Assert.True(layout.IsInspectorPaneVisible);
+        Assert.Equal(340, layout.SidebarWidth, 3);
+        Assert.Equal(420, layout.InspectorWidth, 3);
+    }
+
+    [Fact]
+    public void Load_RestoresAndClampsResizedWidths()
+    {
+        var settings = new AppSettings { SidebarWidth = 310, InspectorWidth = 400 };
+        var layout = new WorkspaceLayoutState();
+        layout.Load(settings);
+        Assert.Equal(310, layout.SidebarWidthPreference, 3);
+        Assert.Equal(400, layout.InspectorWidthPreference, 3);
+        Assert.Equal(310, layout.SidebarWidth, 3);
+        Assert.Equal(400, layout.InspectorWidth, 3);
+
+        // Corrupt / out-of-range persisted values are clamped, invalid ones fall back to the defaults.
+        layout.Load(new AppSettings { SidebarWidth = 5000, InspectorWidth = 10 });
+        Assert.Equal(WorkspaceLayoutState.MaxSidebarWidth, layout.SidebarWidthPreference, 3);
+        Assert.Equal(WorkspaceLayoutState.MinInspectorWidth, layout.InspectorWidthPreference, 3);
+        layout.Load(new AppSettings { SidebarWidth = double.NaN, InspectorWidth = 0 });
+        Assert.Equal(WorkspaceLayoutState.WideSidebarWidth, layout.SidebarWidthPreference, 3);
+        Assert.Equal(WorkspaceLayoutState.WideInspectorWidth, layout.InspectorWidthPreference, 3);
+    }
+
+    [Fact]
+    public void Reset_RestoresDefaultPaneWidths()
+    {
+        var layout = new WorkspaceLayoutState();
+        layout.SetSidebarWidth(380);
+        layout.SetInspectorWidth(480);
+        layout.Reset();
+        Assert.Equal(WorkspaceLayoutState.WideSidebarWidth, layout.SidebarWidthPreference, 3);
+        Assert.Equal(WorkspaceLayoutState.WideInspectorWidth, layout.InspectorWidthPreference, 3);
+        Assert.Equal(WorkspaceLayoutState.WideSidebarWidth, layout.SidebarWidth, 3);
+        Assert.Equal(WorkspaceLayoutState.WideInspectorWidth, layout.InspectorWidth, 3);
+    }
+
+    [Fact]
+    public void AppSettings_PaneWidthDefaults_Are264And328()
+    {
+        var settings = new AppSettings();
+        Assert.Equal(264, settings.SidebarWidth);
+        Assert.Equal(328, settings.InspectorWidth);
+    }
+
+    [Fact]
+    public void LegacySettingsJson_WithoutPaneWidths_KeepsDefaultWidths()
+    {
+        const string legacy = """
+        {
+          "Language": "en-US",
+          "HasWindowLayout": true,
+          "ScenePaneOpen": true,
+          "InspectorPaneOpen": true
+        }
+        """;
+        var settings = JsonSerializer.Deserialize<AppSettings>(legacy)!;
+        Assert.Equal(264, settings.SidebarWidth);
+        Assert.Equal(328, settings.InspectorWidth);
+        var layout = new WorkspaceLayoutState();
+        layout.Load(settings);
+        Assert.Equal(264, layout.SidebarWidth, 3);
+        Assert.Equal(328, layout.InspectorWidth, 3);
+    }
+
+    [Fact]
+    public void SettingsService_RoundTripsResizedPaneWidths_AndResetRestoresDefaults()
+    {
+        string dir = Path.Combine(Path.GetTempPath(), "vp-settings-tests-" + Guid.NewGuid().ToString("N"));
+        string file = Path.Combine(dir, "settings.json");
+        try
+        {
+            var service = new SettingsService(file);
+            var layout = new WorkspaceLayoutState();
+            layout.SetSidebarWidth(352);
+            layout.SetInspectorWidth(416);
+            service.SaveWorkspaceLayout(layout, activeSidebarTab: 0);
+
+            var reloaded = new SettingsService(file);
+            var restored = new WorkspaceLayoutState();
+            restored.Load(reloaded.Current);
+            // Compact is transient and was not active while saving, so the exact widths round-trip.
+            Assert.Equal(352, restored.SidebarWidthPreference, 3);
+            Assert.Equal(416, restored.InspectorWidthPreference, 3);
+            Assert.Equal(352, restored.SidebarWidth, 3);
+            Assert.Equal(416, restored.InspectorWidth, 3);
+            Assert.Equal(352, reloaded.Current.SidebarWidth, 3);
+            Assert.Equal(416, reloaded.Current.InspectorWidth, 3);
+
+            // Reset Window Layout puts both pane widths back to their defaults.
+            reloaded.ResetWindowLayout();
+            var afterReset = new SettingsService(file);
+            var resetLayout = new WorkspaceLayoutState();
+            resetLayout.Load(afterReset.Current);
+            Assert.Equal(WorkspaceLayoutState.WideSidebarWidth, resetLayout.SidebarWidth, 3);
+            Assert.Equal(WorkspaceLayoutState.WideInspectorWidth, resetLayout.InspectorWidth, 3);
+            Assert.Equal(WorkspaceLayoutState.WideSidebarWidth, afterReset.Current.SidebarWidth, 3);
+            Assert.Equal(WorkspaceLayoutState.WideInspectorWidth, afterReset.Current.InspectorWidth, 3);
+        }
+        finally
+        {
+            try { if (Directory.Exists(dir)) Directory.Delete(dir, recursive: true); } catch { }
+        }
+    }
+
+    [Fact]
+    public void SettingsService_SaveWorkspaceLayout_ClampsOutOfRangeWidths()
+    {
+        string dir = Path.Combine(Path.GetTempPath(), "vp-settings-tests-" + Guid.NewGuid().ToString("N"));
+        string file = Path.Combine(dir, "settings.json");
+        try
+        {
+            var service = new SettingsService(file);
+            var layout = new WorkspaceLayoutState();
+            // Simulate a hand-edited / corrupt settings value and ensure saving re-clamps to the supported range.
+            service.Current.SidebarWidth = 5000;
+            service.Current.InspectorWidth = 1;
+            layout.Load(service.Current);
+            service.SaveWorkspaceLayout(layout, activeSidebarTab: 0);
+            var reloaded = new SettingsService(file);
+            Assert.Equal(WorkspaceLayoutState.MaxSidebarWidth, reloaded.Current.SidebarWidth, 3);
+            Assert.Equal(WorkspaceLayoutState.MinInspectorWidth, reloaded.Current.InspectorWidth, 3);
+        }
+        finally
+        {
+            try { if (Directory.Exists(dir)) Directory.Delete(dir, recursive: true); } catch { }
+        }
+    }
 }

@@ -29,6 +29,9 @@ public class AnimationService
     private const double TimeEpsilon = 0.001;
 
     private readonly Dictionary<SceneObject, List<Keyframe>> _keyframes = new();
+    // Serializes keyframe edits (UI thread) with playback evaluation and batching checks (render thread, via
+    // SimpleDrawingService.Update -> animation.Update and SceneService.IsAnimatedOrDescendant).
+    private readonly object _gate = new();
     private bool _isPlaying;
     private double _currentTime;
     private double _maxTime;
@@ -37,8 +40,15 @@ public class AnimationService
     public double CurrentTime => _currentTime;
     public double MaxTime => _maxTime;
 
-    /// <summary>Keyframes grouped by scene object, for persistence and tooling.</summary>
+    /// <summary>Keyframes grouped by scene object, for persistence and tooling (live dictionary; UI thread only).</summary>
     public IReadOnlyDictionary<SceneObject, List<Keyframe>> Keyframes => _keyframes;
+
+    /// <summary>Thread-safe check used by the render thread: true when <paramref name="obj"/> has any keyframe.</summary>
+    public bool IsAnimated(SceneObject obj)
+    {
+        lock (_gate)
+            return _keyframes.TryGetValue(obj, out var list) && list.Count > 0;
+    }
 
     /// <summary>Add or replace a keyframe that keys all three transform channels.</summary>
     public void AddKeyframe(SceneObject obj, double time, Vector3D<float> position, Quaternion<float> rotation, Vector3D<float> scale, EasingMode easing = EasingMode.Linear)
@@ -62,75 +72,90 @@ public class AnimationService
     private void AddOrUpdate(SceneObject obj, double time, Vector3D<float> position, Quaternion<float> rotation, Vector3D<float> scale,
         EasingMode easing, bool hasPosition, bool hasRotation, bool hasScale, bool mergeChannels)
     {
-        if (time < 0)
-            time = 0;
-
-        if (!_keyframes.TryGetValue(obj, out var list))
+        lock (_gate)
         {
-            list = new List<Keyframe>();
-            _keyframes[obj] = list;
-        }
+            if (time < 0)
+                time = 0;
 
-        var existing = list.FirstOrDefault(k => Math.Abs(k.Time - time) < TimeEpsilon);
-        if (existing != null)
-        {
-            if (mergeChannels)
+            if (!_keyframes.TryGetValue(obj, out var list))
             {
-                if (hasPosition) { existing.Position = position; existing.HasPosition = true; }
-                if (hasRotation) { existing.Rotation = rotation; existing.HasRotation = true; }
-                if (hasScale) { existing.Scale = scale; existing.HasScale = true; }
+                list = new List<Keyframe>();
+                _keyframes[obj] = list;
+            }
+
+            var existing = list.FirstOrDefault(k => Math.Abs(k.Time - time) < TimeEpsilon);
+            if (existing != null)
+            {
+                if (mergeChannels)
+                {
+                    if (hasPosition) { existing.Position = position; existing.HasPosition = true; }
+                    if (hasRotation) { existing.Rotation = rotation; existing.HasRotation = true; }
+                    if (hasScale) { existing.Scale = scale; existing.HasScale = true; }
+                }
+                else
+                {
+                    existing.Position = position;
+                    existing.Rotation = rotation;
+                    existing.Scale = scale;
+                    existing.HasPosition = hasPosition;
+                    existing.HasRotation = hasRotation;
+                    existing.HasScale = hasScale;
+                }
+                existing.Easing = easing;
             }
             else
             {
-                existing.Position = position;
-                existing.Rotation = rotation;
-                existing.Scale = scale;
-                existing.HasPosition = hasPosition;
-                existing.HasRotation = hasRotation;
-                existing.HasScale = hasScale;
+                list.Add(new Keyframe(time, position, rotation, scale, easing, hasPosition, hasRotation, hasScale));
+                list.Sort((a, b) => a.Time.CompareTo(b.Time));
             }
-            existing.Easing = easing;
-        }
-        else
-        {
-            list.Add(new Keyframe(time, position, rotation, scale, easing, hasPosition, hasRotation, hasScale));
-            list.Sort((a, b) => a.Time.CompareTo(b.Time));
-        }
 
-        if (time > _maxTime)
-            _maxTime = time;
+            if (time > _maxTime)
+                _maxTime = time;
+        }
     }
 
     public void ClearKeyframes(SceneObject obj)
     {
-        if (_keyframes.Remove(obj))
-            RecomputeMaxTime();
+        lock (_gate)
+        {
+            if (_keyframes.Remove(obj))
+                RecomputeMaxTime();
+        }
     }
 
     public IReadOnlyList<Keyframe> GetKeyframes(SceneObject? obj)
     {
-        if (obj != null && _keyframes.TryGetValue(obj, out var list))
-            return list.ToArray();
-        return Array.Empty<Keyframe>();
+        lock (_gate)
+        {
+            if (obj != null && _keyframes.TryGetValue(obj, out var list))
+                return list.ToArray();
+            return Array.Empty<Keyframe>();
+        }
     }
 
     /// <summary>Sorted keyframe times present on a single channel track.</summary>
     public double[] GetChannelKeyframes(SceneObject? obj, AnimationChannel channel)
     {
-        if (obj == null || !_keyframes.TryGetValue(obj, out var list))
-            return Array.Empty<double>();
-        return list.Where(k => k.HasChannel(channel)).Select(k => k.Time).ToArray();
+        lock (_gate)
+        {
+            if (obj == null || !_keyframes.TryGetValue(obj, out var list))
+                return Array.Empty<double>();
+            return list.Where(k => k.HasChannel(channel)).Select(k => k.Time).ToArray();
+        }
     }
 
     /// <summary>Remove the keyframe at <paramref name="time"/> (all of its channels).</summary>
     public void RemoveKeyframe(SceneObject obj, double time)
     {
-        if (!_keyframes.TryGetValue(obj, out var list))
-            return;
-        list.RemoveAll(k => Math.Abs(k.Time - time) < TimeEpsilon);
-        if (list.Count == 0)
-            _keyframes.Remove(obj);
-        RecomputeMaxTime();
+        lock (_gate)
+        {
+            if (!_keyframes.TryGetValue(obj, out var list))
+                return;
+            list.RemoveAll(k => Math.Abs(k.Time - time) < TimeEpsilon);
+            if (list.Count == 0)
+                _keyframes.Remove(obj);
+            RecomputeMaxTime();
+        }
     }
 
     /// <summary>
@@ -140,52 +165,61 @@ public class AnimationService
     /// </summary>
     public bool MoveKeyframe(SceneObject obj, double oldTime, double newTime)
     {
-        if (!_keyframes.TryGetValue(obj, out var list))
-            return false;
-        var frame = list.FirstOrDefault(k => Math.Abs(k.Time - oldTime) < TimeEpsilon);
-        if (frame == null)
-            return false;
-
-        newTime = Math.Max(0, newTime);
-        if (Math.Abs(newTime - frame.Time) < TimeEpsilon)
-            return false;
-
-        var target = list.FirstOrDefault(k => Math.Abs(k.Time - newTime) < TimeEpsilon);
-        if (target != null)
+        lock (_gate)
         {
-            if (frame.HasPosition) { target.Position = frame.Position; target.HasPosition = true; }
-            if (frame.HasRotation) { target.Rotation = frame.Rotation; target.HasRotation = true; }
-            if (frame.HasScale) { target.Scale = frame.Scale; target.HasScale = true; }
-            target.Easing = frame.Easing;
-            list.Remove(frame);
-        }
-        else
-        {
-            frame.Time = newTime;
-            list.Sort((a, b) => a.Time.CompareTo(b.Time));
-        }
+            if (!_keyframes.TryGetValue(obj, out var list))
+                return false;
+            var frame = list.FirstOrDefault(k => Math.Abs(k.Time - oldTime) < TimeEpsilon);
+            if (frame == null)
+                return false;
 
-        RecomputeMaxTime();
-        return true;
+            newTime = Math.Max(0, newTime);
+            if (Math.Abs(newTime - frame.Time) < TimeEpsilon)
+                return false;
+
+            var target = list.FirstOrDefault(k => Math.Abs(k.Time - newTime) < TimeEpsilon);
+            if (target != null)
+            {
+                if (frame.HasPosition) { target.Position = frame.Position; target.HasPosition = true; }
+                if (frame.HasRotation) { target.Rotation = frame.Rotation; target.HasRotation = true; }
+                if (frame.HasScale) { target.Scale = frame.Scale; target.HasScale = true; }
+                target.Easing = frame.Easing;
+                list.Remove(frame);
+            }
+            else
+            {
+                frame.Time = newTime;
+                list.Sort((a, b) => a.Time.CompareTo(b.Time));
+            }
+
+            RecomputeMaxTime();
+            return true;
+        }
     }
 
     /// <summary>Change the easing curve of the keyframe at <paramref name="time"/>.</summary>
     public bool SetKeyframeEasing(SceneObject obj, double time, EasingMode easing)
     {
-        if (!_keyframes.TryGetValue(obj, out var list))
-            return false;
-        var frame = list.FirstOrDefault(k => Math.Abs(k.Time - time) < TimeEpsilon);
-        if (frame == null)
-            return false;
-        frame.Easing = easing;
-        return true;
+        lock (_gate)
+        {
+            if (!_keyframes.TryGetValue(obj, out var list))
+                return false;
+            var frame = list.FirstOrDefault(k => Math.Abs(k.Time - time) < TimeEpsilon);
+            if (frame == null)
+                return false;
+            frame.Easing = easing;
+            return true;
+        }
     }
 
     /// <summary>Jump to a time and apply the interpolated pose immediately.</summary>
     public void Seek(double time)
     {
-        _currentTime = Math.Max(0, time);
-        ApplyCurrentTime();
+        lock (_gate)
+        {
+            _currentTime = Math.Max(0, time);
+            ApplyCurrentTime();
+        }
     }
 
     /// <summary>Evaluate an easing curve for a normalised segment time in [0, 1].</summary>
@@ -259,8 +293,11 @@ public class AnimationService
 
     public void RemoveKeyframes(SceneObject obj)
     {
-        _keyframes.Remove(obj);
-        RecomputeMaxTime();
+        lock (_gate)
+        {
+            _keyframes.Remove(obj);
+            RecomputeMaxTime();
+        }
     }
 
     private void RecomputeMaxTime()
@@ -268,30 +305,38 @@ public class AnimationService
 
     public void Play()
     {
-        _isPlaying = true;
+        lock (_gate)
+            _isPlaying = true;
     }
 
     public void Pause()
     {
-        _isPlaying = false;
+        lock (_gate)
+            _isPlaying = false;
     }
 
     public void Stop()
     {
-        _isPlaying = false;
-        _currentTime = 0;
+        lock (_gate)
+        {
+            _isPlaying = false;
+            _currentTime = 0;
+        }
     }
 
     public void Update(double deltaSeconds)
     {
-        if (!_isPlaying || _maxTime <= 0 || _keyframes.Count == 0)
-            return;
+        lock (_gate)
+        {
+            if (!_isPlaying || _maxTime <= 0 || _keyframes.Count == 0)
+                return;
 
-        _currentTime += Math.Max(0, deltaSeconds);
-        if (_currentTime > _maxTime)
-            _currentTime %= _maxTime;
+            _currentTime += Math.Max(0, deltaSeconds);
+            if (_currentTime > _maxTime)
+                _currentTime %= _maxTime;
 
-        ApplyCurrentTime();
+            ApplyCurrentTime();
+        }
     }
 
     private static Vector3D<float> Lerp(Vector3D<float> a, Vector3D<float> b, float t)

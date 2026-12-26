@@ -66,9 +66,16 @@ public unsafe class Mesh : GraphicsResource
     /// <param name="disposing">指示是否显式释放资源</param>
     protected override void Destroy(bool disposing = false)
     {
-        GL.DeleteVertexArray(Handle);
-        GL.DeleteBuffer(ArrayBuffer);
-        GL.DeleteBuffer(IndexBuffer);
+        uint vao = Handle, arrayBuffer = ArrayBuffer, indexBuffer = IndexBuffer;
+        if (vao == 0 && arrayBuffer == 0 && indexBuffer == 0)
+            return;
+        // Scene edits dispose meshes from the UI thread; GL buffer deletion is marshalled to the GL thread.
+        DeleteOnOwnerThread(() =>
+        {
+            if (vao != 0) GL.DeleteVertexArray(vao);
+            if (arrayBuffer != 0) GL.DeleteBuffer(arrayBuffer);
+            if (indexBuffer != 0) GL.DeleteBuffer(indexBuffer);
+        });
     }
 
     /// <summary>
