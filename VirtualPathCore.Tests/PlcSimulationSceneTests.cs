@@ -92,7 +92,7 @@ public class PlcSimulationSceneTests
         scene.ApplyFrame(engine.FrameAt(205.0));
         float pos = engine.FrameAt(205.0).Device("cyl1")!.Position;
         Assert.InRange(pos, 0.45f, 0.55f);
-        Assert.Equal(expectedRodRetractedX + pos * PlcSimulationScene.CylinderTravel / 2f,
+        Assert.Equal(expectedRodRetractedX + pos * PlcSimulationScene.CylinderTravel,
             rod.SceneObject.Transform.Position.X, 3);
         Assert.Equal(expectedPusherRetractedX + pos * PlcSimulationScene.CylinderTravel,
             pusher.SceneObject.Transform.Position.X, 3);
@@ -106,7 +106,7 @@ public class PlcSimulationSceneTests
         Assert.Equal(PlcSimulationScene.BeaconBusy, beacon.SceneObject.Material!.Albedo);
         Assert.True(beacon.SceneObject.Material!.EmissiveIntensity > 1f);
         Assert.Equal(PlcSimulationScene.PartBusy, part.SceneObject.Material!.Albedo);
-        Assert.Equal(expectedRodRetractedX + PlcSimulationScene.CylinderTravel / 2f,
+        Assert.Equal(expectedRodRetractedX + PlcSimulationScene.CylinderTravel,
             rod.SceneObject.Transform.Position.X, 3);
 
         scene.ApplyFrame(engine.FrameAt(510));
@@ -120,7 +120,7 @@ public class PlcSimulationSceneTests
         scene.ApplyFrame(engine.FrameAt(615));
         Assert.Equal("RETRACTING", engine.FrameAt(615).Device("cyl1")!.State);
         Assert.InRange(rod.SceneObject.Transform.Position.X,
-            expectedRodRetractedX + 0.01f, expectedRodRetractedX + PlcSimulationScene.CylinderTravel / 2f - 0.01f);
+            expectedRodRetractedX + 0.01f, expectedRodRetractedX + PlcSimulationScene.CylinderTravel - 0.01f);
 
         scene.ApplyFrame(engine.FrameAt(710));
         Assert.Equal(expectedRodRetractedX, rod.SceneObject.Transform.Position.X, 3);
@@ -186,6 +186,16 @@ public class PlcSimulationSceneTests
             .ToArray();
         Assert.Equal(PlcSimulationScene.ConveyorPartCount, parts.Length);
         SceneObjectViewModel indicator = scene.FindObject("conveyor-lamp", "conv1")!;
+        Assert.Equal(SurfaceDetail.Cardboard, parts[0].SceneObject.Material!.Detail);
+        Assert.Equal(SurfaceDetail.Rubber, scene.FindObject("conveyor-belt", "conv1")!.SceneObject.Material!.Detail);
+        Assert.Equal(SurfaceDetail.BrushedMetal, scene.FindObject("conveyor-frame", "conv1")!.SceneObject.Material!.Detail);
+        Assert.NotNull(scene.FindObject("conveyor-motor", "conv1"));
+        Assert.NotNull(scene.FindObject("conveyor-cable", "conv1"));
+        SceneObjectViewModel[] tapes = service.SceneObjects
+            .Where(vm => vm.SceneObject.GetCustomProperty<string>(PlcSimulationScene.PlcRoleProperty) == "conveyor-tape")
+            .ToArray();
+        Assert.Equal(PlcSimulationScene.ConveyorPartCount, tapes.Length);
+        Assert.All(tapes, tape => Assert.False(tape.SceneObject.Active));
 
         scene.ApplyFrame(engine.FrameAt(0));
         Assert.All(parts, part => Assert.False(part.SceneObject.Active));
@@ -193,6 +203,9 @@ public class PlcSimulationSceneTests
 
         scene.ApplyFrame(engine.FrameAt(100));
         Assert.All(parts, part => Assert.True(part.SceneObject.Active));
+        Assert.All(tapes, tape => Assert.True(tape.SceneObject.Active));
+        Assert.Equal(parts[0].SceneObject.Transform.Position.X, tapes[0].SceneObject.Transform.Position.X, 3);
+        Assert.Equal(PlcSimulationScene.ConveyorPartY + 0.102f, tapes[0].SceneObject.Transform.Position.Y, 3);
         Assert.Equal(PlcSimulationScene.RunIndicatorOn, indicator.SceneObject.Material!.Albedo);
         // runElapsed = 100 - 60 = 40 ms, spacing 200 ms: phases 0.2 and 0.7 along a 2.7 m belt.
         float slotX = parts[0].SceneObject.Transform.Position.X - (PlcSimulationScene.ConveyorStartX + 0.2f * (PlcSimulationScene.ConveyorEndX - PlcSimulationScene.ConveyorStartX));
@@ -209,6 +222,7 @@ public class PlcSimulationSceneTests
 
         scene.ApplyFrame(engine.FrameAt(460));
         Assert.All(parts, part => Assert.False(part.SceneObject.Active));
+        Assert.All(tapes, tape => Assert.False(tape.SceneObject.Active));
         Assert.Equal(0f, indicator.SceneObject.Material!.EmissiveIntensity);
         Assert.Equal(PlcSimulationScene.LampOff, scene.FindOutputLamp("Q0.0")!.SceneObject.Material!.Albedo);
         Assert.Equal(PlcSimulationScene.LampOn, scene.FindOutputLamp("Q0.1")!.SceneObject.Material!.Albedo);
@@ -238,6 +252,141 @@ public class PlcSimulationSceneTests
         var fresh = new PlcSimulationScene(service);
         fresh.ApplyFrame(new PlcPlaybackFrame());
         Assert.False(fresh.IsBuilt);
+    }
+
+    [Fact]
+    public void RefinedModels_UseDetailedMeshesProceduralMaterialsAndStudioLighting()
+    {
+        var (service, scene, _) = BuildCylinderCell();
+
+        // Every device is assembled from several material groups (chamfered base, brushed barrel/hardware,
+        // brass fittings, PU hoses, sensor bodies, cable + LEDs) on a framed workbench and epoxy floor.
+        Assert.NotNull(scene.FindObject("floor"));
+        Assert.NotNull(scene.FindObject("bench-frame"));
+        Assert.NotNull(scene.FindObject("bench-feet"));
+        Assert.NotNull(scene.FindObject("cylinder-base", "cyl1"));
+        Assert.NotNull(scene.FindObject("cylinder-barrel", "cyl1"));
+        Assert.NotNull(scene.FindObject("cylinder-hardware", "cyl1"));
+        Assert.NotNull(scene.FindObject("cylinder-fittings", "cyl1"));
+        Assert.NotNull(scene.FindObject("cylinder-hoses", "cyl1"));
+        Assert.NotNull(scene.FindObject("cylinder-sensor-bodies", "cyl1"));
+        Assert.NotNull(scene.FindObject("vision-post", "cam1"));
+        Assert.NotNull(scene.FindObject("vision-ring", "cam1"));
+        Assert.NotNull(scene.FindObject("vision-lens", "cam1"));
+        Assert.NotNull(scene.FindObject("vision-cable", "cam1"));
+        Assert.NotNull(scene.FindObject("cabinet-hardware"));
+        Assert.NotNull(scene.FindObject("cabinet-label"));
+        Assert.True(scene.TotalTriangleCount > 12000, $"expected a detailed cell, got {scene.TotalTriangleCount} triangles");
+
+        Assert.Equal(SurfaceDetail.BrushedMetal, scene.FindObject("cylinder-barrel", "cyl1")!.SceneObject.Material!.Detail);
+        Assert.Equal(SurfaceDetail.PaintedMetal, scene.FindObject("cabinet")!.SceneObject.Material!.Detail);
+        Assert.Equal(SurfaceDetail.EpoxyFloor, scene.FindObject("floor")!.SceneObject.Material!.Detail);
+        Assert.Equal(SurfaceDetail.Rubber, scene.FindObject("bench-feet")!.SceneObject.Material!.Detail);
+        Assert.Equal(SurfaceDetail.PaintedMetal, scene.FindObject("vision-camera", "cam1")!.SceneObject.Material!.Detail);
+        Assert.Equal(SurfaceDetail.BrushedMetal, scene.FindObject("vision-part", "cam1")!.SceneObject.Material!.Detail);
+
+        MeshData? rodMesh = scene.FindCylinderRod("cyl1")!.SceneObject.MeshBlueprint;
+        Assert.NotNull(rodMesh);
+        Assert.True(rodMesh!.Vertices.Length > 100, $"rod mesh has {rodMesh.Vertices.Length} vertices");
+        MeshData? barrelMesh = scene.FindObject("cylinder-barrel", "cyl1")!.SceneObject.MeshBlueprint;
+        Assert.NotNull(barrelMesh);
+        Assert.True(barrelMesh!.Indices.Length / 3 > 600, "barrel group should combine lathe-turned parts and tie-rod nuts");
+
+        // Studio light rig: warm shadow-casting key + cool / warm point fills.
+        LightingData lighting = service.Scene.Lighting;
+        Assert.NotNull(lighting.DirectionalLight);
+        Assert.True(lighting.DirectionalLight!.CastShadows);
+        Assert.True(lighting.DirectionalLight.Intensity > 2f);
+        Assert.Equal(2, lighting.PointLights.Count);
+        Assert.True(lighting.Ambient.Intensity > 0.2f);
+        Assert.True(scene.CameraPose.Distance >= 5f);
+    }
+
+    private static (Vector3D<float> Min, Vector3D<float> Max) WorldBounds(SceneObjectViewModel vm)
+    {
+        MeshData mesh = vm.SceneObject.MeshBlueprint ?? throw new Xunit.Sdk.XunitException($"{vm.Name} has no mesh");
+        Vector3D<float> offset = vm.SceneObject.Transform.Position;
+        float minX = float.MaxValue, minY = float.MaxValue, minZ = float.MaxValue;
+        float maxX = float.MinValue, maxY = float.MinValue, maxZ = float.MinValue;
+        foreach (var vertex in mesh.Vertices)
+        {
+            Vector3D<float> p = vertex.Position + offset;
+            minX = MathF.Min(minX, p.X); maxX = MathF.Max(maxX, p.X);
+            minY = MathF.Min(minY, p.Y); maxY = MathF.Max(maxY, p.Y);
+            minZ = MathF.Min(minZ, p.Z); maxZ = MathF.Max(maxZ, p.Z);
+        }
+        return (new Vector3D<float>(minX, minY, minZ), new Vector3D<float>(maxX, maxY, maxZ));
+    }
+
+    [Fact]
+    public void RefinedModels_GeometrySitsAtExpectedPositions()
+    {
+        var (_, scene, engine) = BuildCylinderCell();
+        SceneObjectViewModel rod = scene.FindCylinderRod("cyl1")!;
+        float slotX = rod.SceneObject.Transform.Position.X - PlcSimulationScene.CylinderRodFrontOffset
+            + PlcSimulationScene.RodLength / 2f;
+
+        // Barrel group: chamfered cylinders along X around y = 0.40, caps spanning x -0.72..0.30.
+        var barrel = WorldBounds(scene.FindObject("cylinder-barrel", "cyl1")!);
+        Assert.InRange(barrel.Min.X - slotX, -0.78f, -0.70f);
+        Assert.InRange(barrel.Max.X - slotX, 0.26f, 0.34f);
+        Assert.InRange(barrel.Min.Y, 0.20f, 0.26f);
+        Assert.InRange(barrel.Max.Y, 0.55f, 0.60f);
+        Assert.InRange(barrel.Max.Z, 0.17f, 0.21f);
+
+        // Hardware: base bolts on the plate, tie rods / nuts and the clevis pin along Z.
+        var hardware = WorldBounds(scene.FindObject("cylinder-hardware", "cyl1")!);
+        Assert.InRange(hardware.Min.X - slotX, -1.06f, -0.90f);
+        Assert.InRange(hardware.Max.X - slotX, 0.95f, 1.06f);
+        Assert.InRange(hardware.Min.Y, 0.04f, 0.08f);
+        Assert.InRange(hardware.Max.Y, 0.52f, 0.62f);
+
+        // Rod rest pose: front end flush with the pusher contact face, rear end hidden in the barrel.
+        scene.ApplyFrame(engine.FrameAt(0));
+        var rodRest = WorldBounds(rod);
+        Assert.InRange(rodRest.Max.X - slotX, 0.34f, 0.38f);
+        Assert.InRange(rodRest.Min.X - slotX, 0.36f - PlcSimulationScene.RodLength - 0.03f,
+            0.36f - PlcSimulationScene.RodLength + 0.03f);
+        var pusherRest = WorldBounds(scene.FindCylinderPusher("cyl1")!);
+        // The rear boss wraps the rod nut and protrudes ~27 mm behind the 0.36 m contact face.
+        Assert.InRange(pusherRest.Min.X - slotX, 0.32f, 0.35f);
+        Assert.InRange(pusherRest.Max.X - slotX, 0.39f, 0.44f);
+
+        // Extended pose at t = 310 ms: rod and pusher travel exactly CylinderTravel along +X.
+        scene.ApplyFrame(engine.FrameAt(310));
+        var rodExtended = WorldBounds(rod);
+        Assert.InRange(rodExtended.Max.X - slotX, 0.95f, 1.01f);
+        var pusherExtended = WorldBounds(scene.FindCylinderPusher("cyl1")!);
+        Assert.InRange(pusherExtended.Min.X - slotX, 0.93f, 0.97f);
+        Assert.InRange(pusherExtended.Max.X - slotX, 1.01f, 1.06f);
+
+        // Vision station sits on the bench top: base at y = 0, camera above the fixture, beam between lens and part.
+        var visionBase = WorldBounds(scene.FindObject("vision-base", "cam1")!);
+        Assert.InRange(visionBase.Min.Y, -0.01f, 0.01f);
+        var camera = WorldBounds(scene.FindObject("vision-camera", "cam1")!);
+        Assert.InRange(camera.Min.Y, 0.92f, 0.96f);
+        Assert.InRange(camera.Max.Y, 1.19f, 1.22f);
+        var beam = WorldBounds(scene.FindObject("vision-beam", "cam1")!);
+        Assert.InRange(beam.Min.Y, 0.30f, 0.34f);
+        Assert.InRange(beam.Max.Y, 0.80f, 0.83f);
+        var part = WorldBounds(scene.FindObject("vision-part", "cam1")!);
+        Assert.InRange(part.Min.Y, 0.07f, 0.09f);
+        Assert.InRange(part.Max.Y, 0.29f, 0.32f);
+        Assert.True(beam.Max.X > part.Min.X && beam.Min.X < part.Max.X, "light cone must cover the part");
+
+        // Cabinet stands on the bench (above y = 0) with lamps in front of the door.
+        var cabinet = WorldBounds(scene.FindObject("cabinet")!);
+        Assert.InRange(cabinet.Min.Y, 0f, 0.02f);
+        Assert.InRange(cabinet.Max.Y, 0.98f, 1.02f);
+        var lamp = WorldBounds(scene.FindOutputLamp("Q0.0")!);
+        Assert.True(lamp.Max.Z > cabinet.Max.Z + 0.01f && lamp.Min.Z < cabinet.Max.Z + 0.01f,
+            "output lamp must protrude from the cabinet front");
+
+        // Bench top surface is at y = 0 and the floor lies below the legs.
+        var bench = WorldBounds(scene.FindObject("bench")!);
+        Assert.InRange(bench.Max.Y, -0.005f, 0.005f);
+        var floor = WorldBounds(scene.FindObject("floor")!);
+        Assert.InRange(floor.Max.Y, PlcSimulationScene.FloorY - 0.02f, PlcSimulationScene.FloorY + 0.02f);
     }
 
     [Fact]

@@ -234,7 +234,7 @@ flowchart TB
 | 模型 I/O | glTF 2.0 / GLB、STL（二进制 + ASCII，毫米）、OBJ / MTL（毫米）导入；glTF、二进制 STL、OBJ + MTL 导出；`.vpproj` JSON 项目格式 |
 | CAD 导入 | 可选 Python sidecar（`tools/cad-convert`）：DXF、STEP、IFC → GLB（毫米、Y-up）+ `metadata.json`；Core 服务提供进度、取消、超时与 SHA-256 结果缓存；桌面端提供导入向导、占位符对齐与几何导出（M1b / M8）；**CAD 参考模型渲染**：转换出的 `model.glb` 通过 glTF 导入器载入为不持久化的 `CAD Reference` 场景根（毫米 → 米），下次导入时替换，可在 **文件 → 显示/隐藏 CAD 参考模型** 切换，不受回放着色影响，并在打开项目时由 `CadSource` 恢复 |
 | 节点图 | 自研场景图求值器与视觉脚本运行时；自绘 Avalonia 画布（`NodeGraphControl`），不依赖第三方节点编辑器库 |
-| 测试 | xUnit —— 几何、项目往返、拾取、动画、场景生成、CAD 单位 / 放置 / 阵列 / 参数化基础体 / STL 与 OBJ 编解码 / 测量捕捉、剖切平面裁剪数学、干涉检查、尺寸标注几何、镜头数学、零件库与 BOM 导出、节点图求值、几何节点、预设与视觉脚本运行时、阴影贴图包围盒与光源拟合、材质细节 / 灯光持久化、程序化合批、着色器契约、画质预设 / 渲染比例解析、整厂层级 / 设备模型库 / Scenario v1 互通 / 整厂浏览器、设备库浏览器与工位检查器 UI（工艺与缓冲区编辑）/ 带真实设备网格、专属 `builtin:equip/...` 模型与旧占位外壳的整厂场景构建 / `.vpproj` 文档接线 / 设备网格解析器与调色板 / LOD 策略 / 整厂空间索引（300 工位）/ 300 工位场景生成与几何共享性能 / CAD 导入管线 / sidecar 运行器 / 元数据校验 / 缓存 / CAD 导入向导、规划器与错误卡片 / 占位符匹配与对齐 / 整厂几何服务与几何导出 / CAD GLB 参考模型加载与场景接线 / 场景生成器 / SimEvent 事件日志解析 / 运行记录 JSON / 回放引擎 / 场景呈现与工件标记 / 仿真 HTTP 客户端 / 回放视图模型与编辑器接线 / 中英文词典一致性 / 工作区布局状态（紧凑布局与用户偏好隔离）、设置持久化与旧版 JSON 兼容、键盘快捷键与 Delete 路由策略、菜单栏弹出菜单克隆、编辑菜单可用状态、文件拖放、线程状态审计（`SafeUiAction`、渲染线程 GL 释放与捕获编组、场景图 / 变换快照、动画锁、回放加载代次、进度编组与释放、CAD 向导过期进度 / 取消竞争、视图模型释放）、可调面板宽度钳制 / 持久化 / 重置与紧凑缩放、宽度档位（标题栏阈值、停靠区高度、视口边距）、静态 XAML 接线（资源键、事件处理器、x:Name 引用、无 `async void`、拖柄与响应式接线）（874 项测试） |
+| 测试 | xUnit —— 几何、项目往返、拾取、动画、场景生成、CAD 单位 / 放置 / 阵列 / 参数化基础体 / STL 与 OBJ 编解码 / 测量捕捉、剖切平面裁剪数学、干涉检查、尺寸标注几何、镜头数学、零件库与 BOM 导出、节点图求值、几何节点、预设与视觉脚本运行时、阴影贴图包围盒与光源拟合、材质细节 / 灯光持久化、程序化合批、着色器契约、画质预设 / 渲染比例解析、整厂层级 / 设备模型库 / Scenario v1 互通 / 整厂浏览器、设备库浏览器与工位检查器 UI（工艺与缓冲区编辑）/ 带真实设备网格、专属 `builtin:equip/...` 模型与旧占位外壳的整厂场景构建 / `.vpproj` 文档接线 / 设备网格解析器与调色板 / LOD 策略 / 整厂空间索引（300 工位）/ 300 工位场景生成与几何共享性能 / CAD 导入管线 / sidecar 运行器 / 元数据校验 / 缓存 / CAD 导入向导、规划器与错误卡片 / 占位符匹配与对齐 / 整厂几何服务与几何导出 / CAD GLB 参考模型加载与场景接线 / 场景生成器 / SimEvent 事件日志解析 / 运行记录 JSON / 回放引擎 / 场景呈现与工件标记 / 仿真 HTTP 客户端 / 回放视图模型与编辑器接线 / 中英文词典一致性 / 工作区布局状态（紧凑布局与用户偏好隔离）、设置持久化与旧版 JSON 兼容、键盘快捷键与 Delete 路由策略、菜单栏弹出菜单克隆、编辑菜单可用状态、文件拖放、线程状态审计（`SafeUiAction`、渲染线程 GL 释放与捕获编组、场景图 / 变换快照、动画锁、回放加载代次、进度编组与释放、CAD 向导过期进度 / 取消竞争、视图模型释放）、可调面板宽度钳制 / 持久化 / 重置与紧凑缩放、宽度档位（标题栏阈值、停靠区高度、视口边距）、静态 XAML 接线（资源键、事件处理器、x:Name 引用、无 `async void`、拖柄与响应式接线）（876 项测试） |
 
 ---
 
@@ -374,7 +374,7 @@ virtual-path-core/
 │   └── cad-convert/                   # Python CAD sidecar（DXF / STEP / IFC → GLB + metadata.json；本地 .venv 不入库）
 ├── VirtualPathCore.Desktop/           # 桌面宿主可执行项目（Avalonia）
 ├── VirtualPathCore.CameraBridge/      # 无头 MJPEG 服务 + 批量数据集导出
-├── VirtualPathCore.Tests/             # xUnit 回归测试（874 项）
+├── VirtualPathCore.Tests/             # xUnit 回归测试（876 项）
 └── VirtualPathCore.sln
 ```
 
@@ -438,7 +438,7 @@ Virtual Path 徽记由家族共用的地形三角体拉伸而成：等高线场�
 
 1. Fork 仓库并创建功能分支。
 2. 遵循现有的 MVVM、服务与 XAML 样式约定；新增界面文案需同时写入中英文语言字典。
-3. 使用 `dotnet build VirtualPathCore.sln` 与 `dotnet test VirtualPathCore.sln` 验证（874 项测试）。
+3. 使用 `dotnet build VirtualPathCore.sln` 与 `dotnet test VirtualPathCore.sln` 验证（876 项测试）。
 4. 按 PR 模板提交 Pull Request，UI 改动请附改动前后截图。
 
 参与即表示同意遵守我们的[行为准则](CODE_OF_CONDUCT.md)。如发现安全问题，请按 [SECURITY.md](SECURITY.md) 私下报告，不要公开提交 Issue。
